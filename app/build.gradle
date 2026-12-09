@@ -1,0 +1,45 @@
+plugins {
+    id 'com.android.application'
+}
+
+// versionCode comes from the CI run number so every release installs over the last one.
+def ciBuild = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+
+android {
+    namespace 'com.manoz.habits'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.manoz.habits'
+        minSdk 26
+        targetSdk 35
+        versionCode ciBuild
+        versionName "1.0.${ciBuild}"
+    }
+
+    // A fixed debug key is committed so every build from CI is signed the same way
+    // and a new APK installs over the old one without losing data.
+    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

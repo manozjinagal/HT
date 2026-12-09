@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 3x3 habit grid with a check mark: the app's "sheet" idea. Safe zone is the central 66dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.95"
+        android:pathData="M34,34h11a2,2 0 0 1 2,2v11a2,2 0 0 1 -2,2h-11a2,2 0 0 1 -2,-2v-11a2,2 0 0 1 2,-2z" />
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.95"
+        android:pathData="M63,34h11a2,2 0 0 1 2,2v11a2,2 0 0 1 -2,2h-11a2,2 0 0 1 -2,-2v-11a2,2 0 0 1 2,-2z" />
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.45"
+        android:pathData="M34,59h11a2,2 0 0 1 2,2v11a2,2 0 0 1 -2,2h-11a2,2 0 0 1 -2,-2v-11a2,2 0 0 1 2,-2z" />
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.95"
+        android:pathData="M63,59h11a2,2 0 0 1 2,2v11a2,2 0 0 1 -2,2h-11a2,2 0 0 1 -2,-2v-11a2,2 0 0 1 2,-2z" />
+    <path android:strokeColor="#0F7B3A" android:strokeWidth="3.2" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:fillColor="#00000000"
+        android:pathData="M36.5,41.5l3.5,3.5l6,-7.5" />
+    <path android:strokeColor="#0F7B3A" android:strokeWidth="3.2" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:fillColor="#00000000"
+        android:pathData="M65.5,41.5l3.5,3.5l6,-7.5" />
+    <path android:strokeColor="#0F7B3A" android:strokeWidth="3.2" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:fillColor="#00000000"
+        android:pathData="M65.5,66.5l3.5,3.5l6,-7.5" />
+</vector>
