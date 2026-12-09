@@ -340,6 +340,85 @@ select.pill { appearance: none; -webkit-appearance: none; background: transparen
 .reorder button { color: var(--ink3); width: 28px; height: 22px; display: flex; align-items: center; justify-content: center; }
 .reorder button svg { width: 14px; height: 14px; }
 .badge { font-size: 12px; font-weight: 600; color: var(--ink2); box-shadow: inset 0 0 0 1px var(--rule); padding: 1px 6px; border-radius: 4px; margin-left: 6px; }
+
+/* ---------- Journal ---------- */
+.jcard { display: block; width: 100%; text-align: left; padding: 14px 16px; position: relative; }
+.jcard + .jcard { border-top: 1px solid var(--rule); }
+.jcard .jt { font-size: 18px; font-weight: 700; font-stretch: 85%; line-height: 1.2; }
+.jcard .jt.untitled { color: var(--ink2); font-weight: 600; }
+.jcard .jp { font-size: 15px; color: var(--ink2); margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.45; white-space: pre-line; }
+.jcard .jm { font-size: 13px; color: var(--ink3); margin-top: 6px; }
+.jcard:active { background: var(--sheet2); }
+.invite { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 16px; border-radius: 10px; border: 1.5px dashed var(--rule);
+  background: var(--sheet); color: var(--ink2); font-size: 17px; }
+.invite .pen { width: 42px; height: 42px; border-radius: 21px; background: var(--ink); color: var(--paper); display: flex; align-items: center; justify-content: center; flex: none; }
+.invite .pen svg { width: 20px; height: 20px; }
+.invite b { display: block; color: var(--ink); font-size: 17px; font-weight: 700; }
+.invite span { font-size: 14px; }
+.invite:active { transform: scale(.99); }
+.cal .day.j::after { content: ""; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 4px; background: var(--hi); box-shadow: 0 0 0 1.5px var(--sheet); }
+.tl-note { display: flex; gap: 6px; align-items: baseline; margin-top: 8px; font-size: 15px; color: var(--ink); font-weight: 600; }
+.tl-note svg { width: 14px; height: 14px; flex: none; color: var(--ink2); position: relative; top: 2px; }
+.search { display: flex; align-items: center; gap: 8px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 22px; padding: 0 14px; margin: 4px 0 6px; }
+.search svg { width: 17px; height: 17px; color: var(--ink3); flex: none; }
+.search input { flex: 1; border: 0; background: transparent; outline: none; padding: 11px 0; font-size: 16px; }
+.search input::placeholder { color: var(--ink3); }
+.jrow { display: flex; gap: 14px; width: 100%; text-align: left; padding: 14px 16px; }
+.jrow + .jrow { border-top: 1px solid var(--rule); }
+.jrow:active { background: var(--sheet2); }
+.jrow .jd { flex: none; width: 46px; text-align: center; }
+.jrow .jd b { display: block; font-size: 34px; line-height: .9; font-weight: 800; font-stretch: 75%; }
+.jrow .jd span { display: block; font-size: 12px; color: var(--ink2); font-weight: 600; margin-top: 3px; }
+.jrow .jx { flex: 1; min-width: 0; }
+.jrow .jt { font-size: 17px; font-weight: 700; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jrow .jt.untitled { color: var(--ink2); font-weight: 600; }
+.jrow .jp { font-size: 15px; color: var(--ink2); margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; }
+.jstats { display: flex; gap: 18px; font-size: 14px; color: var(--ink2); margin: 2px 2px 4px; }
+.jstats b { color: var(--ink); font-weight: 700; }
+mark { background: var(--hi-soft); color: inherit; border-radius: 2px; }
+
+/* the writing page */
+.writer { position: fixed; inset: 0; z-index: 40; background: var(--sheet); display: flex; flex-direction: column;
+  transform: translateY(24px); opacity: 0; transition: transform .26s cubic-bezier(.2,.8,.2,1), opacity .2s; }
+.writer.show { transform: none; opacity: 1; }
+.w-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px 8px; max-width: 720px; width: 100%; margin: 0 auto; }
+.w-bar button { font-size: 16px; padding: 8px 4px; color: var(--ink2); min-width: 64px; text-align: left; }
+.w-bar button.strong { color: var(--accent); font-weight: 700; text-align: right; }
+.w-bar .w-date { font-size: 15px; font-weight: 600; color: var(--ink2); }
+.w-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.w-page { max-width: 640px; margin: 0 auto; padding: 8px 22px 40px; }
+.w-title { width: 100%; border: 0; outline: none; background: transparent; font-size: 32px; line-height: 1.1; font-weight: 800; font-stretch: 78%; letter-spacing: -.01em; padding: 6px 0 10px; color: var(--ink); user-select: text; -webkit-user-select: text; }
+.w-title::placeholder { color: var(--ink3); }
+.w-body { width: 100%; border: 0; outline: none; resize: none; overflow: hidden; display: block; min-height: 60vh; color: var(--ink);
+  font-size: 18px; line-height: 32px; padding: 0; margin-top: 4px; user-select: text; -webkit-user-select: text;
+  background: repeating-linear-gradient(transparent 0 31px, var(--rule) 31px 32px); background-attachment: local; }
+.w-body::placeholder { color: var(--ink3); }
+.prompts { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
+.prompts button { font-size: 14px; font-weight: 600; padding: 7px 12px; border-radius: 16px; color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule); background: var(--paper); }
+.prompts button:active { background: var(--hi-soft); }
+.prompts[hidden] { display: none; }
+.w-foot { display: flex; justify-content: space-between; padding: 8px 22px 12px; font-size: 13px; color: var(--ink3); max-width: 640px; width: 100%; margin: 0 auto; border-top: 1px solid var(--rule); }
+.w-del { color: var(--red) !important; }
+
+/* month & year picker */
+.month-nav .label.pick { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 6px 4px; border-radius: 6px; }
+.month-nav .label.pick svg { width: 14px; height: 14px; color: var(--ink2); }
+.month-nav .label.pick:active { background: var(--hi-soft); }
+.yp-nav { display: flex; align-items: center; justify-content: space-between; margin: 0 0 12px; }
+.yp-nav b { font-size: 34px; font-weight: 800; font-stretch: 75%; }
+.mp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mp { position: relative; overflow: hidden; background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; padding: 12px 12px 14px; text-align: left; }
+.mp b { display: block; font-size: 18px; font-weight: 700; }
+.mp span { font-size: 14px; color: var(--ink2); font-weight: 600; }
+.mp i { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--ink); }
+.mp.now { background: var(--hi-soft); }
+.mp.sel { box-shadow: inset 0 0 0 2px var(--ink); }
+.mp.fut b { color: var(--ink3); }
+.year-months-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.year-months-grid .card { margin: 0 !important; padding: 12px; text-align: left; display: block; width: 100%; }
+.year-months-grid .card.now { box-shadow: inset 0 0 0 2px var(--hi); }
+.cal.mini.yr .day.j::after { top: 1px; right: 1px; width: 4px; height: 4px; box-shadow: none; }
+.cal.mini.yr .wd { display: none; }
 @media (max-width: 370px) { h1 { font-size: 38px; } .datehead .big { font-size: 88px; } .kpi .v { font-size: 32px; } .mark { width: 44px; height: 44px; } }
 </style>
 </head>
@@ -392,6 +471,9 @@ const ICON = {
   tabToday: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="10"/><path d="M9.5 14.5l3 3 6-7"/></svg>',
   tabMonth: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5.5" width="20" height="18" rx="3"/><path d="M4 11h20M10 3.5v4M18 3.5v4"/><path d="M8.5 15.5h2M13 15.5h2M17.5 15.5h2M8.5 19.5h2M13 19.5h2"/></svg>',
   tabInsights: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 23V14M12 23V6M18 23v-8M24 23V10"/></svg>',
+  tabJournal: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.5h12.5a2 2 0 0 1 2 2V23.5H8a2 2 0 0 1-2-2z"/><path d="M6 21.5a2 2 0 0 1 2-2h12.5"/><path d="M10.5 9.5h6M10.5 13h4"/></svg>',
+  pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>',
   tabHabits: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 8h13M11 14h13M11 20h13"/><circle cx="5.5" cy="8" r="1.6" fill="currentColor"/><circle cx="5.5" cy="14" r="1.6" fill="currentColor"/><circle cx="5.5" cy="20" r="1.6" fill="currentColor"/></svg>',
 };
 
@@ -427,13 +509,18 @@ function load() {
     const d = JSON.parse(localStorage.getItem(STORE));
     if (d && Array.isArray(d.habits)) {
       d.log = d.log || {};
+      d.journal = Array.isArray(d.journal) ? d.journal : [];
       d.settings = Object.assign({ theme: "system", weekStart: 1 }, d.settings || {});
       return d;
     }
   } catch (e) { /* fall through */ }
-  return { habits: [], log: {}, settings: { theme: "system", weekStart: 1 } };
+  return { habits: [], log: {}, journal: [], settings: { theme: "system", weekStart: 1 } };
 }
 function save() { localStorage.setItem(STORE, JSON.stringify(db)); }
+// Journal: [{id, date:"YYYY-MM-DD", title, body, created, updated}], newest last.
+const entriesOn = k => db.journal.filter(e => e.date === k).sort((a, b) => a.created - b.created);
+const hasEntry = k => db.journal.some(e => e.date === k);
+const wordCount = s => (s.trim().match(/\S+/g) || []).length;
 
 const isDark = () => document.documentElement.dataset.theme === "dark";
 const hcolor = h => (COLORS[h.color] || COLORS[0])[isDark() ? "dark" : "light"];
@@ -487,7 +574,7 @@ const $app = document.getElementById("app");
 function render() {
   const keepY = window.scrollY;
   const gw = document.querySelector(".grid-wrap"), keepX = gw ? gw.scrollLeft : null;
-  const views = { today: viewToday, month: viewMonth, insights: viewInsights, habits: viewHabits };
+  const views = { today: viewToday, month: viewMonth, journal: viewJournal, insights: viewInsights, habits: viewHabits };
   $app.innerHTML = views[ui.tab]();
   renderTabs();
   const g = document.querySelector(".grid-wrap");
@@ -502,7 +589,7 @@ function render() {
 function rerender() { render.sameView = true; render(); }
 
 function renderTabs() {
-  const tabs = [["today", "Today", ICON.tabToday], ["month", "Month", ICON.tabMonth], ["insights", "Insights", ICON.tabInsights], ["habits", "Habits", ICON.tabHabits]];
+  const tabs = [["today", "Today", ICON.tabToday], ["month", "Month", ICON.tabMonth], ["journal", "Journal", ICON.tabJournal], ["insights", "Insights", ICON.tabInsights], ["habits", "Habits", ICON.tabHabits]];
   document.getElementById("tabs").innerHTML = tabs.map(([id, label, ic]) =>
     `<button class="${ui.tab === id ? "on" : ""}" data-act="tab" data-v="${id}">${ic}<span>${label}</span></button>`).join("");
 }
@@ -532,8 +619,8 @@ function viewToday() {
   html += `<div class="day-switch"><button class="icon-btn plain" data-act="day" data-v="-1" aria-label="Previous day">${ICON.left}</button>
     <div class="seg" style="flex:0 1 220px">${[-2, -1, 0].map(o => { const kk = key(addDays(parse(t), o)); return `<button class="${kk === k ? "on" : ""}" data-act="goto-day" data-v="${kk}">${o === 0 ? "Today" : o === -1 ? "Yesterday" : WD[parse(kk).getDay()]}</button>`; }).join("")}</div>
     <button class="icon-btn plain" data-act="day" data-v="1" ${isToday ? 'disabled style="opacity:.3"' : ""} aria-label="Next day">${ICON.right}</button></div>`;
-  if (!db.habits.length) return html + emptyState("Add the habits you want to track this month. Then tick them off each day.");
-  if (!hs.length) return html + `<div class="card pad empty-state">No habits were active on this day.</div>`;
+  if (!db.habits.length) return html + emptyState("Add the habits you want to track this month. Then tick them off each day.") + thoughtsSection(k);
+  if (!hs.length) return html + `<div class="card pad empty-state">No habits were active on this day.</div>` + thoughtsSection(k);
   const missed = hs.filter(h => status(h, k) === 0).length;
   html += `<div class="tally"><div class="line"><b>${r === 1 ? "Everything done" : done === 0 ? (isToday ? `${hs.length} habit${hs.length === 1 ? "" : "s"} to do today` : "Nothing marked done") : `${done} of ${hs.length} done`}</b>
     <span class="num">${missed ? `${missed} missed` : ""}</span></div>
@@ -552,21 +639,113 @@ function viewToday() {
         <button class="mark done ${s === 1 ? "on" : ""}" data-act="mark" data-h="${h.id}" data-k="${k}" data-v="1" aria-label="Done">${ICON.check}</button>
       </div></div>`;
   }
+  return html + `</div>` + thoughtsSection(k);
+}
+
+function entryCard(e) {
+  const ed = new Date(e.updated || e.created);
+  return `<button class="jcard" data-act="open-entry" data-id="${e.id}"><div class="jt ${e.title ? "" : "untitled"}">${esc(e.title || "Untitled")}</div>
+    ${e.body ? `<div class="jp">${esc(e.body)}</div>` : ""}<div class="jm num">${wordCount(e.body)} words, ${pad(ed.getHours())}:${pad(ed.getMinutes())}</div></button>`;
+}
+function thoughtsSection(k) {
+  const es = entriesOn(k), isToday = k === todayKey();
+  let html = `<h2 class="section">Thoughts${es.length ? `<small>${es.length} entr${es.length === 1 ? "y" : "ies"}</small>` : ""}</h2>`;
+  if (es.length) html += `<div class="card">${es.map(entryCard).join("")}</div><div class="mt"></div>`;
+  html += `<button class="invite" data-act="write" data-k="${k}"><span class="pen">${ICON.pen}</span><span><b>${es.length ? "Write another entry" : isToday ? "What's on your mind today?" : "Write about this day"}</b>
+    <span>${es.length ? "Add a new heading and keep going" : "Add a heading, then let your thoughts flow"}</span></span></button>`;
+  return html;
+}
+
+/* ----- Journal ----- */
+function viewJournal() {
+  const t = todayKey(), q = (ui.jq || "").trim().toLowerCase();
+  const all = db.journal.slice().sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
+  const now = new Date(), ms = monthStartKey(now.getFullYear(), now.getMonth());
+  const daysThisMonth = new Set(all.filter(e => e.date >= ms).map(e => e.date)).size;
+  const words = all.reduce((n, e) => n + wordCount(e.body) + wordCount(e.title), 0);
+  let html = `<header class="top"><div class="title-row"><div><h1>Journal</h1></div>
+    <button class="icon-btn" data-act="write" data-k="${t}" aria-label="Write today">${ICON.pen}</button></div></header>`;
+  if (!all.length) return html + `<div class="mt"></div><button class="invite" data-act="write" data-k="${t}"><span class="pen">${ICON.pen}</span><span><b>Start your first entry</b><span>Give it a heading, then write whatever's on your mind. Everything stays on this phone.</span></span></button>`;
+  html += `<div class="jstats"><span><b class="num">${all.length}</b> entr${all.length === 1 ? "y" : "ies"}</span><span><b class="num">${daysThisMonth}</b> day${daysThisMonth === 1 ? "" : "s"} written this month</span><span><b class="num">${words.toLocaleString()}</b> words</span></div>`;
+  html += `<label class="search">${ICON.search}<input type="search" id="jsearch" placeholder="Search your entries" value="${esc(ui.jq || "")}"></label>`;
+  const hit = e => !q || (e.title + "\n" + e.body).toLowerCase().includes(q);
+  const shown = all.filter(hit);
+  if (!shown.length) return html + `<div class="card pad empty-state mt">No entries match "${esc(ui.jq)}".</div>`;
+  const hl = s => { const x = esc(s); if (!q) return x; const i = x.toLowerCase().indexOf(esc(q)); return i < 0 ? x : x.slice(0, i) + "<mark>" + x.slice(i, i + esc(q).length) + "</mark>" + x.slice(i + esc(q).length); };
+  const snippet = b => { if (!q) return b; const i = b.toLowerCase().indexOf(q); return i > 60 ? "…" + b.slice(i - 40) : b; };
+  let cur = "";
+  for (const e of shown) {
+    const d = parse(e.date), mk = `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+    if (mk !== cur) { html += `${cur ? "</div>" : ""}<h2 class="section">${mk}</h2><div class="card">`; cur = mk; }
+    html += `<button class="jrow" data-act="open-entry" data-id="${e.id}"><div class="jd"><b class="num">${d.getDate()}</b><span>${WD[d.getDay()]}</span></div>
+      <div class="jx"><div class="jt ${e.title ? "" : "untitled"}">${e.title ? hl(e.title) : "Untitled"}</div>${e.body ? `<div class="jp">${hl(snippet(e.body).replace(/\s+/g, " "))}</div>` : ""}</div></button>`;
+  }
   return html + `</div>`;
 }
 
 /* ----- Month ----- */
 function monthHeader(title) {
+  const yr = ui.monthView === "year";
   return `<header class="top"><div class="title-row"><div><h1>${title}</h1></div>
-    <div class="month-nav"><button class="icon-btn plain" data-act="month" data-v="-1" aria-label="Previous month">${ICON.left}</button>
-    <span class="label">${MONTHS[ui.m]} ${ui.y}</span>
-    <button class="icon-btn plain" data-act="month" data-v="1" aria-label="Next month">${ICON.right}</button></div></div></header>`;
+    <div class="month-nav"><button class="icon-btn plain" data-act="month" data-v="${yr ? -12 : -1}" aria-label="Previous ${yr ? "year" : "month"}">${ICON.left}</button>
+    <button class="label pick" data-act="pick-month" aria-label="Choose month and year">${yr ? ui.y : `${MONTHS[ui.m]} ${ui.y}`}${ICON.down}</button>
+    <button class="icon-btn plain" data-act="month" data-v="${yr ? 12 : 1}" aria-label="Next ${yr ? "year" : "month"}">${ICON.right}</button></div></div></header>`;
+}
+// Overall completion for a month: done / active habit-days (up to today), or null if nothing to count.
+function monthRate(y, m) {
+  const a = monthStartKey(y, m), b = monthEndKey(y, m);
+  let d = 0, n = 0;
+  for (const h of habitsInMonth(y, m)) { const st = habitStats(h, a, b); d += st.done; n += st.days; }
+  return n ? d / n : null;
+}
+function monthPicker() {
+  let py = ui.y;
+  const body = () => {
+    const now = new Date(), cy = now.getFullYear(), cm = now.getMonth();
+    return `<div class="yp-nav"><button class="icon-btn plain" data-sact="py" data-v="-1" aria-label="Previous year">${ICON.left}</button><b class="num">${py}</b>
+      <button class="icon-btn plain" data-sact="py" data-v="1" aria-label="Next year">${ICON.right}</button></div>
+      <div class="mp-grid">${MON3.map((mn, i) => {
+        const r = monthRate(py, i), fut = py > cy || (py === cy && i > cm);
+        return `<button class="mp ${py === ui.y && i === ui.m ? "sel" : ""} ${py === cy && i === cm ? "now" : ""} ${fut ? "fut" : ""}" data-sact="pick" data-v="${i}"><b>${mn}</b><span class="num">${r == null ? (fut ? "" : "–") : Math.round(r * 100) + "%"}</span><i style="width:${(r || 0) * 100}%"></i></button>`;
+      }).join("")}</div>
+      <div class="mt row-btns"><button class="btn secondary" data-sact="this">This month</button><button class="btn secondary" data-sact="year">Whole ${py}</button></div>`;
+  };
+  openSheet(`<div class="sheet-bar"><span style="min-width:60px"></span><h3>Jump to</h3><button class="strong" data-sact="close">Done</button></div><div id="mp-body">${body()}</div>`, el => {
+    el.addEventListener("click", e => {
+      const b = e.target.closest("[data-sact]"); if (!b) return;
+      const a = b.dataset.sact;
+      if (a === "close") return closeSheet();
+      if (a === "py") { py += +b.dataset.v; el.querySelector("#mp-body").innerHTML = body(); return; }
+      if (a === "pick") { ui.y = py; ui.m = +b.dataset.v; if (ui.monthView === "year") ui.monthView = "grid"; }
+      if (a === "this") { const n = new Date(); ui.y = n.getFullYear(); ui.m = n.getMonth(); if (ui.monthView === "year") ui.monthView = "grid"; }
+      if (a === "year") { ui.y = py; if (ui.tab === "month") ui.monthView = "year"; else { ui.tab = "month"; ui.monthView = "year"; } }
+      closeSheet(); render();
+    });
+  });
+}
+function yearView() {
+  const y = ui.y, t = todayKey();
+  let html = `<div class="year-months-grid">`;
+  for (let m = 0; m < 12; m++) {
+    const n = daysInMonth(y, m), r = monthRate(y, m);
+    let c = calHead() + "<div></div>".repeat(calLead(y, m));
+    for (let i = 1; i <= n; i++) {
+      const k = key(new Date(y, m, i));
+      if (k > t) { c += `<div class="day f"></div>`; continue; }
+      const dr = dayRate(k), j = hasEntry(k);
+      c += `<div class="day l${level(dr)} ${k === t ? "t" : ""} ${j ? "j" : ""}"></div>`;
+    }
+    html += `<button class="card ym ${y === new Date().getFullYear() && m === new Date().getMonth() ? "now" : ""}" data-act="open-month" data-v="${m}">
+      <div class="mini-head"><span>${MONTHS[m]}</span><span class="p num">${r == null ? "" : Math.round(r * 100) + "%"}</span></div><div class="cal mini yr">${c}</div></button>`;
+  }
+  return html + `</div><div class="legend">Darker means more habits done, a yellow dot means a journal entry. Tap a month to open it.</div>`;
 }
 function viewMonth() {
   let html = monthHeader("Month");
-  html += `<div class="seg" style="margin:6px 0 14px">${[["grid", "Sheet"], ["calendar", "Calendar"], ["timeline", "Timeline"]].map(([v, l]) =>
+  html += `<div class="seg" style="margin:6px 0 14px">${[["grid", "Sheet"], ["calendar", "Calendar"], ["timeline", "Timeline"], ["year", "Year"]].map(([v, l]) =>
     `<button class="${ui.monthView === v ? "on" : ""}" data-act="month-view" data-v="${v}">${l}</button>`).join("")}</div>`;
   if (!db.habits.length) return html + emptyState("Add habits, then mark each day done or missed, just like your spreadsheet.");
+  if (ui.monthView === "year") return html + yearView();
   const hs = habitsInMonth(ui.y, ui.m);
   if (!hs.length) return html + `<div class="card pad empty-state">No habits were active in ${MONTHS[ui.m]}.<div class="mt"><button class="btn" data-act="new-habit">${ICON.plus} Add a habit</button></div></div>`;
   if (ui.monthView === "grid") html += monthGrid(hs);
@@ -639,11 +818,12 @@ function monthCalendar(hs) {
     const act = hs.filter(h => active(h, k));
     const r = fut || !act.length ? null : act.filter(h => status(h, k) === 1).length / act.length;
     const tip = fut ? "" : `${fmtLong(k)}: ${act.filter(h => status(h, k) === 1).length} of ${act.length} done`;
-    cells += `<button class="day num ${fut ? "f" : "l" + level(r)} ${k === t ? "t" : ""}" ${fut ? "disabled" : `data-act="day-sheet" data-k="${k}" data-tip="${esc(tip)}"`}>${i}</button>`;
+    const j = !fut && hasEntry(k);
+    cells += `<button class="day num ${fut ? "f" : "l" + level(r)} ${k === t ? "t" : ""} ${j ? "j" : ""}" ${fut ? "disabled" : `data-act="day-sheet" data-k="${k}" data-tip="${esc(tip + (j ? ", journal entry" : ""))}"`}>${i}</button>`;
   }
-  let html = `<div class="card pad"><div class="card-head"><div><div class="card-title">All habits</div><div class="card-sub">Darker means more habits done. Tap a day to edit it.</div></div></div>
+  let html = `<div class="card pad"><div class="card-head"><div><div class="card-title">All habits</div><div class="card-sub">Darker means more habits done. A yellow dot means you wrote in your journal. Tap a day to see it.</div></div></div>
     <div class="cal">${cells}</div>
-    <div class="scale" style="margin-top:12px;justify-content:flex-end">Less <i style="background:var(--empty)"></i><i style="background:var(--seq1)"></i><i style="background:var(--seq2)"></i><i style="background:var(--seq3)"></i><i style="background:var(--seq4)"></i><i style="background:var(--seq5)"></i> All done</div></div>`;
+    <div class="scale" style="margin-top:12px;justify-content:flex-end"><i style="background:var(--hi);border-radius:4px;width:8px;height:8px"></i> Journal&nbsp;&nbsp;&nbsp;Less <i style="background:var(--empty)"></i><i style="background:var(--seq1)"></i><i style="background:var(--seq2)"></i><i style="background:var(--seq3)"></i><i style="background:var(--seq4)"></i><i style="background:var(--seq5)"></i> All done</div></div>`;
   html += `<h2 class="section">Each habit</h2><div class="mini-grid">`;
   for (const h of hs) {
     let c = calHead() + "<div></div>".repeat(calLead(y, m));
@@ -678,7 +858,7 @@ function monthTimeline(hs) {
       const s = status(h, k);
       html += `<span class="chip ${s === 1 ? "d" : s === 0 ? "m" : "u"}" style="--hc:${hcolor(h)}">${s === 1 ? ICON.check : s === 0 ? ICON.x : ""}${esc(h.emoji || "")} ${esc(h.name)}</span>`;
     }
-    html += `</div></div>`;
+    html += `</div>${entriesOn(k).map(e => `<div class="tl-note">${ICON.pen}<span>${esc(e.title || "Untitled entry")}</span></div>`).join("")}</div>`;
   }
   return html + `</div><div class="legend">Tap a day to change it. Filled means done, red means missed, outlined means not marked.</div>`;
 }
@@ -692,7 +872,7 @@ function rangeBounds() {
 }
 function viewInsights() {
   let html = `<header class="top"><div class="title-row"><div><h1>Insights</h1></div>
-    ${ui.range === "month" ? `<div class="month-nav"><button class="icon-btn plain" data-act="month" data-v="-1" aria-label="Previous month">${ICON.left}</button><span class="label" style="min-width:90px">${MON3[ui.m]} ${ui.y}</span><button class="icon-btn plain" data-act="month" data-v="1" aria-label="Next month">${ICON.right}</button></div>` : ""}</div></header>`;
+    ${ui.range === "month" ? `<div class="month-nav"><button class="icon-btn plain" data-act="month" data-v="-1" aria-label="Previous month">${ICON.left}</button><button class="label pick" style="min-width:90px" data-act="pick-month" aria-label="Choose month and year">${MON3[ui.m]} ${ui.y}${ICON.down}</button><button class="icon-btn plain" data-act="month" data-v="1" aria-label="Next month">${ICON.right}</button></div>` : ""}</div></header>`;
   html += `<div class="seg" style="margin:6px 0 14px">${[["month", "Month"], ["3m", "90 days"], ["year", "Year"]].map(([v, l]) =>
     `<button class="${ui.range === v ? "on" : ""}" data-act="range" data-v="${v}">${l}</button>`).join("")}</div>`;
   if (!db.habits.length) return html + emptyState("Once you start marking days, your charts and streaks show up here.");
@@ -851,7 +1031,8 @@ function viewHabits() {
   html += `<h2 class="section">Your data</h2><div class="list">
     <div class="row tight click" data-act="export-csv"><div class="grow"><div class="name">Export ${MONTHS[ui.m]} to Excel (CSV)</div><div class="meta">Habits as rows, dates as columns</div></div><span class="chev">${ICON.chev}</span></div>
     <div class="row tight click" data-act="export-csv-all"><div class="grow"><div class="name">Export everything to CSV</div><div class="meta">One row per habit per day</div></div><span class="chev">${ICON.chev}</span></div>
-    <div class="row tight click" data-act="backup"><div class="grow"><div class="name">Back up</div><div class="meta">Save a backup file you can restore later</div></div><span class="chev">${ICON.chev}</span></div>
+    <div class="row tight click" data-act="export-journal"><div class="grow"><div class="name">Export journal as text</div><div class="meta">All entries in one file, newest first</div></div><span class="chev">${ICON.chev}</span></div>
+    <div class="row tight click" data-act="backup"><div class="grow"><div class="name">Back up</div><div class="meta">Habits and journal in one file you can restore later</div></div><span class="chev">${ICON.chev}</span></div>
     <div class="row tight click" data-act="restore"><div class="grow"><div class="name">Restore from backup</div><div class="meta">Replaces what's on this phone</div></div><span class="chev">${ICON.chev}</span></div>
     </div><div class="hint">Everything stays on this phone. Uninstalling the app deletes it, so back up now and then.</div>`;
   html += `<h2 class="section">More</h2><div class="list">
@@ -864,7 +1045,7 @@ const fmtShort = k => { const d = parse(k); return `${d.getDate()} ${MON3[d.getM
 /* ---------- sheets ---------- */
 let sheetEl, scrimEl;
 function openSheet(html, onMount) {
-  closeSheet(true);
+  closeSheet(true); hideTip();
   scrimEl = document.createElement("div"); scrimEl.className = "scrim";
   sheetEl = document.createElement("div"); sheetEl.className = "sheet-modal";
   sheetEl.innerHTML = `<div class="grabber"></div>` + html;
@@ -940,10 +1121,15 @@ function daySheet(k) {
       <button class="mark done ${s === 1 ? "on" : ""}" data-sact="mark" data-h="${h.id}" data-v="1" aria-label="Done">${ICON.check}</button></div></div>`; }).join("")
       || `<div class="empty-state">No habits on this day.</div>`;
   };
-  openSheet(`<div class="sheet-bar"><span style="min-width:60px"></span><h3>${fmtLong(k)}</h3><button class="strong" data-sact="close">Done</button></div><div class="card" id="day-body">${body()}</div>`, el => {
+  const es = entriesOn(k);
+  const journal = `<h2 class="section">Thoughts</h2>${es.length ? `<div class="card">${es.map(e => entryCard(e).replace('data-act="open-entry"', 'data-sact="open-entry"')).join("")}</div><div class="mt"></div>` : ""}
+    <button class="invite" data-sact="write"><span class="pen">${ICON.pen}</span><span><b>${es.length ? "Write another entry" : "Write about this day"}</b><span>Add a heading, then your thoughts</span></span></button>`;
+  openSheet(`<div class="sheet-bar"><span style="min-width:60px"></span><h3>${fmtLong(k)}</h3><button class="strong" data-sact="close">Done</button></div><div class="card" id="day-body">${body()}</div>${journal}`, el => {
     el.addEventListener("click", e => {
       const b = e.target.closest("[data-sact]"); if (!b) return;
       if (b.dataset.sact === "close") return closeSheet();
+      if (b.dataset.sact === "open-entry") { closeSheet(); return openWriter(b.dataset.id); }
+      if (b.dataset.sact === "write") { closeSheet(); return openWriter(null, k); }
       const h = db.habits.find(x => x.id === b.dataset.h), v = +b.dataset.v;
       setStatus(h, k, status(h, k) === v ? undefined : v);
       el.querySelector("#day-body").innerHTML = body(); rerender();
@@ -962,10 +1148,15 @@ document.addEventListener("click", e => {
     case "goto-day": ui.day = v; rerender(); break;
     case "mark": { const k = b.dataset.k, nv = +v; setStatus(h, k, status(h, k) === nv ? undefined : nv); haptic(); rerender(); break; }
     case "cycle": { const k = b.dataset.k, s = status(h, k); setStatus(h, k, s === undefined ? 1 : s === 1 ? 0 : undefined); haptic(); rerender(); break; }
+    case "pick-month": monthPicker(); break;
+    case "open-month": ui.m = +v; ui.monthView = "grid"; window.scrollTo(0, 0); render(); break;
     case "month": { const d = new Date(ui.y, ui.m + +v, 1); ui.y = d.getFullYear(); ui.m = d.getMonth(); render(); break; }
     case "month-view": ui.monthView = v; render(); break;
     case "range": ui.range = v; rerender(); break;
     case "day-sheet": daySheet(b.dataset.k); break;
+    case "write": openWriter(null, b.dataset.k || todayKey()); break;
+    case "open-entry": openWriter(b.dataset.id); break;
+    case "export-journal": exportJournal(); break;
     case "new-habit": habitSheet(null); break;
     case "edit-habit": habitSheet(h); break;
     case "move": { const i = db.habits.indexOf(h), j = i + +v; [db.habits[i], db.habits[j]] = [db.habits[j], db.habits[i]]; save(); rerender(); break; }
@@ -980,7 +1171,13 @@ document.addEventListener("click", e => {
       loadDemo(); toast("Sample data loaded"); ui.tab = "month"; render(); break;
     case "wipe":
       if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.querySelector(".name").textContent = "Tap again to erase everything"; break; }
-      db = { habits: [], log: {}, settings: db.settings }; save(); toast("All data erased"); render(); break;
+      db = { habits: [], log: {}, journal: [], settings: db.settings }; save(); toast("All data erased"); render(); break;
+  }
+});
+document.addEventListener("input", e => {
+  if (e.target.id === "jsearch") {
+    ui.jq = e.target.value; const pos = e.target.selectionStart;
+    rerender(); const i = document.getElementById("jsearch"); if (i) { i.focus(); i.setSelectionRange(pos, pos); }
   }
 });
 document.addEventListener("change", e => {
@@ -1043,7 +1240,7 @@ window.onFileOpened = text => {
   try {
     const d = JSON.parse(text);
     if (!d || !Array.isArray(d.habits) || typeof d.log !== "object") throw new Error("bad");
-    db = { habits: d.habits, log: d.log, settings: Object.assign({ theme: "system", weekStart: 1 }, d.settings || {}) };
+    db = { habits: d.habits, log: d.log, journal: Array.isArray(d.journal) ? d.journal : [], settings: Object.assign({ theme: "system", weekStart: 1 }, d.settings || {}) };
     save(); applyTheme(); toast(`Restored ${db.habits.length} habits`); render();
   } catch (err) { toast("That file isn't a Habits backup"); }
 };
@@ -1066,13 +1263,95 @@ function exportAllCSV() {
   saveFile(`habits-all-${t}.csv`, "text/csv", "﻿" + rows.map(r => r.map(csvCell).join(",")).join("\r\n"));
 }
 
+/* ---------- journal writer ---------- */
+const PROMPTS = ["What went well today?", "What got in the way?", "I'm grateful for", "What's on my mind", "One thing I learned", "Tomorrow I want to"];
+let writerEl = null;
+function openWriter(id, dateK) {
+  closeWriter(true);
+  let entry = id ? db.journal.find(e => e.id === id) : null;
+  const date = entry ? entry.date : dateK;
+  const isNew = !entry;
+  const draft = entry ? { ...entry } : { id: uid(), date, title: "", body: "", created: Date.now(), updated: Date.now() };
+  const d = parse(date);
+  writerEl = document.createElement("div");
+  writerEl.className = "writer";
+  writerEl.innerHTML = `<div class="w-bar"><button data-w="del" class="w-del" ${isNew ? 'style="visibility:hidden"' : ""}>Delete</button>
+      <span class="w-date">${WD_FULL[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}</span><button class="strong" data-w="done">Done</button></div>
+    <div class="w-scroll"><div class="w-page">
+      <input class="w-title" id="w-title" placeholder="Give it a heading" maxlength="120" value="${esc(draft.title)}" enterkeyhint="next" autocomplete="off">
+      <div class="prompts" id="w-prompts" ${draft.title || draft.body ? "hidden" : ""}>${PROMPTS.map(p => `<button data-w="prompt">${esc(p)}</button>`).join("")}</div>
+      <textarea class="w-body" id="w-body" placeholder="Write freely. Only you will read this.">${esc(draft.body)}</textarea>
+    </div></div>
+    <div class="w-foot"><span id="w-count" class="num"></span><span id="w-saved"></span></div>`;
+  document.body.appendChild(writerEl);
+  const titleI = writerEl.querySelector("#w-title"), bodyI = writerEl.querySelector("#w-body");
+  const grow = () => { bodyI.style.height = "auto"; bodyI.style.height = Math.max(bodyI.scrollHeight, window.innerHeight * .6) + "px"; };
+  const count = () => { const n = wordCount(bodyI.value); writerEl.querySelector("#w-count").textContent = `${n} word${n === 1 ? "" : "s"}`; };
+  let timer;
+  const persist = () => {
+    draft.title = titleI.value.trim(); draft.body = bodyI.value.replace(/\s+$/, "");
+    const i = db.journal.findIndex(e => e.id === draft.id);
+    if (!draft.title && !draft.body) { if (i >= 0) db.journal.splice(i, 1); }
+    else { draft.updated = Date.now(); if (i >= 0) db.journal[i] = { ...draft }; else db.journal.push({ ...draft }); }
+    save();
+    writerEl && (writerEl.querySelector("#w-saved").textContent = draft.title || draft.body ? "Saved" : "");
+  };
+  const onType = () => {
+    writerEl.querySelector("#w-saved").textContent = "Saving…";
+    writerEl.querySelector("#w-prompts").hidden = !!(titleI.value || bodyI.value);
+    clearTimeout(timer); timer = setTimeout(persist, 350);
+  };
+  writerEl._persist = () => { clearTimeout(timer); persist(); };
+  titleI.addEventListener("input", onType);
+  titleI.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); bodyI.focus(); } });
+  bodyI.addEventListener("input", () => { grow(); count(); onType(); });
+  writerEl.addEventListener("click", e => {
+    const b = e.target.closest("[data-w]"); if (!b) return;
+    if (b.dataset.w === "done") return closeWriter();
+    if (b.dataset.w === "prompt") {
+      if (!titleI.value) titleI.value = b.textContent;
+      writerEl.querySelector("#w-prompts").hidden = true;
+      onType(); bodyI.focus(); return;
+    }
+    if (b.dataset.w === "del") {
+      if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = "Tap to confirm"; return; }
+      clearTimeout(timer);
+      db.journal = db.journal.filter(e => e.id !== draft.id); save();
+      writerEl._persist = null; closeWriter(); toast("Entry deleted");
+    }
+  });
+  requestAnimationFrame(() => { writerEl.classList.add("show"); grow(); count(); });
+  if (isNew) setTimeout(() => titleI.focus(), 280);
+}
+function closeWriter(instant) {
+  if (!writerEl) return false;
+  const w = writerEl; writerEl = null;
+  if (w._persist) w._persist();
+  document.activeElement && document.activeElement.blur && document.activeElement.blur();
+  if (instant) w.remove(); else { w.classList.remove("show"); setTimeout(() => w.remove(), 260); }
+  rerender();
+  return true;
+}
+function exportJournal() {
+  if (!db.journal.length) { toast("Your journal is empty"); return; }
+  const all = db.journal.slice().sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
+  const txt = "Journal\n\n" + all.map(e => `## ${fmtShort(e.date)}: ${e.title || "Untitled"}\n\n${e.body}\n`).join("\n");
+  saveFile(`journal-${todayKey()}.md`, "text/markdown", txt);
+}
+
 /* ---------- demo data ---------- */
 function loadDemo() {
   const t = parse(todayKey());
   const start = key(new Date(t.getFullYear(), t.getMonth() - 2, 1));
   const defs = [["Drink 2L water", "💧", 0, .85], ["Read 20 pages", "📚", 1, .65], ["Workout", "💪", 2, .55], ["Meditate", "🧘", 6, .7], ["No phone after 10pm", "📵", 4, .4]];
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  db = { habits: [], log: {}, settings: db.settings };
+  db = { habits: [], log: {}, journal: db.journal || [], settings: db.settings };
+  if (!db.journal.length) {
+    const mk = (o, title, body) => { const k = key(addDays(t, o)), ts = parse(k).getTime() + 21 * 3600e3; db.journal.push({ id: uid(), date: k, title, body, created: ts, updated: ts }); };
+    mk(-1, "A slow start, a good finish", "Skipped the workout again, but read on the train and drank enough water.\n\nI think evenings work better for exercise. Trying that tomorrow.");
+    mk(-4, "Why the phone habit is hard", "Ten o'clock comes and I'm still scrolling. Leaving the charger in the kitchen might help.");
+    mk(-9, "Two weeks in", "Water and reading feel automatic now. Meditation still needs a reminder.");
+  }
   for (const [name, emoji, color, p] of defs) {
     const h = { id: uid(), name, emoji, color, start, end: null };
     db.habits.push(h); db.log[h.id] = {};
@@ -1087,6 +1366,7 @@ function loadDemo() {
 
 /* ---------- Android hooks ---------- */
 window.handleBack = () => {
+  if (closeWriter()) return true;
   if (closeSheet()) return true;
   if (ui.tab !== "today") { ui.tab = "today"; render(); return true; }
   return false;

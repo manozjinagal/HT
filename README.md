@@ -18,6 +18,8 @@ Want to try changes that aren't merged yet? Get the [preview APK](https://github
   - **Calendar**: a heatmap of the month for all habits together, plus a small calendar per habit.
   - **Timeline**: day by day, newest first, showing what you did and missed.
 - **Insights**: completion %, completion over time (line chart), completion by habit (bars), current and best streaks, best days of the week, and a 12-month heatmap (all habits or one).
+- **Journal**: write entries with a heading and your thoughts, from Today or any past day. The page saves as you type and has prompts to help you start. Calendar days with an entry show a yellow dot. The Journal tab lists every entry by month, with search.
+- **Year view and month picker**: see all 12 months at once, or tap the month name to jump to any month or year.
 - **Habits**: add, edit, reorder, set a start and end date (e.g. "just for December"), pick an icon and colour.
 - Light "graph pad" and dark "blueprint" themes (follows the phone, or pick one). Type is Bricolage Grotesque (SIL OFL, bundled in `assets/fonts`).
 - Export a month to CSV in the same layout as the spreadsheet (opens in Excel), back up to a file and restore.
