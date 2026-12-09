@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Habits: project guide</title>
+<style>
+@font-face {
+  font-family: "Bricolage";
+  src: url("../app/src/main/assets/fonts/bricolage-grotesque.woff2") format("woff2-variations"), url("../app/src/main/assets/fonts/bricolage-grotesque.woff2") format("woff2");
+  font-weight: 200 800; font-stretch: 75% 100%;
+}
+:root {
+  --paper: #e9eef3; --grid: rgba(27,37,89,.055); --sheet: #f9fbfd; --sheet2: #eef2f6;
+  --ink: #1b2559; --ink2: #586287; --ink3: #9aa2ba; --rule: rgba(27,37,89,.13);
+  --hi: #f6e15b; --hi-soft: rgba(246,225,91,.55); --red: #c8372d; --accent: #2f45b5;
+  --code-bg: #1b2559; --code-ink: #e8eef8; --code-dim: #7d89b3;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 120px; }
+body { margin: 0; color: var(--ink); background: var(--paper);
+  font-family: "Bricolage", system-ui, sans-serif; font-size: 16px; line-height: 1.5;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 22px 22px; background-attachment: fixed; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { animation: none !important; transition: none !important; } }
+
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px 80px; }
+header.top { padding: 36px 0 8px; }
+h1 { font-size: clamp(44px, 7vw, 84px); line-height: .9; font-weight: 800; font-stretch: 75%; letter-spacing: -.015em; margin: 0; }
+.lede { font-size: 19px; color: var(--ink2); max-width: 58ch; margin: 12px 0 0; }
+
+.searchbar { position: sticky; top: 0; z-index: 20; background: var(--paper); padding: 14px 0 12px; border-bottom: 1px solid var(--rule); }
+.search { display: flex; align-items: center; gap: 10px; background: var(--sheet); border: 1.5px solid var(--ink); border-radius: 28px; padding: 0 18px; max-width: 720px; }
+.search svg { width: 20px; height: 20px; flex: none; color: var(--ink2); }
+.search input { flex: 1; border: 0; outline: none; background: transparent; font: inherit; font-size: 18px; padding: 13px 0; color: var(--ink); min-width: 0; }
+.search input::placeholder { color: var(--ink3); }
+.search kbd { font: 600 12px/1 ui-monospace, monospace; color: var(--ink2); box-shadow: inset 0 0 0 1px var(--rule); border-radius: 5px; padding: 4px 6px; }
+.count { font-size: 14px; color: var(--ink2); margin: 8px 4px 0; min-height: 21px; }
+.jump { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 14px; font-size: 15px; }
+.jump a { color: var(--ink2); text-decoration: none; font-weight: 600; }
+.jump a:hover { color: var(--ink); text-decoration: underline; text-decoration-color: var(--hi); text-decoration-thickness: 4px; text-underline-offset: -1px; }
+
+.layout { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 44px; margin-top: 26px; align-items: start; }
+@media (max-width: 960px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+/* phone */
+.phone-col { position: sticky; top: 118px; }
+@media (max-width: 960px) { .phone-col { position: static; } }
+.screens { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.screens button { font-size: 14px; font-weight: 600; padding: 6px 12px; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--rule); background: var(--sheet); }
+.screens button.on { background: var(--ink); color: var(--paper); box-shadow: none; }
+.phone { width: 340px; margin: 0 auto; border-radius: 44px; padding: 12px; background: #11163a; box-shadow: 0 1px 0 rgba(255,255,255,.08) inset, 0 20px 40px -20px rgba(27,37,89,.45); }
+.screen { position: relative; height: min(640px, calc(100vh - 290px)); overflow-y: auto; border-radius: 33px; background: var(--paper); scrollbar-width: none; }
+.screen::-webkit-scrollbar { display: none; }
+.screen img { display: block; width: 100%; }
+.shot { position: relative; }
+.spot { position: absolute; border-radius: 8px; box-shadow: inset 0 0 0 2px rgba(246,225,91,0); transition: box-shadow .15s, background .15s; }
+.spot:hover, .spot.pulse { box-shadow: inset 0 0 0 2px var(--hi); background: rgba(246,225,91,.18); }
+.spot b { position: absolute; top: -9px; left: -9px; width: 22px; height: 22px; border-radius: 11px; background: var(--hi); color: #1b2559;
+  font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px #1b2559; }
+.phone-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 14px; color: var(--ink2); }
+.theme-switch { display: flex; gap: 2px; background: var(--sheet2); border-radius: 8px; padding: 2px; }
+.theme-switch button { font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 6px; color: var(--ink2); }
+.theme-switch button.on { background: var(--sheet); color: var(--ink); box-shadow: 0 0 0 1px var(--rule); }
+.spot-list { margin: 14px 0 0; padding: 0; list-style: none; font-size: 14px; }
+.spot-list li { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; }
+.spot-list b { flex: none; width: 20px; height: 20px; border-radius: 10px; background: var(--hi); font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+.spot-list a { color: var(--ink); text-decoration: none; }
+.spot-list a:hover { text-decoration: underline; }
+
+/* topics */
+h2.sec { font-size: 30px; font-weight: 800; font-stretch: 78%; margin: 40px 0 12px; line-height: 1; }
+h2.sec:first-child { margin-top: 0; }
+.topic { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 18px 20px 16px; margin-bottom: 12px; }
+.topic.flash { animation: flash 1.6s ease-out; }
+@keyframes flash { 0%, 40% { box-shadow: 0 0 0 4px var(--hi); } 100% { box-shadow: 0 0 0 0 rgba(246,225,91,0); } }
+.topic h3 { font-size: 21px; font-weight: 700; font-stretch: 88%; margin: 0; line-height: 1.2; }
+.topic p { margin: 6px 0 0; max-width: 72ch; }
+.topic .how { color: var(--ink); background: linear-gradient(transparent 58%, var(--hi-soft) 58%); display: inline; }
+.where { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.path { font: 13px/1.4 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; background: var(--sheet2); padding: 5px 9px; border-radius: 6px; word-break: break-all; }
+.path b { color: var(--accent); }
+.mini { font-size: 13px; font-weight: 600; color: var(--accent); padding: 4px 8px; border-radius: 6px; }
+.mini:hover { background: var(--sheet2); }
+pre { margin: 10px 0 0; background: var(--code-bg); color: var(--code-ink); border-radius: 8px; padding: 12px 0; overflow-x: auto; font: 13px/1.6 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+pre .ln { display: inline-block; width: 52px; padding-right: 12px; text-align: right; color: var(--code-dim); user-select: none; }
+pre .l { display: block; padding-right: 14px; white-space: pre; }
+pre .l:first-child { background: rgba(246,225,91,.12); }
+.swatches { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.swatches span { display: inline-flex; align-items: center; gap: 6px; font: 12px ui-monospace, monospace; color: var(--ink2); padding: 3px 8px 3px 3px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--rule); background: var(--sheet); }
+.swatches i { width: 18px; height: 18px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+.tags { margin-top: 10px; font-size: 13px; color: var(--ink3); }
+mark { background: var(--hi); color: inherit; border-radius: 2px; padding: 0 1px; }
+.empty { padding: 30px 0; color: var(--ink2); font-size: 18px; }
+footer { margin-top: 50px; font-size: 14px; color: var(--ink2); border-top: 1px solid var(--rule); padding-top: 16px; max-width: 72ch; }
+footer code { font: 13px ui-monospace, monospace; background: var(--sheet2); padding: 2px 6px; border-radius: 4px; }
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 18px; font-size: 14px; font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Habits, inside out</h1>
+    <p class="lede">Every screen, colour, size and icon in the app, the file and line it lives on, and what to change. Tap a numbered spot on the phone, or search.</p>
+  </header>
+  <div class="searchbar">
+    <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>
+      <input id="q" type="search" placeholder="Search: colour, cell size, fingerprint, tab name…" autocomplete="off"><kbd>/</kbd></label>
+    <div class="count" id="count"></div>
+  </div>
+  <nav class="jump" id="jump"></nav>
+  <div class="layout">
+    <aside class="phone-col">
+      <div class="screens" id="screens"></div>
+      <div class="phone"><div class="screen" id="screen"></div></div>
+      <div class="phone-foot"><span>Scroll inside the phone</span><div class="theme-switch" id="theme"><button class="on" data-t="light">Light</button><button data-t="dark">Dark</button></div></div>
+      <ol class="spot-list" id="spotlist"></ol>
+    </aside>
+    <main id="topics"></main>
+  </div>
+  <footer id="foot"></footer>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const DATA = /*__DATA__*/null;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const state = { screen: DATA.screens[0].id, theme: "light", q: "" };
+const sections = [...new Set(DATA.entries.map(e => e.section))];
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+// which screens/numbers point at each entry
+const spotIndex = {};
+for (const s of DATA.screens) s.spots.forEach((sp, i) => (spotIndex[sp.id] ||= []).push({ screen: s.id, n: i + 1 }));
+
+function hl(text) {
+  const x = esc(text); if (!state.q) return x;
+  const words = state.q.toLowerCase().split(/\s+/).filter(Boolean).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return words.length ? x.replace(new RegExp("(" + words.join("|") + ")", "gi"), "<mark>$1</mark>") : x;
+}
+function matches(e) {
+  if (!state.q) return true;
+  const hay = [e.title, e.text, e.how, e.tags, e.file, e.section, e.code.join("\n")].join(" ").toLowerCase();
+  return state.q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+}
+
+function renderTopics() {
+  const shown = DATA.entries.filter(matches);
+  document.getElementById("count").textContent = state.q ? `${shown.length} of ${DATA.entries.length} topics match` : `${DATA.entries.length} topics`;
+  let html = "";
+  for (const sec of sections) {
+    const list = shown.filter(e => e.section === sec); if (!list.length) continue;
+    html += `<h2 class="sec" id="s-${slug(sec)}">${esc(sec)}</h2>`;
+    for (const e of list) {
+      const spots = (spotIndex[e.id] || []);
+      html += `<article class="topic" id="t-${e.id}"><h3>${hl(e.title)}</h3>
+        ${e.text ? `<p>${hl(e.text)}</p>` : ""}${e.how ? `<p><span class="how">${hl(e.how)}</span></p>` : ""}
+        <div class="where"><span class="path">${hl(e.file)}, line <b>${e.line}</b></span>
+          <button class="mini" data-copy="${esc(e.file + ":" + e.line)}">Copy location</button>
+          ${spots.length ? `<button class="mini" data-show="${e.id}">Show on phone</button>` : ""}</div>
+        ${e.colors.length ? `<div class="swatches">${e.colors.map(c => `<span><i style="background:${c}"></i>${c}</span>`).join("")}</div>` : ""}
+        <pre>${e.code.map((l, i) => `<span class="l"><span class="ln">${e.line + i}</span>${hl(l)}</span>`).join("")}</pre>
+      </article>`;
+    }
+  }
+  document.getElementById("topics").innerHTML = html || `<div class="empty">Nothing matches "${esc(state.q)}". Try a simpler word like colour, size, tab, icon or journal.</div>`;
+  document.getElementById("jump").innerHTML = sections.filter(s => shown.some(e => e.section === s)).map(s => `<a href="#s-${slug(s)}">${esc(s)}</a>`).join("");
+}
+
+function renderPhone() {
+  const s = DATA.screens.find(x => x.id === state.screen);
+  document.getElementById("screens").innerHTML = DATA.screens.map(x => `<button class="${x.id === s.id ? "on" : ""}" data-screen="${x.id}">${esc(x.label)}</button>`).join("");
+  const el = document.getElementById("screen");
+  el.innerHTML = `<div class="shot"><img src="${s[state.theme]}" alt="${esc(s.label)} screen">` + s.spots.map((sp, i) => {
+    const e = DATA.entries.find(x => x.id === sp.id);
+    return `<button class="spot" data-go="${sp.id}" data-n="${i + 1}" title="${esc(e.title)}" style="left:${sp.x / 390 * 100}%;top:${sp.y / s.h * 100}%;width:${sp.w / 390 * 100}%;height:${sp.h / s.h * 100}%"><b>${i + 1}</b></button>`;
+  }).join("") + `</div>`;
+  document.getElementById("spotlist").innerHTML = s.spots.map((sp, i) => {
+    const e = DATA.entries.find(x => x.id === sp.id);
+    return `<li><b>${i + 1}</b><a href="#t-${sp.id}" data-go="${sp.id}">${esc(e.title)}</a></li>`;
+  }).join("");
+}
+
+function goTo(id) {
+  if (state.q && !matches(DATA.entries.find(e => e.id === id))) { state.q = ""; document.getElementById("q").value = ""; renderTopics(); }
+  const t = document.getElementById("t-" + id); if (!t) return;
+  t.scrollIntoView({ block: "start" });
+  t.classList.remove("flash"); void t.offsetWidth; t.classList.add("flash");
+}
+function showOnPhone(id) {
+  const ref = spotIndex[id][0];
+  state.screen = ref.screen; renderPhone();
+  const sp = document.querySelector(`.spot[data-n="${ref.n}"]`);
+  const screen = document.getElementById("screen");
+  screen.scrollTop = Math.max(0, sp.offsetTop - screen.clientHeight / 3);
+  document.querySelector(".phone-col").scrollIntoView({ block: "nearest" });
+  sp.classList.add("pulse"); setTimeout(() => sp.classList.remove("pulse"), 1800);
+}
+function toast(m) { const t = document.getElementById("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 1500); }
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-screen],[data-go],[data-copy],[data-show],[data-t]"); if (!b) return;
+  if (b.dataset.screen) { state.screen = b.dataset.screen; renderPhone(); document.getElementById("screen").scrollTop = 0; }
+  else if (b.dataset.go) { e.preventDefault(); goTo(b.dataset.go); }
+  else if (b.dataset.copy) { navigator.clipboard ? navigator.clipboard.writeText(b.dataset.copy).then(() => toast("Copied " + b.dataset.copy), () => toast(b.dataset.copy)) : toast(b.dataset.copy); }
+  else if (b.dataset.show) showOnPhone(b.dataset.show);
+  else if (b.dataset.t) { state.theme = b.dataset.t; document.querySelectorAll("#theme button").forEach(x => x.classList.toggle("on", x === b)); renderPhone(); }
+});
+document.getElementById("q").addEventListener("input", e => { state.q = e.target.value.trim(); renderTopics(); });
+document.addEventListener("keydown", e => { if (e.key === "/" && document.activeElement.id !== "q") { e.preventDefault(); document.getElementById("q").focus(); } });
+document.getElementById("foot").innerHTML = `Built ${DATA.built} from the code. After changing the app, run <code>node docs/tools/build-guide.js</code> to refresh line numbers and screenshots. The topics themselves live in <code>docs/tools/guide-entries.js</code>.`;
+renderPhone(); renderTopics();
+</script>
+</body>
+</html>

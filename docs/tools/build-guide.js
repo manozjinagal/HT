@@ -1,0 +1,102 @@
+#!/usr/bin/env node
+// Builds docs/index.html, the searchable offline guide to this project.
+//   node docs/tools/build-guide.js
+// Needs Node and Playwright (npm i -D playwright && npx playwright install chromium)
+// for the phone screenshots. Re-run it after changing the app so line numbers stay right.
+
+const fs = require("fs");
+const path = require("path");
+const { chromium } = require("playwright");
+
+const ROOT = path.resolve(__dirname, "../..");
+const entries = require("./guide-entries.js");
+const APP_URL = "file://" + path.join(ROOT, "app/src/main/assets/index.html");
+
+// ---- resolve every entry to a file, line and code snippet ----
+const fileCache = {};
+const readLines = f => (fileCache[f] ||= fs.readFileSync(path.join(ROOT, f), "utf8").split("\n"));
+for (const e of entries) {
+  const lines = readLines(e.file);
+  const i = lines.findIndex(l => l.includes(e.find));
+  if (i < 0) throw new Error(`Guide entry "${e.id}": can't find ${JSON.stringify(e.find)} in ${e.file}`);
+  e.line = i + 1;
+  e.code = lines.slice(i, i + (e.lines || 1)).map(l => l.length > 220 ? l.slice(0, 217) + "…" : l);
+  e.colors = [...new Set(e.code.join("\n").match(/#[0-9a-fA-F]{6}\b/g) || [])].slice(0, 16);
+}
+const byId = Object.fromEntries(entries.map(e => [e.id, e]));
+
+// ---- screens with numbered hotspots: [selector, entry id] ----
+const SCREENS = [
+  { id: "today", label: "Today", prep: async p => { await p.click('[data-act=tab][data-v=today]'); await markSome(p); },
+    spots: [[".datehead .big", "today-date"], ["header .icon-btn", "habits-form"], [".day-switch", "today-switch"], [".tally", "today-tally"],
+      [".habit-card .name", "today-row"], [".mark-btns", "today-marks"], [".week-dots", "today-dots"], [".invite", "journal-today"], ["nav.tabs", "nav-tabs"]] },
+  { id: "sheet", label: "Month: Sheet", prep: async p => { await p.click('[data-act=tab][data-v=month]'); await p.click('[data-act=month-view][data-v=grid]'); },
+    spots: [[".month-nav .label", "month-picker"], [".seg", "month-view"], [".sheet tbody .hname", "sheet-name"], [".sheet .cell.d", "sheet-cell"],
+      [".sheet thead th.today", "sheet-today"], [".sheet tbody .pct", "data-stats"]] },
+  { id: "calendar", label: "Month: Calendar", prep: async p => { await p.click('[data-act=month-view][data-v=calendar]'); },
+    spots: [[".cal .day.j", "month-calendar"], [".scale", "color-heat"], [".mini-grid .card", "color-habits"]] },
+  { id: "year", label: "Month: Year", prep: async p => { await p.click('[data-act=month-view][data-v=year]'); },
+    spots: [[".year-months-grid .card.now", "month-year"], [".month-nav .label", "month-picker"]] },
+  { id: "journal", label: "Journal", prep: async p => { await p.click('[data-act=tab][data-v=journal]'); },
+    spots: [["header .icon-btn", "journal-writer"], [".search", "journal-view"], [".jrow", "journal-view"]] },
+  { id: "writer", label: "Writing page", prep: async p => { await p.click("header .icon-btn"); await p.waitForTimeout(450); await p.evaluate(() => document.activeElement.blur()); },
+    spots: [[".w-title", "journal-title"], [".prompts", "journal-prompts"], [".w-body", "journal-paper"]],
+    after: async p => { await p.click('[data-w=done]'); await p.waitForTimeout(300); } },
+  { id: "insights", label: "Insights", prep: async p => { await p.click('[data-act=tab][data-v=insights]'); },
+    spots: [[".kpis", "insights-kpi"], [".line-chart", "insights-line"], [".hbar", "color-habits"], [".streak-table", "data-stats"], [".year-wrap", "insights-year"]] },
+  { id: "habits", label: "Habits", prep: async p => { await p.click('[data-act=tab][data-v=habits]'); },
+    spots: [[".reorder", "habits-view"], [".emoji", "habits-emojis"], ['[data-act="theme"]', "habits-defaults"], ['[data-act="lock-on"]', "sec-pin"],
+      ['[data-act="backup"]', "sec-backup"], ['[data-act="export-csv"]', "data-csv"], ['[data-act="wipe"]', "sec-protected"]] },
+];
+async function markSome(p) {
+  await p.locator('[data-act=mark][data-v="1"]').nth(0).click();
+  await p.locator('[data-act=mark][data-v="1"]').nth(1).click();
+  await p.locator('[data-act=mark][data-v="0"]').nth(2).click();
+  await p.waitForTimeout(400);
+}
+
+async function shoot() {
+  const browser = await chromium.launch();
+  const out = {};
+  for (const theme of ["light", "dark"]) {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: theme });
+    const p = await ctx.newPage();
+    await p.goto(APP_URL);
+    await p.click("[data-act=demo]");
+    await p.waitForTimeout(2000); // let the toast fade
+    for (const s of SCREENS) {
+      await p.setViewportSize({ width: 390, height: 844 });
+      await s.prep(p);
+      await p.evaluate(() => window.scrollTo(0, 0));
+      const h = await p.evaluate(() => Math.max(844, document.documentElement.scrollHeight));
+      await p.setViewportSize({ width: 390, height: Math.min(h, 2400) });
+      await p.waitForTimeout(250);
+      const spots = [];
+      for (const [sel, id] of s.spots) {
+        if (!byId[id]) throw new Error(`Screen ${s.id}: unknown entry ${id}`);
+        const box = await p.locator(sel).first().boundingBox().catch(() => null);
+        if (box) spots.push({ id, x: box.x, y: box.y, w: box.width, h: box.height });
+        else console.warn(`  (no element for ${sel} on ${s.id})`);
+      }
+      const img = (await p.screenshot({ type: "jpeg", quality: 78 })).toString("base64");
+      const vh = await p.evaluate(() => window.innerHeight);
+      out[s.id] ||= { label: s.label, spots, h: vh };
+      out[s.id][theme] = "data:image/jpeg;base64," + img;
+      if (s.after) await s.after(p);
+    }
+    await ctx.close();
+  }
+  await browser.close();
+  return out;
+}
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+(async () => {
+  const shots = await shoot();
+  const template = fs.readFileSync(path.join(__dirname, "guide-template.html"), "utf8");
+  const data = { entries, screens: SCREENS.map(s => ({ id: s.id, label: s.label, ...shots[s.id] })), built: new Date().toISOString().slice(0, 10) };
+  const html = template.replace("/*__DATA__*/null", JSON.stringify(data).replace(/</g, "\\u003c"));
+  fs.writeFileSync(path.join(ROOT, "docs/index.html"), html);
+  console.log(`docs/index.html written: ${entries.length} topics, ${SCREENS.length} screens, ${(html.length / 1024).toFixed(0)} KB`);
+})().catch(e => { console.error(e.message); process.exit(1); });

@@ -34,6 +34,10 @@ Every push to `main` builds an APK with GitHub Actions and publishes it under **
 
 Pull requests also build an APK: open the workflow run and download it from **Artifacts**.
 
+## Project guide
+
+Open **[docs/index.html](docs/index.html)** in a browser (download or clone the repo first, it works offline). It's a searchable map of the whole app: every tab, colour, size, icon and setting, with the file and line to change and a phone picture with numbered spots. After changing the app, run `node docs/tools/build-guide.js` to refresh its line numbers and screenshots.
+
 ## How it's built
 
 - `app/src/main/assets/index.html`: the whole app (HTML, CSS and JavaScript, no libraries). You can open it in a desktop browser to try it.
