@@ -2,6 +2,14 @@
 
 A personal habit tracker for Android, built like the Excel sheet it replaces: habits as rows, days as columns, and each day marked **done** or **missed**.
 
+## Download
+
+**[⬇ Download the latest APK](https://github.com/manozjinagal/HT/releases/latest/download/Habits.apk)**
+
+Open the link on your Android phone, then tap the downloaded file to install. If Android asks, allow your browser to install apps.
+
+Want to try changes that aren't merged yet? Get the [preview APK](https://github.com/manozjinagal/HT/releases/download/preview/Habits-preview.apk) instead. It's built from the newest open pull request.
+
 ## What it does
 
 - **Today**: tick each habit done (✓) or missed (✕), with your streak and the last 7 days at a glance. Switch to yesterday or earlier days to fill in what you forgot.
@@ -18,7 +26,7 @@ All data stays on the phone (no account, no internet).
 
 ## Install
 
-Every push to `main` builds an APK with GitHub Actions and publishes it under **Releases**. On your phone, open the latest release, tap the `.apk`, and allow installing from your browser if Android asks. New versions install over the old one and keep your data, because every build is signed with the same key (`app/debug.keystore`, a personal-use key, not a Play Store key).
+Every push to `main` builds an APK with GitHub Actions and publishes it under **Releases**, so the download link above always points to the newest version. New versions install over the old one and keep your data, because every build is signed with the same key (`app/debug.keystore`, a personal-use key, not a Play Store key).
 
 Pull requests also build an APK: open the workflow run and download it from **Artifacts**.
 

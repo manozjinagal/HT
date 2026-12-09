@@ -41,7 +41,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v1.0.${{ github.run_number }}" out/*.apk \
+          cp out/Habits-1.0.${{ github.run_number }}.apk out/Habits.apk
+          gh release create "v1.0.${{ github.run_number }}" out/Habits.apk \
             --title "Habits 1.0.${{ github.run_number }}" \
             --notes "Open this page on your phone, tap the .apk under Assets, and install. It updates over the previous version and keeps your data."
 
