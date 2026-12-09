@@ -11,7 +11,7 @@ A personal habit tracker for Android, built like the Excel sheet it replaces: ha
   - **Timeline**: day by day, newest first, showing what you did and missed.
 - **Insights**: completion %, completion over time (line chart), completion by habit (bars), current and best streaks, best days of the week, and a 12-month heatmap (all habits or one).
 - **Habits**: add, edit, reorder, set a start and end date (e.g. "just for December"), pick an icon and colour.
-- Light and dark mode (follows the phone, or pick one).
+- Light "graph pad" and dark "blueprint" themes (follows the phone, or pick one). Type is Bricolage Grotesque (SIL OFL, bundled in `assets/fonts`).
 - Export a month to CSV in the same layout as the spreadsheet (opens in Excel), back up to a file and restore.
 
 All data stays on the phone (no account, no internet).
