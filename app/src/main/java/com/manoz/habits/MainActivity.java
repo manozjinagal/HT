@@ -3,6 +3,9 @@ package com.manoz.habits;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
+import android.hardware.biometrics.BiometricManager;
+import android.hardware.biometrics.BiometricPrompt;
+import android.os.CancellationSignal;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -113,6 +116,12 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        if (web != null) web.evaluateJavascript("window.onAppPause && window.onAppPause()", null);
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         // Picks up a new day if the app was left open overnight.
@@ -193,6 +202,51 @@ public class MainActivity extends Activity {
                     d.setSystemUiVisibility(dark ? (f & ~light) : (f | light));
                 }
             });
+        }
+
+        /** True when the phone has a fingerprint or face unlock enrolled that apps may use. */
+        @JavascriptInterface
+        public boolean canUseBiometric() {
+            if (Build.VERSION.SDK_INT >= 30) {
+                BiometricManager bm = getSystemService(BiometricManager.class);
+                return bm != null && bm.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+                        == BiometricManager.BIOMETRIC_SUCCESS;
+            } else if (Build.VERSION.SDK_INT == 29) {
+                BiometricManager bm = getSystemService(BiometricManager.class);
+                //noinspection deprecation
+                return bm != null && bm.canAuthenticate() == BiometricManager.BIOMETRIC_SUCCESS;
+            }
+            return false; // Android 9 and older: PIN only
+        }
+
+        /** Shows the system fingerprint/face prompt; answers through window.onBiometric(true|false). */
+        @JavascriptInterface
+        public void authenticate(String title) {
+            if (Build.VERSION.SDK_INT < 29) { reply(false); return; }
+            runOnUiThread(() -> {
+                try {
+                    BiometricPrompt.Builder b = new BiometricPrompt.Builder(MainActivity.this)
+                            .setTitle(title)
+                            .setNegativeButton("Use PIN", getMainExecutor(), (d, w) -> reply(false));
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        b.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK);
+                    }
+                    b.build().authenticate(new CancellationSignal(), getMainExecutor(),
+                            new BiometricPrompt.AuthenticationCallback() {
+                                @Override
+                                public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r) { reply(true); }
+
+                                @Override
+                                public void onAuthenticationError(int code, CharSequence msg) { reply(false); }
+                            });
+                } catch (Exception e) {
+                    reply(false);
+                }
+            });
+        }
+
+        private void reply(boolean ok) {
+            runOnUiThread(() -> web.evaluateJavascript("window.onBiometric && window.onBiometric(" + ok + ")", null));
         }
 
         @JavascriptInterface

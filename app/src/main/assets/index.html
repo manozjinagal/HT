@@ -419,6 +419,29 @@ mark { background: var(--hi-soft); color: inherit; border-radius: 2px; }
 .year-months-grid .card.now { box-shadow: inset 0 0 0 2px var(--hi); }
 .cal.mini.yr .day.j::after { top: 1px; right: 1px; width: 4px; height: 4px; box-shadow: none; }
 .cal.mini.yr .wd { display: none; }
+/* lock & keypad */
+.lock { position: fixed; inset: 0; z-index: 100; background: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 24px 40px; }
+.lock-brand { font-size: 52px; font-weight: 800; font-stretch: 75%; letter-spacing: -.01em; margin-bottom: 26px; }
+.kp { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 320px; margin: 0 auto; padding-bottom: 8px; }
+.kp-title { font-size: 20px; font-weight: 700; }
+.kp-sub { font-size: 14px; color: var(--ink2); min-height: 20px; margin-top: 4px; text-align: center; max-width: 280px; }
+.kp-dots { display: flex; gap: 16px; margin: 22px 0 26px; }
+.kp-dots i { width: 14px; height: 14px; border-radius: 7px; box-shadow: inset 0 0 0 2px var(--ink); transition: background .1s; }
+.kp-dots i.on { background: var(--ink); }
+.kp-dots.shake { animation: shake .35s; }
+@keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.kp-grid { display: grid; grid-template-columns: repeat(3, 74px); gap: 14px 26px; }
+.kp-grid button { width: 74px; height: 74px; border-radius: 37px; font-size: 30px; font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--rule); background: var(--sheet); }
+.kp-grid button:active { background: var(--hi-soft); }
+.kp-grid button.kp-fn { background: transparent; box-shadow: none; color: var(--ink); display: flex; align-items: center; justify-content: center; }
+.kp-grid button.kp-fn svg { width: 30px; height: 30px; }
+.kp-link { margin-top: 22px; color: var(--accent); font-weight: 600; font-size: 15px; padding: 6px; }
+.kp-link[hidden] { display: none; }
+.toggle { width: 50px; height: 30px; border-radius: 15px; background: var(--empty); position: relative; flex: none; transition: background .15s; }
+.toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 12px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .15s; }
+.toggle.on { background: var(--ink); }
+.toggle.on::after { transform: translateX(20px); }
+:root[data-theme="dark"] .toggle.on::after { background: var(--paper); }
 @media (max-width: 370px) { h1 { font-size: 38px; } .datehead .big { font-size: 88px; } .kpi .v { font-size: 32px; } .mark { width: 44px; height: 44px; } }
 </style>
 </head>
@@ -427,7 +450,7 @@ mark { background: var(--hi-soft); color: inherit; border-radius: 2px; }
 <nav class="tabs"><div class="inner" id="tabs"></div></nav>
 <div id="tip"></div>
 <div class="toast" id="toast"></div>
-<input type="file" id="filePick" accept=".json,application/json,text/plain" style="display:none">
+<input type="file" id="filePick" accept=".habits,.json,application/json,application/octet-stream,text/plain" style="display:none">
 
 <script>
 "use strict";
@@ -474,6 +497,8 @@ const ICON = {
   tabJournal: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.5h12.5a2 2 0 0 1 2 2V23.5H8a2 2 0 0 1-2-2z"/><path d="M6 21.5a2 2 0 0 1 2-2h12.5"/><path d="M10.5 9.5h6M10.5 13h4"/></svg>',
   pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>',
+  finger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7.5 4.6A8.5 8.5 0 0 1 20 12"/><path d="M4 9.5A8.5 8.5 0 0 1 5 7.6"/><path d="M4.2 14.5c.4-1 .6-1.6.6-2.5a7.2 7.2 0 0 1 12.8-4.5"/><path d="M8 19.5c1.6-2 2.5-4.6 2.5-7.5a1.5 1.5 0 0 1 3 0c0 1 0 2-.2 3"/><path d="M7.8 12a4.2 4.2 0 0 1 8.4 0c0 3-.6 5.6-1.7 8"/><path d="M12 12c0 3.6-1.2 7-3.6 9.5"/><path d="M19.2 15.5c-.2 1.6-.6 3.1-1.2 4.5"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z"/><path d="M12 9.5l5 5M17 9.5l-5 5"/></svg>',
   tabHabits: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 8h13M11 14h13M11 20h13"/><circle cx="5.5" cy="8" r="1.6" fill="currentColor"/><circle cx="5.5" cy="14" r="1.6" fill="currentColor"/><circle cx="5.5" cy="20" r="1.6" fill="currentColor"/></svg>',
 };
 
@@ -572,6 +597,7 @@ mq.addEventListener && mq.addEventListener("change", () => { applyTheme(); rende
 /* ---------- render ---------- */
 const $app = document.getElementById("app");
 function render() {
+  if (locked) return;
   const keepY = window.scrollY;
   const gw = document.querySelector(".grid-wrap"), keepX = gw ? gw.scrollLeft : null;
   const views = { today: viewToday, month: viewMonth, journal: viewJournal, insights: viewInsights, habits: viewHabits };
@@ -1028,29 +1054,35 @@ function viewHabits() {
     `<button class="${db.settings.theme === v ? "on" : ""}" data-act="theme" data-v="${v}">${l}</button>`).join("")}</div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px"><span>Week starts on</span>
     <div class="seg" style="width:170px">${[[1, "Monday"], [0, "Sunday"]].map(([v, l]) => `<button class="${db.settings.weekStart === v ? "on" : ""}" data-act="week-start" data-v="${v}">${l}</button>`).join("")}</div></div></div>`;
+  const lk = lockOn(), canBio = bioAvailable();
+  html += `<h2 class="section">Security</h2><div class="list">
+    <div class="row tight click" data-act="${lk ? "lock-off" : "lock-on"}"><div class="grow"><div class="name">App lock</div><div class="meta">${lk ? `On, with a ${sec().len}-digit PIN` : "Ask for a PIN when the app opens"}</div></div><span class="toggle ${lk ? "on" : ""}"></span></div>
+    ${lk && canBio ? `<div class="row tight click" data-act="bio-toggle"><div class="grow"><div class="name">Unlock with fingerprint</div><div class="meta">Use your fingerprint or face instead of the PIN</div></div><span class="toggle ${sec().bio ? "on" : ""}"></span></div>` : ""}
+    ${lk ? `<div class="row tight click" data-act="pin-change"><div class="grow"><div class="name">Change PIN</div></div><span class="chev">${ICON.chev}</span></div>` : ""}
+    </div><div class="hint">${lk ? "Exporting, backing up, restoring and erasing all need your PIN. The app locks again after 30 seconds away." : "With a PIN, nobody else can open the app, export your data or erase it."}</div>`;
   html += `<h2 class="section">Your data</h2><div class="list">
     <div class="row tight click" data-act="export-csv"><div class="grow"><div class="name">Export ${MONTHS[ui.m]} to Excel (CSV)</div><div class="meta">Habits as rows, dates as columns</div></div><span class="chev">${ICON.chev}</span></div>
     <div class="row tight click" data-act="export-csv-all"><div class="grow"><div class="name">Export everything to CSV</div><div class="meta">One row per habit per day</div></div><span class="chev">${ICON.chev}</span></div>
     <div class="row tight click" data-act="export-journal"><div class="grow"><div class="name">Export journal as text</div><div class="meta">All entries in one file, newest first</div></div><span class="chev">${ICON.chev}</span></div>
-    <div class="row tight click" data-act="backup"><div class="grow"><div class="name">Back up</div><div class="meta">Habits and journal in one file you can restore later</div></div><span class="chev">${ICON.chev}</span></div>
+    <div class="row tight click" data-act="backup"><div class="grow"><div class="name">Back up</div><div class="meta">Habits and journal, locked with a password you choose</div></div><span class="chev">${ICON.chev}</span></div>
     <div class="row tight click" data-act="restore"><div class="grow"><div class="name">Restore from backup</div><div class="meta">Replaces what's on this phone</div></div><span class="chev">${ICON.chev}</span></div>
     </div><div class="hint">Everything stays on this phone. Uninstalling the app deletes it, so back up now and then.</div>`;
   html += `<h2 class="section">More</h2><div class="list">
     <div class="row tight click" data-act="demo"><div class="grow"><div class="name">Load sample data</div><div class="meta">See how it looks with 3 months of history</div></div></div>
-    <div class="row tight click" data-act="wipe"><div class="grow"><div class="name" style="color:var(--miss)">Erase all data</div></div></div></div>`;
+    <div class="row tight click" data-act="wipe"><div class="grow"><div class="name" style="color:var(--miss)">Erase all data</div><div class="meta">${lk ? "Needs your PIN" : "You'll need to set a PIN first"}</div></div></div></div>`;
   return html;
 }
 const fmtShort = k => { const d = parse(k); return `${d.getDate()} ${MON3[d.getMonth()]} ${d.getFullYear()}`; };
 
 /* ---------- sheets ---------- */
 let sheetEl, scrimEl;
-function openSheet(html, onMount) {
+function openSheet(html, onMount, onDismiss) {
   closeSheet(true); hideTip();
   scrimEl = document.createElement("div"); scrimEl.className = "scrim";
   sheetEl = document.createElement("div"); sheetEl.className = "sheet-modal";
   sheetEl.innerHTML = `<div class="grabber"></div>` + html;
   document.body.append(scrimEl, sheetEl);
-  scrimEl.addEventListener("click", () => closeSheet());
+  scrimEl.addEventListener("click", () => { closeSheet(); onDismiss && onDismiss(); });
   requestAnimationFrame(() => { scrimEl.classList.add("show"); sheetEl.classList.add("show"); });
   onMount && onMount(sheetEl);
 }
@@ -1156,22 +1188,35 @@ document.addEventListener("click", e => {
     case "day-sheet": daySheet(b.dataset.k); break;
     case "write": openWriter(null, b.dataset.k || todayKey()); break;
     case "open-entry": openWriter(b.dataset.id); break;
-    case "export-journal": exportJournal(); break;
+    case "export-journal": requirePin("to export your journal").then(ok => { if (ok) { externalOpen = true; exportJournal(); } }); break;
+    case "lock-on": pinSetup(); break;
+    case "lock-off": requirePin("to turn off the app lock").then(ok => { if (ok) { delete db.security; save(); toast("App lock is off"); rerender(); } }); break;
+    case "pin-change": requirePin("to change your PIN").then(ok => ok && pinSetup()); break;
+    case "bio-toggle":
+      if (sec().bio) { sec().bio = false; save(); rerender(); }
+      else askBiometric(ok => { if (ok) { sec().bio = true; save(); toast("Fingerprint unlock is on"); rerender(); } });
+      break;
     case "new-habit": habitSheet(null); break;
     case "edit-habit": habitSheet(h); break;
     case "move": { const i = db.habits.indexOf(h), j = i + +v; [db.habits[i], db.habits[j]] = [db.habits[j], db.habits[i]]; save(); rerender(); break; }
     case "theme": db.settings.theme = v; save(); applyTheme(); rerender(); break;
     case "week-start": db.settings.weekStart = +v; save(); rerender(); break;
-    case "export-csv": exportMonthCSV(); break;
-    case "export-csv-all": exportAllCSV(); break;
-    case "backup": saveFile(`habits-backup-${todayKey()}.json`, "application/json", JSON.stringify(db, null, 1)); break;
-    case "restore": openFile(); break;
+    case "export-csv": requirePin("to export your habits").then(ok => { if (ok) { externalOpen = true; exportMonthCSV(); } }); break;
+    case "export-csv-all": requirePin("to export your habits").then(ok => { if (ok) { externalOpen = true; exportAllCSV(); } }); break;
+    case "backup": requirePin("to make a backup").then(ok => ok && makeBackup()); break;
+    case "restore": requirePin("to restore a backup. It replaces what's on this phone.").then(ok => { if (ok) { externalOpen = true; openFile(); } }); break;
     case "demo":
       if (db.habits.length && !b.dataset.confirm) { b.dataset.confirm = "1"; b.querySelector(".meta").textContent = "This replaces your habits. Tap again to continue."; break; }
-      loadDemo(); toast("Sample data loaded"); ui.tab = "month"; render(); break;
-    case "wipe":
-      if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.querySelector(".name").textContent = "Tap again to erase everything"; break; }
-      db = { habits: [], log: {}, journal: [], settings: db.settings }; save(); toast("All data erased"); render(); break;
+      requirePin("to replace your habits with sample data").then(ok => { if (ok) { loadDemo(); toast("Sample data loaded"); ui.tab = "month"; render(); } }); break;
+    case "wipe": {
+      const erase = () => requirePin("to erase all habits and journal entries. This can't be undone.").then(ok => {
+        if (!ok) return;
+        db = { habits: [], log: {}, journal: [], settings: db.settings, security: db.security }; save(); toast("All data erased"); render();
+      });
+      if (!lockOn()) { toast("Set a PIN first. Erasing needs it."); pinSetup(() => { rerender(); setTimeout(erase, 350); }); }
+      else erase();
+      break;
+    }
   }
 });
 document.addEventListener("input", e => {
@@ -1236,14 +1281,6 @@ function openFile() {
 document.getElementById("filePick").addEventListener("change", async e => {
   const f = e.target.files[0]; if (f) window.onFileOpened(await f.text()); e.target.value = "";
 });
-window.onFileOpened = text => {
-  try {
-    const d = JSON.parse(text);
-    if (!d || !Array.isArray(d.habits) || typeof d.log !== "object") throw new Error("bad");
-    db = { habits: d.habits, log: d.log, journal: Array.isArray(d.journal) ? d.journal : [], settings: Object.assign({ theme: "system", weekStart: 1 }, d.settings || {}) };
-    save(); applyTheme(); toast(`Restored ${db.habits.length} habits`); render();
-  } catch (err) { toast("That file isn't a Habits backup"); }
-};
 const csvCell = s => /[",\n]/.test(s) ? `"${String(s).replace(/"/g, '""')}"` : String(s);
 function exportMonthCSV() {
   const { y, m } = ui, n = daysInMonth(y, m), hs = habitsInMonth(y, m);
@@ -1345,7 +1382,7 @@ function loadDemo() {
   const start = key(new Date(t.getFullYear(), t.getMonth() - 2, 1));
   const defs = [["Drink 2L water", "💧", 0, .85], ["Read 20 pages", "📚", 1, .65], ["Workout", "💪", 2, .55], ["Meditate", "🧘", 6, .7], ["No phone after 10pm", "📵", 4, .4]];
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  db = { habits: [], log: {}, journal: db.journal || [], settings: db.settings };
+  db = { habits: [], log: {}, journal: db.journal || [], settings: db.settings, security: db.security };
   if (!db.journal.length) {
     const mk = (o, title, body) => { const k = key(addDays(t, o)), ts = parse(k).getTime() + 21 * 3600e3; db.journal.push({ id: uid(), date: k, title, body, created: ts, updated: ts }); };
     mk(-1, "A slow start, a good finish", "Skipped the workout again, but read on the train and drank enough water.\n\nI think evenings work better for exercise. Trying that tomorrow.");
@@ -1364,14 +1401,215 @@ function loadDemo() {
   save();
 }
 
+/* ---------- security: PIN, fingerprint, protected actions, encrypted backups ---------- */
+// The PIN is never stored: only a PBKDF2-SHA256 hash with a random salt (db.security).
+// Backups are AES-GCM encrypted with a key derived from a password the person chooses.
+const PIN_ITER = 150000, BACKUP_ITER = 310000;
+const enc = new TextEncoder(), dec = new TextDecoder();
+function toB64(buf) { const a = new Uint8Array(buf); let s = ""; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); }
+const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const randBytes = n => crypto.getRandomValues(new Uint8Array(n));
+async function pbkdf2Bits(secret, salt, iter) {
+  const k = await crypto.subtle.importKey("raw", enc.encode(secret), "PBKDF2", false, ["deriveBits"]);
+  return crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: iter }, k, 256);
+}
+async function aesKey(password, salt, iter) {
+  const raw = await pbkdf2Bits(password, salt, iter);
+  return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+}
+const sec = () => db.security || null;
+const lockOn = () => !!(sec() && sec().hash);
+async function setPin(pin) {
+  const salt = randBytes(16);
+  const hash = toB64(await pbkdf2Bits(pin, salt, PIN_ITER));
+  db.security = { hash, salt: toB64(salt), iter: PIN_ITER, len: pin.length, bio: sec() ? !!sec().bio : false, fails: 0, until: 0 };
+  save();
+}
+async function checkPin(pin) {
+  const s = sec(); if (!s) return true;
+  const h = toB64(await pbkdf2Bits(pin, fromB64(s.salt), s.iter));
+  // constant-time-ish compare
+  let diff = h.length ^ s.hash.length; for (let i = 0; i < Math.min(h.length, s.hash.length); i++) diff |= h.charCodeAt(i) ^ s.hash.charCodeAt(i);
+  return diff === 0;
+}
+// After 5 wrong PINs, wait 30s; each further 5 doubles it.
+function lockoutLeft() { const s = sec(); return s && s.until > Date.now() ? Math.ceil((s.until - Date.now()) / 1000) : 0; }
+function noteFail() { const s = sec(); s.fails = (s.fails || 0) + 1; if (s.fails % 5 === 0) s.until = Date.now() + 30000 * Math.pow(2, s.fails / 5 - 1); save(); }
+function noteOk() { const s = sec(); if (s.fails || s.until) { s.fails = 0; s.until = 0; save(); } }
+
+const bioAvailable = () => !!(window.Android && Android.canUseBiometric && Android.canUseBiometric());
+let bioCb = null;
+function askBiometric(cb) { if (!bioAvailable()) return cb(false); bioCb = cb; Android.authenticate("Unlock Habits"); }
+window.onBiometric = ok => { const cb = bioCb; bioCb = null; cb && cb(!!ok); };
+
+/* keypad: a row of dots plus a 3x4 number pad */
+function keypadHTML(opts) {
+  return `<div class="kp">
+    <div class="kp-title">${esc(opts.title)}</div><div class="kp-sub" data-kp="sub">${esc(opts.sub || "")}</div>
+    <div class="kp-dots" data-kp="dots">${"<i></i>".repeat(opts.len)}</div>
+    <div class="kp-grid">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-kp="n" data-v="${n}">${n}</button>`).join("")}
+      ${opts.bio ? `<button data-kp="bio" aria-label="Use fingerprint" class="kp-fn">${ICON.finger}</button>` : `<span></span>`}
+      <button data-kp="n" data-v="0">0</button><button data-kp="del" aria-label="Delete" class="kp-fn">${ICON.back}</button></div>
+    ${opts.extra || ""}</div>`;
+}
+function wireKeypad(root, opts) {
+  let val = "";
+  const dots = root.querySelector('[data-kp="dots"]'), sub = root.querySelector('[data-kp="sub"]');
+  const paint = () => dots.querySelectorAll("i").forEach((d, i) => d.classList.toggle("on", i < val.length));
+  const api = {
+    reset(msg) { val = ""; paint(); if (msg != null) sub.textContent = msg; },
+    shake(msg) { dots.classList.remove("shake"); void dots.offsetWidth; dots.classList.add("shake"); haptic(); api.reset(msg); },
+    setLen(n) { opts.len = n; dots.innerHTML = "<i></i>".repeat(n); api.reset(); },
+    busy: false,
+  };
+  root.addEventListener("click", async e => {
+    const b = e.target.closest("[data-kp]"); if (!b || api.busy) return;
+    const k = b.dataset.kp;
+    if (k === "bio") return opts.onBio && opts.onBio();
+    if (k === "del") { val = val.slice(0, -1); return paint(); }
+    if (k !== "n") return;
+    const wait = lockoutLeft(); if (opts.guard && wait) { sub.textContent = `Too many tries. Wait ${wait}s.`; return; }
+    if (val.length >= opts.len) return;
+    val += b.dataset.v; paint();
+    if (val.length === opts.len) { api.busy = true; const v = val; await new Promise(r => setTimeout(r, 120)); try { await opts.onDone(v, api); } finally { api.busy = false; } }
+  });
+  return api;
+}
+
+/* lock screen */
+let locked = false, lockEl = null, pausedAt = 0, externalOpen = false;
+function showLock() {
+  if (!lockOn() || lockEl) return;
+  locked = true;
+  closeWriter(true); closeSheet(true); hideTip();
+  $app.innerHTML = ""; document.querySelector("nav.tabs").style.visibility = "hidden";
+  const s = sec(), bio = s.bio && bioAvailable();
+  lockEl = document.createElement("div"); lockEl.className = "lock";
+  lockEl.innerHTML = `<div class="lock-brand">Habits</div>${keypadHTML({ title: "Enter your PIN", sub: lockoutLeft() ? `Too many tries. Wait ${lockoutLeft()}s.` : "", len: s.len, bio })}
+    <button class="kp-link" data-lk="forgot">Forgot PIN?</button>`;
+  document.body.appendChild(lockEl);
+  const unlock = () => { noteOk(); locked = false; lockEl.remove(); lockEl = null; document.querySelector("nav.tabs").style.visibility = ""; render(); };
+  const kp = wireKeypad(lockEl, {
+    len: s.len, guard: true,
+    onBio: () => askBiometric(ok => ok && unlock()),
+    onDone: async (pin, api) => { if (await checkPin(pin)) unlock(); else { noteFail(); api.shake(lockoutLeft() ? `Too many tries. Wait ${lockoutLeft()}s.` : "Wrong PIN. Try again."); } },
+  });
+  lockEl.querySelector('[data-lk="forgot"]').addEventListener("click", () => {
+    lockEl.querySelector('[data-kp="sub"]').textContent = "There's no way to reset the PIN without erasing data. Uninstall and reinstall the app, then restore a backup.";
+  });
+  if (bio) setTimeout(() => askBiometric(ok => ok && unlock()), 250);
+}
+
+/* sheet that asks for the current PIN before a protected action */
+function requirePin(reason) {
+  return new Promise(resolve => {
+    if (!lockOn()) return resolve(true);
+    let settled = false;
+    const done = v => { if (!settled) { settled = true; resolve(v); } };
+    openSheet(`<div class="sheet-bar"><button data-sact="cancel">Cancel</button><h3></h3><span style="min-width:64px"></span></div>${keypadHTML({ title: "Enter your PIN", sub: reason, len: sec().len })}`, el => {
+      el.querySelector('[data-sact="cancel"]').addEventListener("click", () => { closeSheet(); done(false); });
+      wireKeypad(el, { len: sec().len, guard: true, onDone: async (pin, api) => {
+        if (await checkPin(pin)) { noteOk(); closeSheet(); done(true); }
+        else { noteFail(); api.shake(lockoutLeft() ? `Too many tries. Wait ${lockoutLeft()}s.` : "Wrong PIN. Try again."); }
+      } });
+    }, () => done(false));
+  });
+}
+
+/* set or change the PIN */
+function pinSetup(after) {
+  let len = 4, first = null;
+  const extra = `<button class="kp-link" data-ps="len">Use a 6-digit PIN</button>`;
+  openSheet(`<div class="sheet-bar"><button data-sact="cancel">Cancel</button><h3></h3><span style="min-width:64px"></span></div><div id="ps">${keypadHTML({ title: "Choose a PIN", sub: "You'll use it to open the app", len, extra })}</div>`, el => {
+    el.querySelector('[data-sact="cancel"]').addEventListener("click", () => closeSheet());
+    const title = el.querySelector(".kp-title");
+    const kp = wireKeypad(el, { len, onDone: async (pin, api) => {
+      if (first == null) { first = pin; title.textContent = "Enter it again"; api.reset("To make sure it's right"); el.querySelector('[data-ps="len"]').hidden = true; return; }
+      if (pin !== first) { first = null; title.textContent = "Choose a PIN"; el.querySelector('[data-ps="len"]').hidden = false; return api.shake("The PINs didn't match. Start again."); }
+      await setPin(pin); closeSheet(); toast("PIN set. The app is now locked when you open it.");
+      after ? after() : rerender();
+    } });
+    el.querySelector('[data-ps="len"]').addEventListener("click", e => {
+      len = len === 4 ? 6 : 4; kp.setLen(len); e.target.textContent = len === 4 ? "Use a 6-digit PIN" : "Use a 4-digit PIN";
+    });
+  });
+}
+
+/* password sheet for backup/restore */
+function askPassword(title, sub, confirm) {
+  return new Promise(resolve => {
+    let settled = false; const done = v => { if (!settled) { settled = true; resolve(v); } };
+    openSheet(`<div class="sheet-bar"><button data-sact="cancel">Cancel</button><h3>${esc(title)}</h3><button class="strong" data-sact="ok">${confirm ? "Save" : "Open"}</button></div>
+      <div class="list"><div class="field"><input type="password" id="pw1" placeholder="Backup password" autocomplete="new-password" style="text-align:left;color:var(--ink)"></div>
+      ${confirm ? `<div class="field"><input type="password" id="pw2" placeholder="Type it again" autocomplete="new-password" style="text-align:left;color:var(--ink)"></div>` : ""}</div>
+      <div class="hint" id="pw-hint">${esc(sub)}</div>`, el => {
+      const p1 = el.querySelector("#pw1"), p2 = el.querySelector("#pw2"), hint = el.querySelector("#pw-hint");
+      setTimeout(() => p1.focus(), 300);
+      const ok = () => {
+        if (p1.value.length < 4) { hint.textContent = "Use at least 4 characters."; return p1.focus(); }
+        if (confirm && p1.value !== p2.value) { hint.textContent = "The passwords don't match."; return p2.focus(); }
+        const v = p1.value; closeSheet(); done(v);
+      };
+      el.querySelector('[data-sact="cancel"]').addEventListener("click", () => { closeSheet(); done(null); });
+      el.querySelector('[data-sact="ok"]').addEventListener("click", ok);
+      el.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if (confirm && e.target === p1) p2.focus(); else ok(); } });
+    }, () => done(null));
+  });
+}
+async function makeBackup() {
+  const pw = await askPassword("Back up", "This password locks the backup file. You'll need it to restore, so keep it somewhere safe. Without it the file can't be opened, on this phone or any other.", true);
+  if (!pw) return;
+  toast("Locking your backup…");
+  const salt = randBytes(16), iv = randBytes(12);
+  const key = await aesKey(pw, salt, BACKUP_ITER);
+  const { security, ...data } = db;
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(data)));
+  const file = { format: "habits-backup", encrypted: true, v: 1, kdf: "PBKDF2-SHA256", iter: BACKUP_ITER, salt: toB64(salt), iv: toB64(iv), data: toB64(ct), created: new Date().toISOString() };
+  externalOpen = true;
+  saveFile(`habits-backup-${todayKey()}.habits`, "application/octet-stream", JSON.stringify(file));
+}
+function applyRestore(d) {
+  if (!d || !Array.isArray(d.habits) || typeof d.log !== "object") throw new Error("bad");
+  db = { habits: d.habits, log: d.log, journal: Array.isArray(d.journal) ? d.journal : [], settings: Object.assign({ theme: "system", weekStart: 1 }, d.settings || {}), security: db.security };
+  save(); applyTheme(); toast(`Restored ${db.habits.length} habits and ${db.journal.length} journal entries`); render();
+}
+window.onFileOpened = async text => {
+  let d;
+  try { d = JSON.parse(text); } catch (e) { return toast("That file isn't a Habits backup"); }
+  if (d && d.encrypted && d.format === "habits-backup") {
+    let hint = "Enter the password you chose when you made this backup.";
+    for (;;) {
+      const pw = await askPassword("Restore backup", hint, false);
+      if (!pw) return;
+      try {
+        const key = await aesKey(pw, fromB64(d.salt), d.iter);
+        const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(d.iv) }, key, fromB64(d.data));
+        return applyRestore(JSON.parse(dec.decode(pt)));
+      } catch (e) { hint = "That password didn't open the backup. Try again."; }
+    }
+  }
+  try { applyRestore(d); } catch (e) { toast("That file isn't a Habits backup"); }
+};
+
+/* lifecycle: lock again after 30s away (not when we sent the person to the file picker) */
+window.onAppPause = () => { pausedAt = Date.now(); };
+function maybeRelock() {
+  if (!lockOn() || locked) return;
+  if (externalOpen) { externalOpen = false; return; }
+  if (pausedAt && Date.now() - pausedAt > 30000) showLock();
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) window.onAppPause(); else maybeRelock(); });
+
 /* ---------- Android hooks ---------- */
 window.handleBack = () => {
+  if (locked) return false;
   if (closeWriter()) return true;
   if (closeSheet()) return true;
   if (ui.tab !== "today") { ui.tab = "today"; render(); return true; }
   return false;
 };
 window.onAppResume = () => {
+  maybeRelock();
   const t = todayKey();
   if (window.onAppResume.last && window.onAppResume.last !== t) { if (ui.day === window.onAppResume.last) ui.day = t; rerender(); }
   window.onAppResume.last = t;
@@ -1379,7 +1617,7 @@ window.onAppResume = () => {
 window.onAppResume.last = todayKey();
 
 applyTheme();
-render();
+if (lockOn()) showLock(); else render();
 </script>
 </body>
 </html>
