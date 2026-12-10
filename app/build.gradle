@@ -7,12 +7,12 @@ def ciBuild = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
 
 android {
     namespace 'com.manoz.habits'
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId 'com.manoz.habits'
         minSdk 26
-        targetSdk 35
+        targetSdk 36
         versionCode ciBuild
         versionName "1.0.${ciBuild}"
     }
@@ -26,6 +26,17 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        // Play Store upload key. It is never committed: CI writes it from the
+        // UPLOAD_KEYSTORE_BASE64 secret and passes the passwords as environment variables.
+        upload {
+            def ks = System.getenv('UPLOAD_KEYSTORE_FILE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('UPLOAD_STORE_PASSWORD')
+                keyAlias System.getenv('UPLOAD_KEY_ALIAS')
+                keyPassword System.getenv('UPLOAD_KEY_PASSWORD')
+            }
+        }
     }
 
     buildTypes {
@@ -34,7 +45,9 @@ android {
         }
         release {
             minifyEnabled false
-            signingConfig signingConfigs.debug
+            // Signed with the upload key when CI has it, otherwise with the debug key
+            // (fine for testing, but Play rejects debug-signed bundles).
+            signingConfig System.getenv('UPLOAD_KEYSTORE_FILE') ? signingConfigs.upload : signingConfigs.debug
         }
     }
 

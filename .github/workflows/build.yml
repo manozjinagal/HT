@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main, claude/project-thread-it59ok]
+    branches: [main, claude/project-thread-it59ok, claude/playstore-ready]
   pull_request:
   workflow_dispatch:
 
@@ -23,10 +23,27 @@ jobs:
       # ubuntu-latest already ships the Android SDK (ANDROID_HOME is set);
       # AGP downloads any missing platform itself.
 
+      # Play Store upload key, only if the repository has the secrets (see docs/PLAY_STORE.md).
+      - name: Upload key
+        env:
+          KS: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "UPLOAD_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+            echo "Signing with the upload key"
+          else
+            echo "No UPLOAD_KEYSTORE_BASE64 secret: signing with the debug key"
+          fi
+
       - name: Build APK
+        env:
+          UPLOAD_STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease
+          ./gradlew --no-daemon assembleRelease bundleRelease
           mkdir -p out
           cp app/build/outputs/apk/release/app-release.apk "out/Habits-1.0.${{ github.run_number }}.apk"
 
@@ -77,3 +94,20 @@ jobs:
             --prerelease \
             --title "Habits + Money test build (1.0.${{ github.run_number }})" \
             --notes "Habits with the Money tab from Wealfy. Open this page on your phone, tap Habits-money-preview.apk and install. It updates over Habits and keeps your habits and journal."
+
+      # The Play Store branch publishes the .aab to upload to Play Console, plus an APK to try first.
+      - name: Publish Play Store build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/claude/playstore-ready'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/bundle/release/app-release.aab "out/Habits-1.0.${{ github.run_number }}.aab"
+          cp out/Habits-1.0.${{ github.run_number }}.apk out/Habits-playstore.apk
+          if [ -n "$UPLOAD_KEYSTORE_FILE" ]; then SIGNED="signed with your upload key, ready for Play Console"; else SIGNED="signed with the debug key, so Play Console will refuse it until the upload key secrets are added (docs/PLAY_STORE.md)"; fi
+          gh release delete playstore-build --cleanup-tag --yes --repo "${{ github.repository }}" || true
+          gh release create playstore-build "out/Habits-1.0.${{ github.run_number }}.aab" out/Habits-playstore.apk \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --prerelease \
+            --title "Play Store build (1.0.${{ github.run_number }})" \
+            --notes "Upload the .aab to Play Console. The .aab is $SIGNED. Habits-playstore.apk is the same app to try on your phone first."

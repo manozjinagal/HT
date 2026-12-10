@@ -652,7 +652,7 @@ h2.sec-row small { margin-left: 0; }
 <nav class="tabs"><div class="inner" id="tabs"></div></nav>
 <div id="tip"></div>
 <div class="toast" id="toast"></div>
-<input type="file" id="filePick" accept=".habits,.json,application/json,application/octet-stream,text/plain" style="display:none">
+<input type="file" id="filePick" accept=".habits,.json,.csv,application/json,application/octet-stream,text/plain,text/csv" style="display:none">
 
 <script>
 "use strict";
@@ -748,7 +748,6 @@ const CAT_ICONS = {
   "Card bill (older, not split)": "💳", "Credit card bill": "💳",
 };
 const catIcon = c => CAT_ICONS[c] || "📦";
-const SHEET_GUIDE = "https://github.com/manozjinagal/ExpensesTracker/blob/main/SHEET_SYNC.md";
 
 function emptyMoney() { return { expenses: [], incomeByMonth: {}, categories: DEFAULT_CATEGORIES, density: "a", sync: null, sheetTx: [], queue: [] }; }
 function fixMoney(m) {
@@ -756,6 +755,16 @@ function fixMoney(m) {
   if (!Array.isArray(m.expenses)) m.expenses = [];
   if (!m.categories || !m.categories.length) m.categories = DEFAULT_CATEGORIES;
   m.queue = m.queue || []; m.sheetTx = m.sheetTx || []; m.incomeByMonth = m.incomeByMonth || {};
+  if (m.sync || m.sheetTx.length || m.queue.length) {
+    const list = m.sheetTx.map(e => ({ ...e }));
+    m.queue.forEach(op => {
+      if (op.type === "add") list.push({ ...op.entry });
+      if (op.type === "delete") { const i = list.findIndex(e => sameEntry(e, op.entry)); if (i >= 0) list.splice(i, 1); }
+      if (op.type === "income") m.incomeByMonth[op.month] = op.income;
+    });
+    m.expenses = m.expenses.concat(list.map(e => ({ ...e, id: uid(), pending: undefined, amount: Number(e.amount) || 0 })));
+    m.sync = null; m.queue = []; m.sheetTx = [];
+  }
   return m;
 }
 const M = () => db.money;
@@ -768,20 +777,10 @@ const mName = k => MONTHS[+k.slice(5) - 1];
 const mLabel = k => `${mName(k)} ${k.slice(0, 4)}`;
 const mShort = k => `${MON3[+k.slice(5) - 1]} ${k.slice(0, 4)}`;
 
-const isSynced = () => !!(M().sync && M().sync.url);
-const sameEntry = (a, b) => a.month === b.month && a.desc.trim() === String(b.desc).trim() && Number(a.amount) === Number(b.amount)
-  && (a.paidBy || BANK) === (b.paidBy || BANK) && (!a.date || !b.date || a.date === b.date);
-function allExpenses() {
-  if (!isSynced()) return M().expenses;
-  const list = M().sheetTx.slice();
-  M().queue.forEach(op => {
-    if (op.type === "add") list.push({ ...op.entry, id: "q" + op.opId, pending: true });
-    if (op.type === "delete") { const i = list.findIndex(e => !e.pending && sameEntry(e, op.entry)); if (i >= 0) list.splice(i, 1); }
-  });
-  return list;
-}
+function sameEntry(a, b) { return a.month === b.month && String(a.desc).trim() === String(b.desc).trim() && Number(a.amount) === Number(b.amount)
+  && (a.paidBy || BANK) === (b.paidBy || BANK) && (!a.date || !b.date || a.date === b.date); }
+function allExpenses() { return M().expenses; }
 function incomeFor(month) {
-  if (isSynced()) for (let i = M().queue.length - 1; i >= 0; i--) { const op = M().queue[i]; if (op.type === "income" && op.month === month) return op.income; }
   return Number(M().incomeByMonth[month]) || 0;
 }
 const isCounted = c => { const x = M().categories.find(y => y.name === c); return x ? x.counted : true; };
@@ -835,16 +834,9 @@ function spentSection(k) {
 }
 
 /* ---------- Money tab ---------- */
-function syncChip() {
-  if (!isSynced()) return `<button class="sync-chip" data-act="settings" data-v="money" aria-label="Google Sheet sync">On this phone</button>`;
-  const q = M().queue.length;
-  let cls = "ok", label = "Synced";
-  if (syncing) { cls = "busy"; label = "Syncing"; } else if (syncError) { cls = "err"; label = q ? `${q} waiting` : "Offline"; } else if (q) { cls = "busy"; label = `${q} to sync`; }
-  return `<button class="sync-chip ${cls}" data-act="sync-now"><i></i>${label}</button>`;
-}
 function viewMoney() {
   if (!ui.mMonth) ui.mMonth = curMonth();
-  let html = `<header class="top"><div class="title-row"><div><h1>Money</h1></div><div class="hbtns">${syncChip()}
+  let html = `<header class="top"><div class="title-row"><div><h1>Money</h1></div><div class="hbtns">
     <button class="icon-btn plain" data-act="settings" aria-label="Settings">${ICON.gear}</button>
     <button class="icon-btn" data-act="add-spend" aria-label="Add a spend">${ICON.plus}</button></div></div></header>
     <div class="seg" style="margin:6px 0 14px">${[["spends", "Spends"], ["charts", "Charts"]].map(([v, l]) =>
@@ -1026,7 +1018,7 @@ function spendSheet(e, dateK) {
       if (a === "cat") { cat = b.dataset.v; el.querySelector("#s-cats").innerHTML = catBtns(); return; }
       if (a === "paid") { paid = b.dataset.v; el.querySelectorAll("#s-paid button").forEach(x => x.classList.toggle("on", x === b)); return; }
       if (a === "delete") {
-        if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = isSynced() && !e.pending ? "Tap again. It's removed from the sheet too." : "Tap again to delete"; return; }
+        if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = "Tap again to delete"; return; }
         removeSpend(e); closeSheet(); toast("Spend deleted"); return rerender();
       }
       if (a === "save") {
@@ -1045,14 +1037,11 @@ function spendSheet(e, dateK) {
   });
 }
 function addSpend(entry) {
-  if (isSynced()) queueOp({ type: "add", entry });
-  else M().expenses.push({ id: uid(), ...entry });
+  M().expenses.push({ id: uid(), ...entry });
   moneyChanged(); save();
 }
 function removeSpend(e, quiet) {
-  if (!isSynced()) M().expenses = M().expenses.filter(x => x.id !== e.id);
-  else if (e.pending) M().queue = M().queue.filter(op => "q" + op.opId !== e.id);
-  else queueOp({ type: "delete", entry: { date: e.date, month: e.month, desc: e.desc, amount: e.amount, paidBy: e.paidBy } });
+  M().expenses = M().expenses.filter(x => x.id !== e.id);
   moneyChanged(); save();
 }
 function incomeSheet() {
@@ -1065,90 +1054,13 @@ function incomeSheet() {
       const b = ev.target.closest("[data-sact]"); if (!b) return;
       if (b.dataset.sact === "cancel") return closeSheet();
       const v = parseFloat(i.value) || 0;
-      if (isSynced()) queueOp({ type: "income", month: k, income: v }); else M().incomeByMonth[k] = v;
+      M().incomeByMonth[k] = v;
       save(); closeSheet(); toast("Income saved"); rerender();
     });
   });
 }
 
 /* ---------- Google Sheet sync (Wealfy's Apps Script web app) ---------- */
-let syncing = false, syncAgain = false, syncTimer = null, syncError = "";
-function timeAgo(ts) {
-  if (!ts) return "never"; const s = Math.round((Date.now() - ts) / 1000);
-  if (s < 60) return "just now"; if (s < 3600) return Math.round(s / 60) + " min ago"; if (s < 86400) return Math.round(s / 3600) + " h ago";
-  const d = new Date(ts); return `${d.getDate()} ${MON3[d.getMonth()]}`;
-}
-function queueOp(op) {
-  op.opId = uid(); M().queue.push(op); save();
-  clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(false), 600);
-}
-let reqSeq = 0; const pendingReq = {};
-window.__httpDone = (id, status, text) => {
-  const p = pendingReq[id]; if (!p) return; delete pendingReq[id];
-  if (status >= 200 && status < 300) { try { p.resolve(JSON.parse(text)); } catch (e) { p.reject(new Error(/<html|<!doctype/i.test(text) ? "The link returned a Google page instead of data. Check the deployment's access is Anyone." : "Unexpected response from the sheet")); } }
-  else p.reject(new Error(status === 0 ? (text || "No internet connection") : "The sheet returned error " + status));
-};
-function sheetApi(url, payload) {
-  if (window.Android && Android.http) return new Promise((resolve, reject) => {
-    const id = ++reqSeq; pendingReq[id] = { resolve, reject };
-    Android.http(id, url, JSON.stringify(payload));
-    setTimeout(() => { if (pendingReq[id]) { delete pendingReq[id]; reject(new Error("Timed out. Check your internet.")); } }, 90000);
-  });
-  return fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) })
-    .then(r => r.text()).then(t => {
-      try { return JSON.parse(t); } catch (e) { throw new Error(/<html|<!doctype/i.test(t) ? "The link returned a Google page instead of data. Check the deployment's access is Anyone." : "Unexpected response from the sheet"); }
-    }, () => { throw new Error("Couldn't reach the sheet. Check your internet."); });
-}
-function applySheetData(res) {
-  if (Array.isArray(res.categories) && res.categories.length) M().categories = res.categories;
-  M().sheetTx = (res.transactions || []).map((t, i) => ({ ...t, amount: Number(t.amount) || 0, id: "s" + i }));
-  M().incomeByMonth = res.income || {};
-  M().sync.sheetName = res.sheetName || M().sync.sheetName;
-  M().sync.lastSync = Date.now();
-  moneyChanged();
-}
-const opPayload = op => op.type === "add" || op.type === "delete" ? { type: op.type, opId: op.opId, ...op.entry } : { type: op.type, opId: op.opId, month: op.month, income: op.income };
-async function syncNow(manual) {
-  if (!isSynced()) return;
-  if (syncing) { syncAgain = true; return; }
-  syncing = true; syncError = ""; if (!locked) rerender();
-  const ops = M().queue.slice();
-  try {
-    const res = await sheetApi(M().sync.url, { action: "sync", key: M().sync.key, ops: ops.map(opPayload) });
-    if (!res || !res.ok) throw new Error(res && res.error || "Sync failed");
-    const sent = new Set(ops.map(o => o.opId));
-    M().queue = M().queue.filter(o => !sent.has(o.opId));
-    applySheetData(res); save();
-    const created = (res.results || []).find(r => r.created);
-    if (created) toast(`Made a new tab "${created.tab}" in your sheet`); else if (manual) toast("Synced with your Google Sheet");
-  } catch (e) { syncError = e.message || String(e); if (manual) toast(syncError); }
-  syncing = false;
-  if (!locked) rerender();
-  if (syncAgain) { syncAgain = false; syncNow(false); }
-}
-async function connectSheet(url, btn) {
-  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/.test(url)) return toast("Paste the Web app link that ends in /exec");
-  btn.disabled = true; btn.textContent = "Connecting…";
-  const k = uid() + uid() + uid();
-  try {
-    const res = await sheetApi(url, { action: "pair", key: k, ops: [] });
-    if (!res || !res.ok) throw new Error(res && res.error || "Couldn't connect");
-    const mine = M().expenses.filter(e => !e.seed);   // typed in here, not sample data
-    M().sync = { url, key: k, sheetName: res.sheetName, lastSync: Date.now() };
-    applySheetData(res);
-    mine.forEach(e => M().queue.push({ type: "add", opId: uid(), entry: { date: e.date, month: e.month, desc: e.desc, amount: e.amount, category: e.category, paidBy: e.paidBy } }));
-    M().expenses = []; save();
-    ui.mMonth = curMonth();
-    toast(`Connected to ${res.sheetName || "your sheet"}${mine.length ? `. Sending ${mine.length} spend${mine.length === 1 ? "" : "s"} from this phone.` : ""}`);
-    if (M().queue.length) syncNow(false);
-    rerender();
-  } catch (e) { toast(e.message || "Couldn't connect"); btn.disabled = false; btn.textContent = "Connect"; }
-}
-function disconnectSheet() {
-  M().expenses = allExpenses().map(e => ({ ...e, id: uid(), pending: false, seed: true }));
-  M().sync = null; M().queue = []; M().sheetTx = [];
-  moneyChanged(); save(); toast("Disconnected. A copy of the sheet's data stays here."); rerender();
-}
 function moneySnap() {
   const k = curMonth(), s = monthStats(k), t = todayKey(), td = spentOn(t);
   const by = {}; s.items.forEach(e => { if (isCounted(e.category)) by[e.category] = (by[e.category] || 0) + Number(e.amount); });
@@ -1204,20 +1116,17 @@ function demoMoney() {
 }
 
 function moneySettings() {
-  const on = isSynced(), q = M().queue.length, d = M().density;
+  const d = M().density;
   const opt = (k, name, lines) => `<button class="dens-opt ${d === k ? "on" : ""}" data-act="density" data-v="${k}"><div class="lines">${lines.map(h => `<i style="height:${h}px"></i>`).join("")}</div>${name}</button>`;
   let html = `<h2 class="section" id="money-settings">Money</h2>
     <div class="dens-pick">${opt("a", "Comfortable", [12, 12, 12])}${opt("b", "Compact", [7, 7, 7, 7, 7])}${opt("c", "Ledger", [4, 4, 4, 4, 4, 4, 4])}</div>
     <div class="hint">How spends are listed in Money.</div>
-    <h2 class="section">Google Sheet</h2>`;
-  if (on) html += `<div class="list"><div class="status-card">Connected to <b>${esc((M().sync.sheetName || "your sheet").trim())}</b><br>Last synced <b>${timeAgo(M().sync.lastSync)}</b>, ${(M().sheetTx || []).length} entries
-      ${q ? `<br>Waiting to sync: <b>${q} change${q === 1 ? "" : "s"}</b>` : ""}${syncError ? `<br><span style="color:var(--red)">${esc(syncError)}</span>` : ""}</div></div>
-    <div class="mt row-btns"><button class="btn" data-act="sync-now">Sync now</button><button class="btn danger" data-act="sheet-disconnect">Disconnect</button></div>`;
-  else html += `<div class="hint" style="margin:0 4px 10px">Connect your expense sheet once. Spends you add here are written to the month's tab, and the sheet's full history shows in Money.</div>
-    <div class="list"><div class="field"><input type="url" id="syncUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></div></div>
-    <div class="mt row-btns"><button class="btn" data-act="sheet-connect">Connect</button><button class="btn secondary" data-act="sheet-guide">Setup guide</button></div>`;
+    <h2 class="section">Expenses file (CSV)</h2>
+    <div class="list"><div class="row tight click" data-act="export-expenses"><div class="grow"><div class="name">Export expenses to CSV</div><div class="meta">Every spend, plus income by month. Opens in Sheets or Excel.</div></div><span class="chev">${ICON.chev}</span></div>
+    <div class="row tight click" data-act="import-expenses"><div class="grow"><div class="name">Import expenses from CSV</div><div class="meta">Adds spends from a CSV file. Ones already here are skipped.</div></div><span class="chev">${ICON.chev}</span></div></div>
+    <div class="hint">Your spending stays on this phone. A CSV is how you move it to a spreadsheet, or bring it back.</div>`;
   html += `<h2 class="section">Categories</h2><div class="list">${M().categories.map(c => `<div class="row tight click cat-toggle" data-act="cat-count" data-v="${esc(c.name)}"><div class="emoji">${catIcon(c.name)}</div><div class="grow"><div class="name">${esc(c.name)}</div><div class="meta">${c.counted ? "Counted in Spent" : "Not counted in Spent"}</div></div><span class="toggle ${c.counted ? "on" : ""}"></span></div>`).join("")}</div>
-    <div class="hint">Turn off categories that would count money twice, like paying the credit card bill.${on ? " Your sheet's categories replace these each time it syncs." : ""}</div>`;
+    <div class="hint">Turn off categories that would count money twice, like paying the credit card bill.</div>`;
   return html;
 }
 
@@ -1994,12 +1903,7 @@ document.addEventListener("click", e => {
     case "toggle-table": ui.showTable = !ui.showTable; rerender(); break;
     case "density": M().density = v; save(); rerender(); toast({ a: "Comfortable rows", b: "Compact rows", c: "Ledger rows" }[v]); break;
     case "cat-count": { const c = M().categories.find(x => x.name === v); if (c) { c.counted = !c.counted; M().categories = M().categories.slice(); moneyChanged(); save(); rerender(); } break; }
-    case "sync-now": syncNow(true); break;
-    case "sheet-connect": connectSheet((document.getElementById("syncUrl") || {}).value.trim(), b); break;
-    case "sheet-guide": externalOpen = true; if (window.Android && Android.openUrl) Android.openUrl(SHEET_GUIDE); else window.open(SHEET_GUIDE, "_blank"); break;
-    case "sheet-disconnect":
-      if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = M().queue.length ? `Tap again. ${M().queue.length} unsynced change${M().queue.length === 1 ? " is" : "s are"} lost.` : "Tap again to disconnect"; break; }
-      disconnectSheet(); break;
+    case "import-expenses": csvImportNext = true; externalOpen = true; openFile(); break;
     case "export-expenses": requirePin("to export your expenses").then(ok => { if (ok) { externalOpen = true; exportExpensesCSV(); } }); break;
     case "day": { const nk = key(addDays(parse(ui.day), +v)); if (nk <= todayKey()) { ui.day = nk; rerender(); } break; }
     case "goto-day": ui.day = v; rerender(); break;
@@ -2460,7 +2364,60 @@ function applyRestore(d) {
   db = { habits: d.habits, log: d.log, journal: Array.isArray(d.journal) ? d.journal : [], settings: Object.assign({ theme: "system", weekStart: 1 }, d.settings || {}), security: db.security, journalSec: db.journalSec, money: d.money ? fixMoney(d.money) : db.money };
   moneyChanged(); save(); applyTheme(); toast(`Restored ${db.habits.length} habits, ${db.journal.length} journal entries${d.money ? ` and ${allExpenses().length} spends` : ""}`); render();
 }
+let csvImportNext = false;
+function parseCSV(text) {
+  const rows = []; let row = [], cell = "", q = false;
+  text = text.replace(/^\uFEFF/, "");
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === ",") { row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.map(r => r.map(x => x.trim()));
+}
+function csvDate(v) {
+  v = String(v || "").trim(); let m;
+  if ((m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return `${m[1]}-${pad(+m[2])}-${pad(+m[3])}`;
+  if ((m = v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/))) { const y = m[3].length === 2 ? "20" + m[3] : m[3]; return `${y}-${pad(+m[2])}-${pad(+m[1])}`; }
+  return "";
+}
+function importExpensesCSV(text) {
+  const rows = parseCSV(text);
+  const hi = rows.findIndex(r => r.some(c => /^amount$/i.test(c)));
+  if (hi < 0) return toast("That CSV has no Amount column");
+  const h = rows[hi].map(c => c.toLowerCase()), col = re => h.findIndex(c => re.test(c));
+  const cDate = col(/^date$/), cMonth = col(/^month$/), cDesc = col(/^(what for|description|desc|details|note|item)$/), cCat = col(/^category$/),
+    cPaid = col(/^(paid by|paid|payment|mode)$/), cAmt = col(/^amount$/);
+  const have = allExpenses().slice(); let added = 0, skipped = 0, incomes = 0, i = hi + 1;
+  for (; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r.some(Boolean)) break;
+    const amount = Math.round(parseFloat(String(r[cAmt] || "").replace(/[^\d.-]/g, "")) * 100) / 100;
+    const date = cDate >= 0 ? csvDate(r[cDate]) : "";
+    const month = date ? date.slice(0, 7) : (/^\d{4}-\d{2}$/.test(r[cMonth] || "") ? r[cMonth] : "");
+    if (!(amount > 0) || !month) { skipped++; continue; }
+    let category = (cCat >= 0 && r[cCat]) || "Other";
+    if (!M().categories.some(c => c.name === category)) M().categories = M().categories.concat([{ name: category, counted: true }]);
+    const entry = { date, month, desc: (cDesc >= 0 && r[cDesc]) || category, amount, category, paidBy: /card/i.test(cPaid >= 0 ? r[cPaid] : "") ? CARD : BANK };
+    if (have.some(e => sameEntry(e, entry))) { skipped++; continue; }
+    const e = { id: uid(), ...entry }; M().expenses.push(e); have.push(e); added++;
+  }
+  // optional "Month, Income" block after a blank line
+  const ii = rows.findIndex((r, j) => j >= i && /^month$/i.test(r[0] || "") && /^income$/i.test(r[1] || ""));
+  if (ii >= 0) for (let j = ii + 1; j < rows.length && rows[j].some(Boolean); j++) {
+    const [k, v] = rows[j], n = parseFloat(String(v || "").replace(/[^\d.-]/g, ""));
+    if (/^\d{4}-\d{2}$/.test(k) && n >= 0) { M().incomeByMonth[k] = n; incomes++; }
+  }
+  moneyChanged(); save(); rerender();
+  toast(added || incomes ? `Imported ${added} spend${added === 1 ? "" : "s"}${incomes ? ` and ${incomes} month${incomes === 1 ? "" : "s"} of income` : ""}${skipped ? `. ${skipped} skipped (already here or no amount).` : ""}`
+    : skipped ? `Nothing new: ${skipped} row${skipped === 1 ? " was" : "s were"} already here or had no amount` : "No spends found in that CSV");
+}
 window.onFileOpened = async text => {
+  if (csvImportNext || !/^\s*\{/.test(text)) { csvImportNext = false; return importExpensesCSV(text); }
   let d;
   try { d = JSON.parse(text); } catch (e) { return toast("That file isn't a Habits backup"); }
   if (d && d.encrypted && d.format === "habits-backup") {
@@ -2508,7 +2465,6 @@ window.onAppResume.last = todayKey();
 applyTheme();
 applyWidgetMarks();
 pushWidgets();
-if (isSynced()) syncNow(false);
 if (lockOn()) showLock(); else render();
 </script>
 </body>
