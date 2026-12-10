@@ -46,7 +46,7 @@ const SCREENS = [
     spots: [[".kpis", "insights-kpi"], [".line-chart", "insights-line"], [".hbar", "color-habits"], [".streak-table", "data-stats"], [".year-wrap", "insights-year"]] },
   { id: "money", label: "Money", prep: async p => { await p.click('[data-act=tab][data-v=money]'); await p.click('[data-act=msub][data-v=spends]'); },
     spots: [[".spent .big", "money-big"], [".month-nav .label", "money-picker"], [".meter", "money-meter"], [".mstats", "money-stats"], [".erow .ico", "money-icons"], [".erow .t", "money-rows"],
-      ["header [data-act=add-spend]", "money-sheet"], [".sync-chip", "money-sync-chip"], ["header [data-act=settings]", "settings-gear"]] },
+      ["header [data-act=add-spend]", "money-sheet"], ["header [data-act=settings]", "settings-gear"]] },
   { id: "money-charts", label: "Money: Charts", prep: async p => { await p.click('[data-act=msub][data-v=charts]'); },
     spots: [[".kpis", "money-charts"], [".donut", "money-colors"], ["[data-act=msub][data-v=charts]", "money-view"]],
     after: async p => { await p.click('[data-act=msub][data-v=spends]'); } },
