@@ -183,7 +183,7 @@ module.exports = [
 
   // ---------------- Habits & settings ----------------
   { id: "habits-view", section: "Settings", title: "Settings screen (habits and money)",
-    text: "Opened with the gear on Today, Journal or Money. Your habits (with reorder arrows), Appearance, Money (row style, Google Sheet, categories), Security, Your data and More.",
+    text: "Opened with the gear on Today, Journal or Money. Your habits (a row that opens the list with reorder arrows), Appearance, Money (row style, Google Sheet, categories), Security, Your data and More.",
     file: APP, find: "function viewSettings() {", lines: 12, tags: "habits list settings screen gear" },
   { id: "habits-form", section: "Settings", title: "Add / edit habit form",
     text: "The sheet with name, icon, colour, start and end date, and \"Just for this month\".",

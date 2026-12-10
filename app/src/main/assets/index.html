@@ -192,6 +192,10 @@ nav.tabs button.on span { background: linear-gradient(transparent 45%, var(--hi-
 .tiles-minimal .name { font-size: 16px; }
 .tiles-minimal .mark { width: 36px; height: 36px; border-radius: 7px; }
 .tiles-minimal .mark svg { width: 22px; height: 22px; }
+.fold-row { width: 100%; text-align: left; }
+.fold-row .name { font-weight: 700; }
+.fold-body { animation: foldIn .18s ease-out; }
+@keyframes foldIn { from { opacity: 0; transform: translateY(-4px); } }
 .tile-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .tile-opt { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 10px 8px; font-size: 14px; font-weight: 600; color: var(--ink2); text-align: center; }
 .tile-opt.on { box-shadow: inset 0 0 0 2px var(--ink); color: var(--ink); }
@@ -1216,7 +1220,9 @@ function moneySettings() {
   else html += `<div class="hint" style="margin:0 4px 10px">Connect your expense sheet once. Spends you add here are written to the month's tab, and the sheet's full history shows in Money.</div>
     <div class="list"><div class="field"><input type="url" id="syncUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></div></div>
     <div class="mt row-btns"><button class="btn" data-act="sheet-connect">Connect</button><button class="btn secondary" data-act="sheet-guide">Setup guide</button></div>`;
-  html += `<h2 class="section">Categories</h2><div class="list">${M().categories.map(c => `<div class="row tight click cat-toggle" data-act="cat-count" data-v="${esc(c.name)}"><div class="emoji">${catIcon(c.name)}</div><div class="grow"><div class="name">${esc(c.name)}</div><div class="meta">${c.counted ? "Counted in Spent" : "Not counted in Spent"}</div></div><span class="toggle ${c.counted ? "on" : ""}"></span></div>`).join("")}</div>
+  const nc = M().categories.length, off = M().categories.filter(c => !c.counted).length;
+  html += `<div class="list mt">${foldRow("cats", "Categories", `${nc} categories${off ? `, ${off} not counted` : ""}. Tap to choose which count as spending.`)}</div>`;
+  if (ui.fold_cats) html += `<div class="list mt fold-body">${M().categories.map(c => `<div class="row tight click cat-toggle" data-act="cat-count" data-v="${esc(c.name)}"><div class="emoji">${catIcon(c.name)}</div><div class="grow"><div class="name">${esc(c.name)}</div><div class="meta">${c.counted ? "Counted in Spent" : "Not counted in Spent"}</div></div><span class="toggle ${c.counted ? "on" : ""}"></span></div>`).join("")}</div>
     <div class="hint">Turn off categories that would count money twice, like paying the credit card bill.${on ? " Your sheet's categories replace these each time it syncs." : ""}</div>`;
   return html;
 }
@@ -1439,6 +1445,10 @@ function viewToday() {
 
 const TILE_STYLES = [["compact", "Compact"], ["detailed", "Detailed"], ["minimal", "Minimal"]];
 function tileStyle() { const t = db.settings.tiles; return TILE_STYLES.some(x => x[0] === t) ? t : "compact"; }
+function foldRow(k, name, meta) {
+  const open = !!ui["fold_" + k];
+  return `<button class="row tight click fold-row" data-act="fold" data-v="${k}" aria-expanded="${open}"><div class="grow"><div class="name">${name}</div><div class="meta">${meta}</div></div><span class="chevy ${open ? "open" : ""}">${ICON.down}</span></button>`;
+}
 function tilePicker() {
   const cur = tileStyle();
   const mock = {
@@ -1827,11 +1837,11 @@ function yearHeat() {
 /* ----- Habits & settings ----- */
 function viewSettings() {
   let html = `<header class="top"><div class="title-row"><div class="back-title"><button class="icon-btn plain" data-act="settings-back" aria-label="Back">${ICON.left}</button><h1>Settings</h1></div></div></header>
-    <h2 class="section sec-row">Your habits<small>${db.habits.length} habit${db.habits.length === 1 ? "" : "s"}</small></h2>`;
+    <div class="list mt">${foldRow("habits", "Your habits", db.habits.length ? `${db.habits.length} habit${db.habits.length === 1 ? "" : "s"}. Tap to edit or reorder.` : "None yet")}</div>`;
   if (!db.habits.length) html += emptyState("Start with 3 to 5 habits for this month. You can add more any time.");
   else {
     const t = todayKey();
-    html += `<div class="list mt">` + db.habits.map((h, i) => {
+    if (ui.fold_habits) html += `<div class="list mt fold-body">` + db.habits.map((h, i) => {
       const ended = h.end && h.end < t;
       return `<div class="row"><div class="reorder"><button data-act="move" data-h="${h.id}" data-v="-1" ${i === 0 ? 'style="visibility:hidden"' : ""} aria-label="Move up">${ICON.up}</button>
         <button data-act="move" data-h="${h.id}" data-v="1" ${i === db.habits.length - 1 ? 'style="visibility:hidden"' : ""} aria-label="Move down">${ICON.down}</button></div>
@@ -1840,7 +1850,7 @@ function viewSettings() {
         </div><button class="edit-btn" data-act="edit-habit" data-h="${h.id}" aria-label="Edit ${esc(h.name)}">${ICON.pen}<span>Edit</span></button></div>`;
     }).join("") + `</div>`;
   }
-  html += `<div class="mt"><button class="btn secondary block" data-act="new-habit">${ICON.plus}<span>Add a habit</span></button></div>`;
+  if (!db.habits.length || ui.fold_habits) html += `<div class="mt"><button class="btn secondary block" data-act="new-habit">${ICON.plus}<span>Add a habit</span></button></div>`;
   html += `<h2 class="section">Today tiles</h2>` + tilePicker();
   html += `<h2 class="section">Appearance</h2><div class="card pad"><div class="seg">${[["system", "Automatic"], ["light", "Light"], ["dark", "Dark"]].map(([v, l]) =>
     `<button class="${db.settings.theme === v ? "on" : ""}" data-act="theme" data-v="${v}">${l}</button>`).join("")}</div>
@@ -2037,6 +2047,7 @@ document.addEventListener("click", e => {
     case "move": { const i = db.habits.indexOf(h), j = i + +v; [db.habits[i], db.habits[j]] = [db.habits[j], db.habits[i]]; save(); rerender(); break; }
     case "theme": db.settings.theme = v; save(); applyTheme(); rerender(); break;
     case "week-start": db.settings.weekStart = +v; save(); rerender(); break;
+    case "fold": ui["fold_" + v] = !ui["fold_" + v]; rerender(); break;
     case "tiles": db.settings.tiles = v; save(); rerender(); toast(TILE_STYLES.find(x => x[0] === v)[1] + " tiles"); break;
     case "export-csv": requirePin("to export your habits").then(ok => { if (ok) { externalOpen = true; exportMonthCSV(); } }); break;
     case "export-csv-all": requirePin("to export your habits").then(ok => { if (ok) { externalOpen = true; exportAllCSV(); } }); break;
