@@ -237,7 +237,7 @@ module.exports = [
     file: APP, find: "function exportMonthCSV() {", lines: 11, text: "Habits as rows, dates as columns, with Done/Missed in the cells and totals at the end.",
     tags: "csv excel export spreadsheet" },
   { id: "data-demo", section: "Data and logic", title: "Sample data",
-    file: APP, find: "function loadDemo() {", lines: 12, text: "The five example habits and three journal entries behind \"Load sample data\".",
+    file: APP, find: "function loadDemo() {", lines: 12, text: "The five example habits and three journal entries behind \"Try with sample data\" (shown on Today only when there are no habits yet).",
     how: "Change the names, emoji, colour number and how often each is done (0 to 1).", tags: "demo sample example test data" },
 
   // ---------------- Security ----------------
@@ -347,7 +347,7 @@ module.exports = [
     text: "Settings, Export expenses saves every spend as a CSV file you can open in Sheets or Excel.",
     file: APP, find: "function exportExpensesCSV() {", lines: 8, tags: "money export csv excel sheets download" },
   { id: "money-demo", section: "Money tab", title: "Sample money data",
-    text: "The demo spends (14 months) used by Load sample data and by these screenshots.",
+    text: "The demo spends (14 months) used by Try with sample data and by these screenshots.",
     file: APP, find: "function demoMoney() {", lines: 10, tags: "money demo sample test data" },
   { id: "settings-money", section: "Settings", title: "Money settings",
     text: "The Money part of Settings: list density, export and import of expenses as CSV, and which categories count as spending.",
