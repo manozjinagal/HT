@@ -1866,7 +1866,6 @@ function viewSettings() {
     <div class="row tight click" data-act="restore"><div class="grow"><div class="name">Restore from backup</div><div class="meta">Replaces what's on this phone</div></div><span class="chev">${ICON.chev}</span></div>
     </div><div class="hint">Everything stays on this phone. Uninstalling the app deletes it, so back up now and then.</div>`;
   html += `<h2 class="section">More</h2><div class="list">
-    <div class="row tight click" data-act="demo"><div class="grow"><div class="name">Load sample data</div><div class="meta">3 months of habits and 14 months of spending</div></div></div>
     <div class="row tight click" data-act="wipe"><div class="grow"><div class="name" style="color:var(--miss)">Erase all data</div><div class="meta">${lk ? "Needs your PIN" : "You'll need to set a PIN first"}</div></div></div></div>`;
   return html;
 }
@@ -2044,7 +2043,7 @@ document.addEventListener("click", e => {
     case "backup": requirePin("to make a backup").then(ok => ok && unlockJournal("to back up your journal", true)).then(ok => ok && makeBackup()); break;
     case "restore": requirePin("to restore a backup. It replaces what's on this phone.").then(ok => { if (ok) { externalOpen = true; openFile(); } }); break;
     case "demo":
-      if (db.habits.length && !b.dataset.confirm) { b.dataset.confirm = "1"; b.querySelector(".meta").textContent = "This replaces your habits and spends. Tap again to continue."; break; }
+      if ((db.habits.length || M().expenses.some(e => !e.seed)) && !b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = "This replaces your habits and spends. Tap again to continue."; break; }
       requirePin("to replace your habits and spends with sample data").then(ok => { if (ok) { loadDemo(); toast("Sample data loaded"); ui.tab = "today"; render(); } }); break;
     case "wipe": {
       const erase = () => requirePin("to erase all habits, journal entries and spends. This can't be undone.").then(ok => {
