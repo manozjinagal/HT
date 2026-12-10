@@ -33,9 +33,12 @@ function alpha(hex,a){const n=parseInt(hex.slice(1),16);return 'rgba('+(n>>16&25
 function arc(x,cx,cy,r,start,sweep){x.beginPath();x.arc(cx,cy,r,start*Math.PI/180,(start+sweep)*Math.PI/180);x.stroke()}
 function wheel(x,cx,cy,r,stroke,k){
   x.lineWidth=stroke; const rr=r-stroke/2, n=H.length, seg=360/n;
-  const cap=(stroke/2/rr)*180/Math.PI, gap=cap*2+Math.min(4,seg*.1);
-  x.lineCap='round';
-  H.forEach((h,i)=>{const s=st(h,k);x.strokeStyle=s===1?h.c:s===0?alpha(RED,.5):alpha(h.c,.32);arc(x,cx,cy,rr,-90+i*seg+gap/2,Math.max(.1,seg-gap))});
+  x.lineCap='butt'; x.strokeStyle='rgba(255,255,255,.12)'; x.beginPath(); x.arc(cx,cy,rr,0,7); x.stroke();
+  const done=H.filter(h=>st(h,k)===1).map(h=>h.c); if(!done.length) return;
+  done.forEach((c,i)=>{x.strokeStyle=c;arc(x,cx,cy,rr,-90+seg*i,seg+(i<done.length-1?.6:0))});
+  if(done.length<n){const a0=-Math.PI/2,a1=(-90+seg*done.length)*Math.PI/180;
+    x.fillStyle=done[0];x.beginPath();x.arc(cx+rr*Math.cos(a0),cy+rr*Math.sin(a0),stroke/2,0,7);x.fill();
+    x.fillStyle=done[done.length-1];x.beginPath();x.arc(cx+rr*Math.cos(a1),cy+rr*Math.sin(a1),stroke/2,0,7);x.fill()}
 }
 function chip(x,cx,cy,r,color,g){
   x.fillStyle=color;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();
@@ -74,14 +77,14 @@ const DRAW={
    for(let i=0;i<3;i++){const ry=top+rowH*i+rowH/2;chip(x,X+cr,ry,cr,chips[i],i);const tx=X+cr*2+8,b=ry+vf*.36;x.font=font(vf,1);x.fillStyle=LIGHT;x.fillText(vals[i],tx,b);const ux=tx+x.measureText(vals[i]).width;x.font=font(uf,0);x.fillStyle=LIGHT2;x.fillText(units[i],ux,b)}
    weekRow(x,pad,Hh-pad-weekH+4,W-pad*2,weekH-4)},
  list(x,W,Hh){card(x,W,Hh,24);const p=12;wheel(x,p+4+15,p+17,13,4,TODAY);x.font=font(17,1);x.fillStyle=LIGHT;x.fillText('Today',p+4+40,p+23);x.font=font(14,0);x.fillStyle=LIGHT2;x.textAlign='right';x.fillText('3 of 6',W-p-4,p+23);x.textAlign='left';
-   let y=p+40;H.forEach((h,i)=>{if(y+52>Hh)return;x.fillStyle='rgba(255,255,255,.08)';x.beginPath();x.roundRect(p,y,W-p*2,52,16);x.fill();
-     x.fillStyle=h.c;x.beginPath();x.arc(p+12+5,y+26,5,0,7);x.fill();const s=st(h,TODAY);const nx=p+12+20;
-     x.font=font(15,0);x.fillStyle=LIGHT;x.fillText(h.e+'  '+h.n,nx,h.s>1?y+23:y+31);if(h.s>1){x.font=font(12,0);x.fillStyle=LIGHT2;x.fillText(h.s+' days in a row',nx,y+40)}
-     const mx=W-p-10-16,my=y+26,r=14;
+   let y=p+40;H.forEach((h,i)=>{if(y+42>Hh)return;
+     x.fillStyle=h.c;x.beginPath();x.arc(p+4+5,y+21,5,0,7);x.fill();const s=st(h,TODAY);const nx=p+4+20;
+     x.font=font(15,0);x.fillStyle=LIGHT;x.fillText(h.e+'  '+h.n,nx,h.s>1?y+18:y+26);if(h.s>1){x.font=font(12,0);x.fillStyle=LIGHT2;x.fillText(h.s+' days in a row',nx,y+34)}
+     const mx=W-p-2-14,my=y+21,r=12;
      if(s===1){x.fillStyle=h.c;x.beginPath();x.arc(mx,my,r,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=2.6;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(mx-6.4,my+.6);x.lineTo(mx-1.9,my+5.1);x.lineTo(mx+6.7,my-4.5);x.stroke()}
      else if(s===0){x.fillStyle=alpha(RED,.2);x.beginPath();x.arc(mx,my,r,0,7);x.fill();x.strokeStyle=RED;x.lineWidth=2.6;x.beginPath();x.moveTo(mx-4.5,my+4.5);x.lineTo(mx+4.5,my-4.5);x.stroke()}
      else{x.strokeStyle=alpha(h.c,.7);x.lineWidth=2.2;x.beginPath();x.arc(mx,my,r-1,0,7);x.stroke()}
-     y+=58})},
+     y+=44})},
  streak(x,W,Hh){card(x,W,Hh,24);const pad=14;chip(x,pad+11,pad+11,11,ORANGE,1);x.font=font(15,1);x.fillStyle=LIGHT;x.fillText('Streaks',pad+30,pad+16);
    let y=pad+32;const hs=[...H].sort((a,b)=>b.s-a.s),max=hs[0].s;const rows=Math.max(1,Math.min(hs.length,Math.floor((Hh-y-pad*.6)/36)));const rowH=Math.min(44,(Hh-y-pad*.6)/rows);
    for(let i=0;i<rows;i++){const h=hs[i],ry=y+rowH*i;x.fillStyle=h.c;x.beginPath();x.arc(pad+5,ry+rowH*.36,5,0,7);x.fill();

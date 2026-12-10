@@ -291,7 +291,7 @@ module.exports = [
     text: "Every save sends a snapshot to the widgets. A tick on the Today widget is queued and applied to the app the next time you open it.",
     file: APP, find: "function pushWidgets() {", lines: 8, tags: "widget data sync snapshot tick" },
   { id: "widget-wheel", section: "Widgets", title: "The habit wheel and its colours",
-    text: "A ring split into one arc per habit, each in that habit's colour. Done arcs are bright, open arcs a dim track, missed arcs red. Change the gap between arcs, the track brightness or the chip colours (GREEN, ORANGE, BLUE) here.",
+    text: "One continuous ring. Each habit done today adds its share in that habit's colour, one after another from the top, so the colours run in one line. The rest is a dim track. Change the track brightness or the chip colours (GREEN, ORANGE, BLUE) here.",
     file: "app/src/main/java/com/manoz/habits/widget/Widgets.java", find: "static void drawWheel(", lines: 24, tags: "widget ring wheel colour samsung health" },
   { id: "widget-scroll", section: "Widgets", title: "Scrolling list in Today's habits",
     text: "The rows come from HabitListService, so the list scrolls on the home screen. Each row's tap fills in its habit id on a shared tap template.",

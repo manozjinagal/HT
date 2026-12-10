@@ -3,12 +3,11 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/row"
     android:layout_width="match_parent"
-    android:layout_height="52dp"
-    android:background="@drawable/w_row"
+    android:layout_height="42dp"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="12dp"
-    android:paddingEnd="10dp">
+    android:paddingStart="4dp"
+    android:paddingEnd="2dp">
     <ImageView
         android:id="@+id/dot"
         android:layout_width="10dp"
@@ -39,8 +38,8 @@
     </LinearLayout>
     <ImageView
         android:id="@+id/mark"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
         android:layout_marginStart="8dp"
         android:contentDescription="@null" />
 </LinearLayout>

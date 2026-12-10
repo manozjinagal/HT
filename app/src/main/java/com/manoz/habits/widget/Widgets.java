@@ -284,7 +284,6 @@ public final class Widgets {
     static RemoteViews listRow(Context c, Style s, WidgetStore.Habit h, String k) {
         boolean dk = s.lightText(isNight(c));
         RemoteViews row = new RemoteViews(c.getPackageName(), R.layout.w_list_row);
-        row.setInt(R.id.row, "setBackgroundResource", dk ? R.drawable.w_row : R.drawable.w_row_light);
         row.setTextViewText(R.id.name, h.label());
         textColor(c, row, R.id.name, s, false);
         int st = h.streak();
@@ -394,8 +393,9 @@ public final class Widgets {
     }
 
     /**
-     * The habit wheel: one arc per habit, in its own colour. Done arcs are full colour,
-     * open arcs are a dim track of that colour, missed arcs are a dim red.
+     * The habit wheel: one continuous ring. Each habit done today adds its share of the
+     * ring in that habit's colour, one after another from the top, so the colours run in
+     * a single line. The rest of the ring is a dim track.
      */
     static void drawWheel(Canvas cv, float cx, float cy, float r, float stroke, List<WidgetStore.Habit> hs, String k, boolean dk, boolean ignored) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -403,25 +403,31 @@ public final class Widgets {
         p.setStrokeWidth(stroke);
         float rr = r - stroke / 2f;
         RectF box = new RectF(cx - rr, cy - rr, cx + rr, cy + rr);
+        p.setColor(dk ? 0x1FFFFFFF : 0x141B2559);
+        cv.drawArc(box, 0, 360, false, p);
         int n = hs.size();
-        if (n == 0) {
-            p.setColor(dk ? 0x1FFFFFFF : 0x141B2559);
-            cv.drawArc(box, 0, 360, false, p);
-            return;
-        }
-        float seg = 360f / n;
-        float capDeg = (float) Math.toDegrees((stroke / 2f) / rr);
-        float gap = n > 1 ? Math.max(capDeg * 2 + Math.min(4f, seg * .1f), 0) : 0;
-        p.setStrokeCap(n > 1 ? Paint.Cap.ROUND : Paint.Cap.BUTT);
-        for (int i = 0; i < n; i++) {
-            WidgetStore.Habit h = hs.get(i);
-            int col = dk ? h.colorDark : h.color;
+        if (n == 0) return;
+        List<Integer> done = new ArrayList<>();
+        for (WidgetStore.Habit h : hs) {
             Integer st = h.status(k);
-            float start = -90 + i * seg + gap / 2f, sweep = Math.max(.1f, seg - gap);
-            if (st != null && st == 1) p.setColor(col);
-            else if (st != null) p.setColor(withAlpha(RED, dk ? 0x80 : 0x66));
-            else p.setColor(withAlpha(col, dk ? 0x52 : 0x40));
-            cv.drawArc(box, start, sweep, false, p);
+            if (st != null && st == 1) done.add(dk ? h.colorDark : h.color);
+        }
+        if (done.isEmpty()) return;
+        float seg = 360f / n, start = -90;
+        p.setStrokeCap(Paint.Cap.BUTT);
+        for (int i = 0; i < done.size(); i++) {
+            p.setColor(done.get(i));
+            // a hair of overlap so neighbouring colours meet without a seam
+            cv.drawArc(box, start + seg * i, seg + (i < done.size() - 1 ? .6f : 0), false, p);
+        }
+        if (done.size() < n) {
+            // rounded ends on the coloured run, like an activity ring
+            Paint cap = new Paint(Paint.ANTI_ALIAS_FLAG);
+            double a0 = Math.toRadians(start), a1 = Math.toRadians(start + seg * done.size());
+            cap.setColor(done.get(0));
+            cv.drawCircle(cx + rr * (float) Math.cos(a0), cy + rr * (float) Math.sin(a0), stroke / 2f, cap);
+            cap.setColor(done.get(done.size() - 1));
+            cv.drawCircle(cx + rr * (float) Math.cos(a1), cy + rr * (float) Math.sin(a1), stroke / 2f, cap);
         }
     }
 
@@ -785,7 +791,7 @@ public final class Widgets {
 
     /** Round toggle: done = filled habit colour with a tick, missed = red slash, open = ring in the habit colour. */
     static Bitmap markBitmap(Context c, Integer status, int color, boolean dk) {
-        int px = Math.round(dp(c, 32));
+        int px = Math.round(dp(c, 28));
         Bitmap b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
