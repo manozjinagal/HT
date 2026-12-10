@@ -186,6 +186,7 @@ public class WidgetConfigActivity extends Activity {
             case Widgets.TYPE_JOURNAL: return 130;
             case Widgets.TYPE_MONEY: return 180;
             case Widgets.TYPE_DAY: return 120;
+            case Widgets.TYPE_SPEND: return 96;
             case Widgets.TYPE_PILL: return 84;
             default: return 170;
         }

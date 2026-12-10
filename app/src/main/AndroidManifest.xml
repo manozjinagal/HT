@@ -128,6 +128,17 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/w_day" />
         </receiver>
+        <receiver
+            android:name=".widget.Providers$Spend"
+            android:exported="false"
+            android:label="@string/w_name_spend">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/w_spend" />
+        </receiver>
 
         <activity
             android:name=".widget.WidgetConfigActivity"

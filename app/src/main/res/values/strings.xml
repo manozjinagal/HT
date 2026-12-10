@@ -20,6 +20,8 @@
     <string name="w_desc_money">What you spent this month, what\'s left, and your top categories</string>
     <string name="w_name_day">Today: habits and money</string>
     <string name="w_desc_day">Habits done today next to what you spent today</string>
+    <string name="w_name_spend">Spending pill</string>
+    <string name="w_desc_spend">Spent this month, what\'s left, and what you spent today</string>
     <string name="w_today">Today</string>
     <string name="w_loading">Open Habits once to fill this widget</string>
 </resources>

@@ -43,7 +43,7 @@ public final class Widgets {
 
     public static final String TYPE_LIST = "list", TYPE_PROGRESS = "progress", TYPE_PILL = "pill",
             TYPE_STREAK = "streak", TYPE_WEEK = "week", TYPE_MONTH = "month", TYPE_JOURNAL = "journal",
-            TYPE_MONEY = "money", TYPE_DAY = "day";
+            TYPE_MONEY = "money", TYPE_DAY = "day", TYPE_SPEND = "spend";
 
     static final String ACTION_CYCLE = "com.manoz.habits.widget.CYCLE";
 
@@ -51,7 +51,7 @@ public final class Widgets {
     public static final Class<?>[] PROVIDERS = {
             Providers.TodayList.class, Providers.Progress.class, Providers.Pill.class, Providers.Streaks.class,
             Providers.Week.class, Providers.Month.class, Providers.Journal.class,
-            Providers.Money.class, Providers.Day.class,
+            Providers.Money.class, Providers.Day.class, Providers.Spend.class,
     };
 
     public static void refreshAll(Context c) {
@@ -72,6 +72,7 @@ public final class Widgets {
         if (cls == Providers.Month.class) return TYPE_MONTH;
         if (cls == Providers.Money.class) return TYPE_MONEY;
         if (cls == Providers.Day.class) return TYPE_DAY;
+        if (cls == Providers.Spend.class) return TYPE_SPEND;
         return TYPE_JOURNAL;
     }
 
@@ -239,6 +240,12 @@ public final class Widgets {
             case TYPE_DAY: {
                 int[] size = sizeOr(m, id, 340, 110);
                 return canvas(c, s, dayCard(c, snap, size[0], size[1], s.lightText(isNight(c))), openApp(c, "today", 1900 + id), false);
+            }
+            case TYPE_SPEND: {
+                int[] size = sizeOr(m, id, 340, 96);
+                RemoteViews v = canvas(c, s, spendCard(c, snap, size[0], size[1], s.lightText(isNight(c)), s.transparency), openApp(c, "money", 2000 + id), false);
+                v.setInt(R.id.bg, "setImageAlpha", 0);
+                return v;
             }
             default: return buildJournal(c, m, id, s, snap);
         }
@@ -540,6 +547,90 @@ public final class Widgets {
             Paint sp = text(Math.min(12 * d, hh * .17f), green, false);
             cv.drawText(fit(sp, rupeesShort(mo.perDay) + " a day left", mtw), mtx, mcy + vp.getTextSize() * .85f + sp.getTextSize() * 1.5f, sp);
         }
+        return b;
+    }
+
+    /**
+     * The glass pill: a ring that fills as the month's money goes out, what was spent this
+     * month with what's left under it, and today's spend on the right. The glass is drawn
+     * here, so the card behind it is hidden; the transparency setting thins the glass.
+     */
+    static Bitmap spendCard(Context c, WidgetStore.Snapshot snap, int wDp, int hDp, boolean dk, int transparency) {
+        Bitmap b = bitmap(c, wDp, hDp);
+        Canvas cv = new Canvas(b);
+        float d = density(c), W = b.getWidth(), H = b.getHeight();
+        float r = Math.min(H / 2f, 40 * d);
+        RectF pill = new RectF(d, d, W - d, H - d);
+        float keep = (100 - transparency) / 100f;
+        Paint g = new Paint(Paint.ANTI_ALIAS_FLAG);
+        g.setColor(withAlpha(dk ? 0xFF161A26 : 0xFFFFFFFF, Math.round((dk ? 0x70 : 0xC0) * keep)));
+        cv.drawRoundRect(pill, r, r, g);
+        g.setShader(new android.graphics.LinearGradient(0, 0, 0, H, withAlpha(0xFFFFFFFF, Math.round(0x30 * keep)), withAlpha(0xFFFFFFFF, Math.round(0x08 * keep)), android.graphics.Shader.TileMode.CLAMP));
+        cv.drawRoundRect(pill, r, r, g);
+        g.setShader(null);
+        g.setStyle(Paint.Style.STROKE);
+        g.setStrokeWidth(d);
+        g.setColor(withAlpha(0xFFFFFFFF, dk ? 0x50 : 0x90));
+        cv.drawRoundRect(pill, r, r, g);
+
+        int fg = dk ? 0xFFFFFFFF : INK, fg2 = dk ? 0xCCE6EAF5 : INK2;
+        WidgetStore.Money mo = snap == null ? null : snap.money;
+        boolean hide = snap != null && snap.hide;
+        float inset = Math.max(10 * d, (H - Math.min(H * .66f, 64 * d)) / 2f);
+        float x = Math.max(inset, r * .45f);
+        // ring, when there is room for it
+        if (W > 210 * d) {
+            float dia = H - inset * 2, cx = x + dia / 2, cy = H / 2f, sw = dia * .11f;
+            Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+            ring.setStyle(Paint.Style.STROKE);
+            ring.setStrokeWidth(sw);
+            ring.setColor(withAlpha(fg, 0x38));
+            RectF arc = new RectF(cx - dia / 2 + sw / 2, cy - dia / 2 + sw / 2, cx + dia / 2 - sw / 2, cy + dia / 2 - sw / 2);
+            cv.drawOval(arc, ring);
+            if (mo != null && mo.income > 0 && mo.paid > 0) {
+                float f = Math.min(1f, (float) mo.paid / mo.income);
+                ring.setColor(mo.paid > mo.income ? RED : fg);
+                ring.setStrokeCap(Paint.Cap.ROUND);
+                cv.drawArc(arc, -90, Math.max(4, 360 * f), false, ring);
+            }
+            Paint in = new Paint(Paint.ANTI_ALIAS_FLAG);
+            in.setColor(withAlpha(dk ? 0xFF2F3650 : 0xFFE4E9F5, 0xE6));
+            cv.drawCircle(cx, cy, dia / 2 - sw * 1.6f, in);
+            Paint rs = text(dia * .26f, fg, true);
+            rs.setTextAlign(Paint.Align.CENTER);
+            cv.drawText("₹", cx, cy + rs.getTextSize() * .36f, rs);
+            x += dia + 14 * d;
+        }
+        float right = W - Math.max(inset, r * .6f);
+        if (mo == null || !mo.any) {
+            Paint ep = text(Math.min(14 * d, H * .16f), fg, false);
+            cv.drawText(fit(ep, "Open Money to add a spend", right - x), x, H / 2f + 5 * d, ep);
+            return b;
+        }
+        // today, right-aligned
+        Paint tl = text(Math.min(12.5f * d, H * .14f), fg2, false);
+        tl.setTextAlign(Paint.Align.RIGHT);
+        Paint tv = text(Math.min(22 * d, H * .25f), fg, true);
+        tv.setTextAlign(Paint.Align.RIGHT);
+        String today = hide ? "₹ •••" : rupees(mo.today);
+        float tw = Math.max(tl.measureText("Today"), tv.measureText(today));
+        float block = tl.getTextSize() + 4 * d + tv.getTextSize();
+        float ty = (H - block) / 2f;
+        cv.drawText("Today", right, ty + tl.getTextSize(), tl);
+        cv.drawText(today, right, ty + block, tv);
+        // spent and left
+        float colW = right - tw - 12 * d - x;
+        Paint bp = text(Math.min(28 * d, Math.min(H * .3f, colW / 4.6f)), fg, true);
+        Paint lp = text(Math.min(13 * d, H * .145f), fg2, false);
+        String left = mo.income <= 0 ? "spent this month"
+                : hide ? "••• left this month"
+                : mo.left >= 0 ? rupees(mo.left) + " left this month" : "Over by " + rupees(mo.left);
+        if (lp.measureText(left) > colW && mo.income > 0 && !hide) left = mo.left >= 0 ? rupeesShort(mo.left) + " left" : "Over by " + rupeesShort(mo.left);
+        float sblock = bp.getTextSize() * .92f + 6 * d + lp.getTextSize();
+        float sy = (H - sblock) / 2f;
+        cv.drawText(fit(bp, hide ? "₹ ••••" : rupees(mo.spent), colW), x, sy + bp.getTextSize() * .92f, bp);
+        if (mo.income > 0 && mo.left < 0) lp.setColor(RED);
+        cv.drawText(fit(lp, left, colW), x, sy + sblock, lp);
         return b;
     }
 

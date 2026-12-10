@@ -112,6 +112,15 @@ const DRAW={
    const vf=Math.min(24,hh*.36,(hw-dia-10)/4.2),tx=cx+dia/2+10;x.font=font(12.5,0);x.fillStyle=LIGHT2;x.fillText('Habits',tx,cy-vf*.25);x.font=font(vf,1);x.fillStyle=LIGHT;x.fillText('3 of 6',tx,cy+vf*.85);
    x.fillStyle='rgba(255,255,255,.12)';x.fillRect(pad+hw-.5,pad+6,1,Hh-pad*2-12);const mx=pad+hw+10,cr=Math.min(dia*.3,14);rupee(x,mx+cr,cy,cr);const mt=mx+cr*2+10;
    x.font=font(12.5,0);x.fillStyle=LIGHT2;x.fillText('Spent today',mt,cy-vf*.25);x.font=font(vf,1);x.fillStyle=LIGHT;x.fillText('₹960',mt,cy+vf*.85)},
+ spend(x,W,Hh){const r=Math.min(Hh/2,40);x.fillStyle='rgba(22,26,38,.44)';x.beginPath();x.roundRect(1,1,W-2,Hh-2,r);x.fill();
+   const g=x.createLinearGradient(0,0,0,Hh);g.addColorStop(0,'rgba(255,255,255,.19)');g.addColorStop(1,'rgba(255,255,255,.03)');x.fillStyle=g;x.fill();x.strokeStyle='rgba(255,255,255,.31)';x.lineWidth=1;x.stroke();
+   const inset=Math.max(10,(Hh-Math.min(Hh*.66,64))/2);let px=Math.max(inset,r*.45);const dia=Hh-inset*2,cx=px+dia/2,cy=Hh/2,sw=dia*.11,rr=dia/2-sw/2;
+   x.lineWidth=sw;x.strokeStyle='rgba(255,255,255,.22)';x.beginPath();x.arc(cx,cy,rr,0,7);x.stroke();x.strokeStyle='#fff';x.lineCap='round';arc(x,cx,cy,rr,-90,360*.39);
+   x.fillStyle='rgba(47,54,80,.9)';x.beginPath();x.arc(cx,cy,dia/2-sw*1.6,0,7);x.fill();x.font=font(dia*.26,1);x.fillStyle='#fff';x.textAlign='center';x.fillText('₹',cx,cy+dia*.26*.36);
+   px+=dia+14;const right=W-Math.max(inset,r*.6);x.textAlign='right';const tl=Math.min(12.5,Hh*.14),tv=Math.min(22,Hh*.25),blk=tl+4+tv,ty=(Hh-blk)/2;
+   x.font=font(tl,0);x.fillStyle='rgba(230,234,245,.8)';x.fillText('Today',right,ty+tl);x.font=font(tv,1);x.fillStyle='#fff';x.fillText('₹960',right,ty+blk);const tw=x.measureText('₹960').width;x.textAlign='left';
+   const colW=right-tw-12-px,bf=Math.min(28,Hh*.3,colW/4.6),lf=Math.min(13,Hh*.145),sb=bf*.92+6+lf,sy=(Hh-sb)/2;
+   x.font=font(bf,1);x.fillStyle='#fff';x.fillText('₹34,526',px,sy+bf*.92);x.font=font(lf,0);x.fillStyle='rgba(230,234,245,.8)';x.fillText('₹53,920 left this month',px,sy+sb)},
  journal(x,W,Hh){card(x,W,Hh,24);const p=16;x.font=font(16,1);x.fillStyle=LIGHT;x.fillText('Journal',p,p+20);x.font=font(13,0);x.fillStyle=LIGHT2;x.textAlign='right';x.fillText('4 days this month',W-14,p+20);x.textAlign='left';
    x.font=font(15,0);x.fillStyle=LIGHT;x.fillText('Last: Slow morning, good run',p,p+50);x.fillStyle=HL;x.beginPath();x.roundRect(p,p+66,78,36,18);x.fill();x.font=font(14,1);x.fillStyle='#1B2559';x.textAlign='center';x.fillText('Write',p+39,p+89);x.textAlign='left'},
 };
@@ -121,7 +130,7 @@ window.render=(name,w,h,scale)=>{const c=document.getElementById('c');c.width=w*
 const SIZES = {
   wheel_2x1: [180, 84], wheel_2x2: [170, 170], wheel_4x2: [340, 180],
   list: [340, 260], streak: [170, 170], month: [250, 250], journal: [340, 140],
-  money: [340, 180], day: [340, 110],
+  money: [340, 180], day: [340, 110], spend: [340, 96],
 };
 
 (async () => {
