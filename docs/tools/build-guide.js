@@ -45,10 +45,25 @@ const SCREENS = [
   { id: "insights", label: "Month: Insights", prep: async p => { await p.click('[data-act=tab][data-v=month]'); await p.click('[data-act=month-view][data-v=insights]'); },
     spots: [[".kpis", "insights-kpi"], [".line-chart", "insights-line"], [".hbar", "color-habits"], [".streak-table", "data-stats"], [".year-wrap", "insights-year"]] },
   { id: "money", label: "Money", prep: async p => { await p.click('[data-act=tab][data-v=money]'); await p.click('[data-act=msub][data-v=spends]'); },
-    spots: [[".spent .big", "money-view"], [".month-nav .label", "money-picker"], [".mstats", "money-data"], [".erow .ico", "money-categories"], ["header [data-act=add-spend]", "money-sheet"], [".sync-chip", "money-sync"]] },
+    spots: [[".spent .big", "money-big"], [".month-nav .label", "money-picker"], [".meter", "money-meter"], [".mstats", "money-stats"], [".erow .ico", "money-icons"], [".erow .t", "money-rows"],
+      ["header [data-act=add-spend]", "money-sheet"], [".sync-chip", "money-sync-chip"], ["header [data-act=settings]", "settings-gear"]] },
+  { id: "money-charts", label: "Money: Charts", prep: async p => { await p.click('[data-act=msub][data-v=charts]'); },
+    spots: [[".kpis", "money-charts"], [".donut", "money-colors"], ["[data-act=msub][data-v=charts]", "money-view"]],
+    after: async p => { await p.click('[data-act=msub][data-v=spends]'); } },
+  { id: "money-months", label: "Money: pick a month", prep: async p => { await p.click('[data-act=money-pick]'); await p.waitForTimeout(450); },
+    spots: [[".mp.now", "money-month-grid"], [".mp-grid", "money-picker"]],
+    after: async p => { await p.evaluate(() => closeSheet(true)); await p.waitForTimeout(200); } },
+  { id: "money-add", label: "Money: add a spend", prep: async p => { await p.click('header [data-act=add-spend]'); await p.waitForTimeout(450); await p.evaluate(() => document.activeElement.blur()); },
+    spots: [[".amount-in", "money-amount-size"], [".catpick", "money-add"]],
+    after: async p => { await p.evaluate(() => closeSheet(true)); await p.waitForTimeout(200); } },
   { id: "habits", label: "Settings", prep: async p => { await p.click('[data-act=tab][data-v=today]'); await p.click('[data-act=settings]'); },
     spots: [[".reorder", "habits-view"], [".emoji", "habits-emojis"], ['[data-act="theme"]', "habits-defaults"], ['[data-act="lock-on"]', "sec-pin"],
-      ['[data-act="backup"]', "sec-backup"], ['[data-act="export-csv"]', "data-csv"], ['[data-act="wipe"]', "sec-protected"]] },
+      ['[data-act="backup"]', "sec-backup"], ['[data-act="export-csv"]', "data-csv"], ['[data-act="wipe"]', "sec-protected"],
+      ['[data-act="jlock-on"]', "journal-lock-setup"], ["#money-settings", "settings-money"], [".dens-pick", "money-density"]] },
+  { id: "journal-locked", label: "Journal (locked)", prep: async p => {
+      await p.evaluate(() => { db.journalSec = { hash: "x", salt: "x", iter: 1, len: 4 }; journalOpen = false; });
+      await p.click('[data-act=tab][data-v=today]'); await p.click('[data-act=tab][data-v=journal]'); },
+    spots: [[".jlock-ic", "journal-lock-screen"], [".jlock .btn", "sec-journal"]] },
 ];
 async function markSome(p) {
   await p.locator('[data-act=mark][data-v="1"]').nth(0).click();
@@ -88,6 +103,19 @@ async function shoot() {
     }
     await ctx.close();
   }
+  // widget gallery: the picker pictures on a wallpaper, one per widget
+  const WP = path.join(ROOT, "app/src/main/res/drawable-nodpi");
+  const gal = [["wp_list.png", "widget-list", 260], ["wp_wheel_4x2.png", "widget-wheel", 180], ["wp_money.png", "widget-money", 180],
+    ["wp_spend.png", "widget-spend", 96], ["wp_day.png", "widget-day", 110], ["wp_journal.png", "widget-data", 140]];
+  const gp = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })).newPage();
+  await gp.setContent(`<body style="margin:0;padding:18px 16px;background:linear-gradient(160deg,#6d84d8,#b98ab8 55%,#e7b27a);font:600 13px sans-serif;color:#fff">` +
+    gal.map(([f, id, h], i) => `<img id="g${i}" style="display:block;width:340px;height:${h}px;object-fit:contain;margin:0 auto 16px" src="data:image/png;base64,${fs.readFileSync(path.join(WP, f)).toString("base64")}">`).join("") + `</body>`);
+  const gh = await gp.evaluate(() => document.body.scrollHeight + 10);
+  await gp.setViewportSize({ width: 390, height: gh });
+  const gspots = [];
+  for (let i = 0; i < gal.length; i++) { const b = await gp.locator("#g" + i).boundingBox(); gspots.push({ id: gal[i][1], x: b.x, y: b.y, w: b.width, h: b.height }); }
+  const gimg = "data:image/jpeg;base64," + (await gp.screenshot({ type: "jpeg", quality: 80 })).toString("base64");
+  out.widgets = { label: "Home screen widgets", spots: gspots, h: gh, light: gimg, dark: gimg };
   await browser.close();
   return out;
 }
@@ -97,8 +125,8 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 (async () => {
   const shots = await shoot();
   const template = fs.readFileSync(path.join(__dirname, "guide-template.html"), "utf8");
-  const data = { entries, screens: SCREENS.map(s => ({ id: s.id, label: s.label, ...shots[s.id] })), built: new Date().toISOString().slice(0, 10) };
+  const data = { entries, screens: [...SCREENS, { id: "widgets", label: "Home screen widgets" }].map(s => ({ id: s.id, label: s.label, ...shots[s.id] })), built: new Date().toISOString().slice(0, 10) };
   const html = template.replace("/*__DATA__*/null", JSON.stringify(data).replace(/</g, "\\u003c"));
   fs.writeFileSync(path.join(ROOT, "docs/index.html"), html);
-  console.log(`docs/index.html written: ${entries.length} topics, ${SCREENS.length} screens, ${(html.length / 1024).toFixed(0)} KB`);
+  console.log(`docs/index.html written: ${entries.length} topics, ${SCREENS.length + 1} screens, ${(html.length / 1024).toFixed(0)} KB`);
 })().catch(e => { console.error(e.message); process.exit(1); });
