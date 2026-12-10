@@ -370,6 +370,9 @@ module.exports = [
   { id: "widget-day", section: "Widgets", title: "Today: habits and money widget",
     text: "A 4x1 widget: the habit wheel with how many are done today, next to what you spent today and how much a day you can still spend.",
     file: "app/src/main/java/com/manoz/habits/widget/Widgets.java", find: "static Bitmap dayCard(", lines: 10, tags: "widget today habits money day" },
+  { id: "today-tiles", section: "Today tab", title: "Habit tile styles (Compact, Detailed, Minimal)",
+    text: "Settings, Today tiles picks how habits look on Today. Compact (the default) shows the name and this week's squares with smaller buttons. Detailed adds the streak line. Minimal is just the name and the buttons. Each style is a .tiles-... block of CSS: change padding, font-size or the .mark size there.",
+    how: "To change the default, edit the \"compact\" fallback in tileStyle().", file: APP, find: "/* Today tile styles (Settings, Today tiles) */", lines: 15, tags: "today tile compact detailed minimal streak size row habit card settings" },
   // ---------------- Money ----------------
   { id: "money-data", section: "Money tab", title: "How spends are stored",
     text: "Money is the expense tracker from Wealfy. Its data sits in db.money next to habits and journal, so one backup and one PIN cover everything. Spent, Paid out and Left over use the same sums as Wealfy and the Google Sheet.",

@@ -177,6 +177,35 @@ nav.tabs button.on span { background: linear-gradient(transparent 45%, var(--hi-
 .mark.miss.on { color: var(--red); background: var(--red-soft); box-shadow: inset 0 0 0 1.5px var(--red); }
 .mark.on svg path { stroke-dasharray: 60; stroke-dashoffset: 0; animation: draw .32s ease-out; }
 @keyframes draw { from { stroke-dashoffset: 60; } }
+/* Today tile styles (Settings, Today tiles) */
+.tiles-compact .habit-card { padding: 9px 10px 9px 14px; gap: 10px; }
+.tiles-compact .habit-card::before { top: 9px; bottom: 9px; }
+.tiles-compact .name { font-size: 16px; }
+.tiles-compact .week-dots { margin-top: 5px; gap: 3px; }
+.tiles-compact .week-dots i { width: 10px; height: 10px; border-radius: 2px; }
+.tiles-compact .week-dots i.m::after { left: 1px; right: 1px; height: 1.5px; }
+.tiles-compact .linked { font-size: 12px; }
+.tiles-compact .mark { width: 40px; height: 40px; }
+.tiles-compact .mark svg { width: 24px; height: 24px; }
+.tiles-minimal .habit-card { padding: 7px 10px 7px 14px; gap: 10px; }
+.tiles-minimal .habit-card::before { top: 8px; bottom: 8px; }
+.tiles-minimal .name { font-size: 16px; }
+.tiles-minimal .mark { width: 36px; height: 36px; border-radius: 7px; }
+.tiles-minimal .mark svg { width: 22px; height: 22px; }
+.tile-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tile-opt { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 10px 8px; font-size: 14px; font-weight: 600; color: var(--ink2); text-align: center; }
+.tile-opt.on { box-shadow: inset 0 0 0 2px var(--ink); color: var(--ink); }
+.tmock { display: flex; flex-direction: column; gap: 4px; height: 52px; justify-content: center; margin-bottom: 8px; }
+.tm-row { display: flex; align-items: center; gap: 5px; }
+.tm-l { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.tm-l i { display: block; height: 4px; border-radius: 2px; background: var(--ink3); }
+.tm-l i.s { height: 3px; opacity: .55; }
+.tm-l u { display: block; height: 3px; width: 45%; border-radius: 2px; background: repeating-linear-gradient(90deg, var(--empty) 0 4px, transparent 4px 6px); }
+.tm-row b { width: 12px; height: 12px; border-radius: 3px; box-shadow: inset 0 0 0 1.5px var(--rule); }
+.t-detailed .tm-row b { width: 15px; height: 15px; }
+.t-detailed { gap: 7px; }
+.t-minimal .tm-row b { width: 10px; height: 10px; }
+.tile-opt.on .tm-l i { background: var(--ink); }
 .streak { font-size: 14px; color: var(--ink2); display: inline-flex; align-items: center; gap: 4px; }
 
 .empty-state { text-align: left; padding: 22px 20px 24px; color: var(--ink2); }
@@ -1389,22 +1418,37 @@ function viewToday() {
   html += `<div class="tally"><div class="line"><b>${r === 1 ? "Everything done" : done === 0 ? (isToday ? `${hs.length} habit${hs.length === 1 ? "" : "s"} to do today` : "Nothing marked done") : `${done} of ${hs.length} done`}</b>
     <span class="num">${missed ? `${missed} missed` : ""}</span></div>
     <div class="ticks">${hs.map(h => { const v = status(h, k); return `<i class="${v === 1 ? "d" : v === 0 ? "m" : ""}" style="--hc:${hcolor(h)}"></i>`; }).join("")}</div></div>`;
-  html += `<div class="card mt">`;
+  const tiles = tileStyle();
+  html += `<div class="card mt tiles-${tiles}">`;
   for (const h of hs) {
-    const s = status(h, k), st = streaks(h);
+    const s = status(h, k), st = tiles === "detailed" ? streaks(h) : null;
     let dots = "";
     for (let i = 6; i >= 0; i--) { const kk = key(addDays(d, -i)); const v = active(h, kk) ? status(h, kk) : undefined; dots += `<i class="${v === 1 ? "d" : v === 0 ? "m" : ""}" title="${kk}"></i>`; }
     html += `<div class="habit-card" style="--hc:${hcolor(h)}">
       <div class="grow"><button class="name name-btn" data-act="edit-habit" data-h="${h.id}" aria-label="Edit ${esc(h.name)}">${esc(h.emoji || "")} ${esc(h.name)}</button>
-      <div class="streak">${st.cur ? ICON.flame + ` ${st.cur}-day streak` : "No streak yet"}${st.best ? `, best ${st.best}` : ""}</div>
-      ${h.link ? `<div class="linked">${ICON.link}Marks itself from ${esc(h.link)} spends</div>` : ""}
-      <div class="week-dots">${dots}</div></div>
+      ${st ? `<div class="streak">${st.cur ? ICON.flame + ` ${st.cur}-day streak` : "No streak yet"}${st.best ? `, best ${st.best}` : ""}</div>` : ""}
+      ${h.link && tiles !== "minimal" ? `<div class="linked">${ICON.link}${tiles === "detailed" ? `Marks itself from ${esc(h.link)} spends` : esc(h.link)}</div>` : ""}
+      ${tiles === "minimal" ? "" : `<div class="week-dots">${dots}</div>`}</div>
       <div class="mark-btns">
         <button class="mark miss ${s === 0 ? "on" : ""} ${h.link ? "auto" : ""}" data-act="mark" data-h="${h.id}" data-k="${k}" data-v="0" aria-label="Missed">${ICON.x}</button>
         <button class="mark done ${s === 1 ? "on" : ""} ${h.link ? "auto" : ""}" data-act="mark" data-h="${h.id}" data-k="${k}" data-v="1" aria-label="Done">${ICON.check}</button>
       </div></div>`;
   }
   return html + `</div>` + spentSection(k) + thoughtsSection(k);
+}
+
+const TILE_STYLES = [["compact", "Compact"], ["detailed", "Detailed"], ["minimal", "Minimal"]];
+function tileStyle() { const t = db.settings.tiles; return TILE_STYLES.some(x => x[0] === t) ? t : "compact"; }
+function tilePicker() {
+  const cur = tileStyle();
+  const mock = {
+    compact: '<i style="width:70%"></i><u></u>',
+    detailed: '<i style="width:70%"></i><i class="s" style="width:50%"></i><u></u>',
+    minimal: '<i style="width:70%"></i>',
+  };
+  return `<div class="tile-pick">${TILE_STYLES.map(([v, l]) => `<button class="tile-opt ${cur === v ? "on" : ""}" data-act="tiles" data-v="${v}">
+    <div class="tmock t-${v}">${[0, 1].map(() => `<div class="tm-row"><div class="tm-l">${mock[v]}</div><b></b></div>`).join("")}</div>${l}</button>`).join("")}</div>
+    <div class="hint">How habits look on Today. Detailed adds the streak line.</div>`;
 }
 
 function entryCard(e) {
@@ -1797,6 +1841,7 @@ function viewSettings() {
     }).join("") + `</div>`;
   }
   html += `<div class="mt"><button class="btn secondary block" data-act="new-habit">${ICON.plus}<span>Add a habit</span></button></div>`;
+  html += `<h2 class="section">Today tiles</h2>` + tilePicker();
   html += `<h2 class="section">Appearance</h2><div class="card pad"><div class="seg">${[["system", "Automatic"], ["light", "Light"], ["dark", "Dark"]].map(([v, l]) =>
     `<button class="${db.settings.theme === v ? "on" : ""}" data-act="theme" data-v="${v}">${l}</button>`).join("")}</div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px"><span>Week starts on</span>
@@ -1993,6 +2038,7 @@ document.addEventListener("click", e => {
     case "move": { const i = db.habits.indexOf(h), j = i + +v; [db.habits[i], db.habits[j]] = [db.habits[j], db.habits[i]]; save(); rerender(); break; }
     case "theme": db.settings.theme = v; save(); applyTheme(); rerender(); break;
     case "week-start": db.settings.weekStart = +v; save(); rerender(); break;
+    case "tiles": db.settings.tiles = v; save(); rerender(); toast(TILE_STYLES.find(x => x[0] === v)[1] + " tiles"); break;
     case "export-csv": requirePin("to export your habits").then(ok => { if (ok) { externalOpen = true; exportMonthCSV(); } }); break;
     case "export-csv-all": requirePin("to export your habits").then(ok => { if (ok) { externalOpen = true; exportAllCSV(); } }); break;
     case "backup": requirePin("to make a backup").then(ok => ok && unlockJournal("to back up your journal", true)).then(ok => ok && makeBackup()); break;

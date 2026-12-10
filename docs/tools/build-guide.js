@@ -59,7 +59,7 @@ const SCREENS = [
   { id: "habits", label: "Settings", prep: async p => { await p.click('[data-act=tab][data-v=today]'); await p.click('[data-act=settings]'); },
     spots: [[".reorder", "habits-view"], [".emoji", "habits-emojis"], ['[data-act="theme"]', "habits-defaults"], ['[data-act="lock-on"]', "sec-pin"],
       ['[data-act="backup"]', "sec-backup"], ['[data-act="export-csv"]', "data-csv"], ['[data-act="wipe"]', "sec-protected"],
-      ['[data-act="jlock-on"]', "journal-lock-setup"], ["#money-settings", "settings-money"], [".dens-pick", "money-density"]] },
+      ['[data-act="jlock-on"]', "journal-lock-setup"], ["#money-settings", "settings-money"], [".dens-pick", "money-density"], [".tile-pick", "today-tiles"]] },
   { id: "journal-locked", label: "Journal (locked)", prep: async p => {
       await p.evaluate(() => { db.journalSec = { hash: "x", salt: "x", iter: 1, len: 4 }; journalOpen = false; });
       await p.click('[data-act=tab][data-v=today]'); await p.click('[data-act=tab][data-v=journal]'); },
