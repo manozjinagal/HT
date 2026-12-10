@@ -272,4 +272,22 @@ module.exports = [
   { id: "android-version", section: "Android", title: "App id, minimum Android version, version number",
     text: "minSdk 26 means Android 8 or newer. The version number goes up by itself with each GitHub build.",
     file: "app/build.gradle", find: "applicationId", lines: 6, tags: "version android sdk id package" },
+
+  // ---------------- Widgets ----------------
+  { id: "widget-list", section: "Widgets", title: "The six home screen widgets",
+    text: "Today's habits (tap to tick), Today's progress ring, Streaks, This week, Month heatmap and Journal. Each is one provider class; their names and descriptions in the widget picker come from strings.xml (w_name_..., w_desc_...).",
+    file: "app/src/main/java/com/manoz/habits/widget/Providers.java", find: "public static class TodayList", lines: 6, tags: "widget home screen samsung one ui list" },
+  { id: "widget-sizes", section: "Widgets", title: "Widget default sizes",
+    text: "targetCellWidth and targetCellHeight are the size in home screen cells when added; minWidth/minHeight are the smallest. Each widget has its own file in res/xml (w_list.xml, w_progress.xml, ...).",
+    file: "app/src/main/res/xml/w_list.xml", find: "android:minWidth", lines: 8, tags: "widget size cells resize" },
+  { id: "widget-style", section: "Widgets", title: "Widget backgrounds, transparency and text colours",
+    text: "The background choices (Auto, White, Black, Paper, Ink) and how transparency is applied.",
+    how: "Change the hex values in bgColor() to change a background choice.",
+    file: "app/src/main/java/com/manoz/habits/widget/Widgets.java", find: "static int bgColor(String bg, boolean night)", lines: 10, tags: "widget transparency background color theme" },
+  { id: "widget-settings", section: "Widgets", title: "Widget settings screen",
+    text: "Opens from the widget's long-press Settings. Shows a live preview on a wallpaper-like background.",
+    file: "app/src/main/java/com/manoz/habits/widget/WidgetConfigActivity.java", find: "private static final String[][] BGS", lines: 2, tags: "widget settings configure preview" },
+  { id: "widget-data", section: "Widgets", title: "How widgets get your data",
+    text: "Every save sends a snapshot to the widgets. A tick on the Today widget is queued and applied to the app the next time you open it.",
+    file: APP, find: "function pushWidgets() {", lines: 8, tags: "widget data sync snapshot tick" },
 ];

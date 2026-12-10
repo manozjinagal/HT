@@ -1,3 +1,5 @@
 <resources>
     <color name="app_bg">#000000</color>
+    <color name="w_text">#F2F4FA</color>
+    <color name="w_text2">#A3ACC4</color>
 </resources>

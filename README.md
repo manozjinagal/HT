@@ -22,6 +22,7 @@ Want to try changes that aren't merged yet? Get the [preview APK](https://github
 - **Year view and month picker**: see all 12 months at once, or tap the month name to jump to any month or year.
 - **App lock**: set a 4 or 6-digit PIN (Habits tab, Security) and optionally unlock with your fingerprint. The PIN is never stored, only a salted PBKDF2 hash. Exporting, backing up, restoring, loading sample data and erasing all need the PIN, and erasing can't be done until a PIN is set.
 - **Locked backups**: backup files (`.habits`) are encrypted with AES-GCM using a password you choose, so they can't be read or restored on another phone without it.
+- **Home screen widgets** (6): Today's habits (tap to tick), Today's progress ring, Streaks, This week, Month heatmap and Journal. Long-press a widget and tap Settings for One UI style options: background (Auto, White, Black, Paper, Ink), transparency, text colour and title on/off. A privacy option hides habit names on widgets.
 - **Habits**: add, edit, reorder, set a start and end date (e.g. "just for December"), pick an icon and colour.
 - Light "graph pad" and dark "blueprint" themes (follows the phone, or pick one). Type is Bricolage Grotesque (SIL OFL, bundled in `assets/fonts`).
 - Export a month to CSV in the same layout as the spreadsheet (opens in Excel), back up to an encrypted file and restore.

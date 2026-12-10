@@ -1,3 +1,19 @@
 <resources>
     <string name="app_name">Habits</string>
+    <string name="w_title_default">Habits</string>
+    <string name="w_done_today">done today</string>
+    <string name="w_journal_prompt">What\'s on your mind today?</string>
+    <string name="w_write">Write</string>
+    <string name="w_name_list">Today\'s habits</string>
+    <string name="w_desc_list">Tick off today\'s habits right from your home screen</string>
+    <string name="w_name_progress">Today\'s progress</string>
+    <string name="w_desc_progress">A ring showing how many habits you\'ve done today</string>
+    <string name="w_name_streak">Streaks</string>
+    <string name="w_desc_streak">Your longest current streaks</string>
+    <string name="w_name_week">This week</string>
+    <string name="w_desc_week">Every habit for the last 7 days, like your sheet</string>
+    <string name="w_name_month">Month heatmap</string>
+    <string name="w_desc_month">This month, shaded by how much you did each day</string>
+    <string name="w_name_journal">Journal</string>
+    <string name="w_desc_journal">Your last entry and a quick Write button</string>
 </resources>

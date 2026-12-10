@@ -548,7 +548,58 @@ function load() {
   } catch (e) { /* fall through */ }
   return { habits: [], log: {}, journal: [], settings: { theme: "system", weekStart: 1 } };
 }
-function save() { localStorage.setItem(STORE, JSON.stringify(db)); }
+function save() { localStorage.setItem(STORE, JSON.stringify(db)); pushWidgets(); }
+
+/* ---------- home screen widgets (Android) ---------- */
+// The app sends the widgets a small snapshot: habits with ~400 days of marks, journal dates.
+// Ticks made on a widget come back through takeWidgetMarks() and are applied here.
+function pushWidgets() {
+  if (!(window.Android && Android.updateWidgets)) return;
+  clearTimeout(pushWidgets.t);
+  pushWidgets.t = setTimeout(() => {
+    const t = todayKey(), from = key(addDays(parse(t), -400)), jFrom = key(addDays(parse(t), -62));
+    const snap = {
+      v: 1, hide: !!db.settings.widgetPrivate, weekStart: db.settings.weekStart,
+      habits: db.habits.map(h => {
+        const log = {}; const l = db.log[h.id] || {};
+        for (const k in l) if (k >= from) log[k] = l[k];
+        const c = COLORS[h.color] || COLORS[0];
+        return { id: h.id, name: h.name, emoji: h.emoji || "", c: c.light, cd: c.dark, start: h.start, end: h.end || null, log };
+      }),
+      journal: (() => {
+        const js = db.journal.slice().sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
+        return { dates: [...new Set(js.filter(e => e.date >= jFrom).map(e => e.date))], lastTitle: js[0] ? (js[0].title || "Untitled entry") : "", lastDate: js[0] ? js[0].date : "" };
+      })(),
+    };
+    try { Android.updateWidgets(JSON.stringify(snap)); } catch (e) {}
+  }, 250);
+}
+function applyWidgetMarks() {
+  if (!(window.Android && Android.takeWidgetMarks)) return false;
+  let q = [];
+  try { q = JSON.parse(Android.takeWidgetMarks() || "[]"); } catch (e) { return false; }
+  let n = 0;
+  for (const m of q) {
+    const h = db.habits.find(x => x.id === m.h); if (!h) continue;
+    const l = db.log[h.id] || (db.log[h.id] = {});
+    if (m.v === 1 || m.v === 0) l[m.k] = m.v; else delete l[m.k];
+    n++;
+  }
+  if (n) localStorage.setItem(STORE, JSON.stringify(db));
+  return n > 0;
+}
+window.openFromWidget = target => {
+  if (locked) { ui.pendingOpen = target; return; }
+  closeWriter(true); closeSheet(true);
+  const now = new Date(); ui.y = now.getFullYear(); ui.m = now.getMonth(); ui.day = todayKey();
+  if (target === "journal") ui.tab = "journal";
+  else if (target === "write") { ui.tab = "today"; render(); return openWriter(null, todayKey()); }
+  else if (target === "month") { ui.tab = "month"; ui.monthView = "grid"; }
+  else if (target === "calendar") { ui.tab = "month"; ui.monthView = "calendar"; }
+  else if (target === "insights") { ui.tab = "insights"; ui.range = "month"; }
+  else ui.tab = "today";
+  window.scrollTo(0, 0); render();
+};
 // Journal: [{id, date:"YYYY-MM-DD", title, body, created, updated}], newest last.
 const entriesOn = k => db.journal.filter(e => e.date === k).sort((a, b) => a.created - b.created);
 const hasEntry = k => db.journal.some(e => e.date === k);
@@ -1065,6 +1116,7 @@ function viewHabits() {
   html += `<h2 class="section">Security</h2><div class="list">
     <div class="row tight click" data-act="${lk ? "lock-off" : "lock-on"}"><div class="grow"><div class="name">App lock</div><div class="meta">${lk ? `On, with a ${sec().len}-digit PIN` : "Ask for a PIN when the app opens"}</div></div><span class="toggle ${lk ? "on" : ""}"></span></div>
     ${lk && canBio ? `<div class="row tight click" data-act="bio-toggle"><div class="grow"><div class="name">Unlock with fingerprint</div><div class="meta">Use your fingerprint or face instead of the PIN</div></div><span class="toggle ${sec().bio ? "on" : ""}"></span></div>` : ""}
+    ${window.Android && Android.updateWidgets ? `<div class="row tight click" data-act="widget-private"><div class="grow"><div class="name">Hide details on widgets</div><div class="meta">Widgets show totals only, and ticking from the widget is off</div></div><span class="toggle ${db.settings.widgetPrivate ? "on" : ""}"></span></div>` : ""}
     ${lk ? `<div class="row tight click" data-act="pin-change"><div class="grow"><div class="name">Change PIN</div></div><span class="chev">${ICON.chev}</span></div>` : ""}
     </div><div class="hint">${lk ? "Exporting, backing up, restoring and erasing all need your PIN. The app locks again after 30 seconds away." : "With a PIN, nobody else can open the app, export your data or erase it."}</div>`;
   html += `<h2 class="section">Your data</h2><div class="list">
@@ -1200,6 +1252,10 @@ document.addEventListener("click", e => {
     case "lock-on": pinSetup(); break;
     case "lock-off": requirePin("to turn off the app lock").then(ok => { if (ok) { delete db.security; save(); toast("App lock is off"); rerender(); } }); break;
     case "pin-change": requirePin("to change your PIN").then(ok => ok && pinSetup()); break;
+    case "widget-private":
+      if (db.settings.widgetPrivate) requirePin("to show details on widgets").then(ok => { if (ok) { db.settings.widgetPrivate = false; save(); rerender(); } });
+      else { db.settings.widgetPrivate = true; save(); toast("Widgets now hide your habit names"); rerender(); }
+      break;
     case "bio-toggle":
       if (sec().bio) { sec().bio = false; save(); rerender(); }
       else askBiometric(ok => { if (ok) { sec().bio = true; save(); toast("Fingerprint unlock is on"); rerender(); } });
@@ -1496,7 +1552,10 @@ function showLock() {
   lockEl.innerHTML = `<div class="lock-brand">Habits</div>${keypadHTML({ title: "Enter your PIN", sub: lockoutLeft() ? `Too many tries. Wait ${lockoutLeft()}s.` : "", len: s.len, bio })}
     <button class="kp-link" data-lk="forgot">Forgot PIN?</button>`;
   document.body.appendChild(lockEl);
-  const unlock = () => { noteOk(); locked = false; lockEl.remove(); lockEl = null; document.querySelector("nav.tabs").style.visibility = ""; render(); };
+  const unlock = () => {
+    noteOk(); locked = false; lockEl.remove(); lockEl = null; document.querySelector("nav.tabs").style.visibility = ""; render();
+    if (ui.pendingOpen) { const t = ui.pendingOpen; ui.pendingOpen = null; window.openFromWidget(t); }
+  };
   const kp = wireKeypad(lockEl, {
     len: s.len, guard: true,
     onBio: () => askBiometric(ok => ok && unlock()),
@@ -1617,6 +1676,7 @@ window.handleBack = () => {
   return false;
 };
 window.onAppResume = () => {
+  if (applyWidgetMarks()) { pushWidgets(); rerender(); }
   maybeRelock();
   const t = todayKey();
   if (window.onAppResume.last && window.onAppResume.last !== t) { if (ui.day === window.onAppResume.last) ui.day = t; rerender(); }
@@ -1625,6 +1685,8 @@ window.onAppResume = () => {
 window.onAppResume.last = todayKey();
 
 applyTheme();
+applyWidgetMarks();
+pushWidgets();
 if (lockOn()) showLock(); else render();
 </script>
 </body>

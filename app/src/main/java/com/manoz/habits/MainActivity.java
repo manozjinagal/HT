@@ -21,6 +21,9 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
+import com.manoz.habits.widget.WidgetStore;
+import com.manoz.habits.widget.Widgets;
+
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -43,6 +46,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private FrameLayout root;
     private String pendingSave;
+    private String pendingOpen;
+    private boolean pageReady;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -98,7 +103,14 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(true);
         s.setTextZoom(100);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                pageReady = true;
+                deliverOpen();
+            }
+        });
+        pendingOpen = getIntent() != null ? getIntent().getStringExtra("open") : null;
         web.setWebChromeClient(new WebChromeClient());
         web.addJavascriptInterface(new Bridge(), "Android");
         web.loadUrl("file:///android_asset/index.html");
@@ -113,6 +125,22 @@ public class MainActivity extends Activity {
                 MainActivity.super.onBackPressed();
             }
         });
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String open = intent.getStringExtra("open");
+        if (open != null) { pendingOpen = open; deliverOpen(); }
+    }
+
+    /** Tells the page which screen a widget asked for (today, journal, write, month...). */
+    private void deliverOpen() {
+        if (!pageReady || pendingOpen == null) return;
+        String js = "window.openFromWidget && window.openFromWidget(" + JSONObject.quote(pendingOpen) + ")";
+        pendingOpen = null;
+        web.evaluateJavascript(js, null);
     }
 
     @Override
@@ -247,6 +275,19 @@ public class MainActivity extends Activity {
 
         private void reply(boolean ok) {
             runOnUiThread(() -> web.evaluateJavascript("window.onBiometric && window.onBiometric(" + ok + ")", null));
+        }
+
+        /** The page sends a fresh data snapshot for the home screen widgets. */
+        @JavascriptInterface
+        public void updateWidgets(String json) {
+            WidgetStore.saveSnapshot(MainActivity.this, json);
+            Widgets.refreshAll(MainActivity.this);
+        }
+
+        /** Ticks made on a widget since the page last asked, as JSON [{h, k, v}]. */
+        @JavascriptInterface
+        public String takeWidgetMarks() {
+            return WidgetStore.takeQueue(MainActivity.this);
         }
 
         @JavascriptInterface

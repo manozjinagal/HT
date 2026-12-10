@@ -1,4 +1,6 @@
 <resources>
     <color name="app_bg">#F2F2F7</color>
     <color name="icon_bg">#0F7B3A</color>
+    <color name="w_text">#1B2559</color>
+    <color name="w_text2">#586287</color>
 </resources>
