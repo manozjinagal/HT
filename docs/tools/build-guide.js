@@ -28,7 +28,7 @@ const byId = Object.fromEntries(entries.map(e => [e.id, e]));
 // ---- screens with numbered hotspots: [selector, entry id] ----
 const SCREENS = [
   { id: "today", label: "Today", prep: async p => { await p.click('[data-act=tab][data-v=today]'); await markSome(p); },
-    spots: [[".datehead .big", "today-date"], ["header .icon-btn", "habits-form"], [".day-switch", "today-switch"], [".tally", "today-tally"],
+    spots: [[".datehead .big", "today-date"], ["header [data-act=new-habit]", "habits-form"], [".day-switch", "today-switch"], [".tally", "today-tally"],
       [".habit-card .name", "today-row"], [".mark-btns", "today-marks"], [".week-dots", "today-dots"], [".invite", "journal-today"], ["nav.tabs", "nav-tabs"]] },
   { id: "sheet", label: "Month: Sheet", prep: async p => { await p.click('[data-act=tab][data-v=month]'); await p.click('[data-act=month-view][data-v=grid]'); },
     spots: [[".month-nav .label", "month-picker"], [".seg", "month-view"], [".sheet tbody .hname", "sheet-name"], [".sheet .cell.d", "sheet-cell"],
@@ -38,13 +38,15 @@ const SCREENS = [
   { id: "year", label: "Month: Year", prep: async p => { await p.click('[data-act=month-view][data-v=year]'); },
     spots: [[".year-months-grid .card.now", "month-year"], [".month-nav .label", "month-picker"]] },
   { id: "journal", label: "Journal", prep: async p => { await p.click('[data-act=tab][data-v=journal]'); },
-    spots: [["header .icon-btn", "journal-writer"], [".search", "journal-view"], [".jrow", "journal-view"]] },
-  { id: "writer", label: "Writing page", prep: async p => { await p.click("header .icon-btn"); await p.waitForTimeout(450); await p.evaluate(() => document.activeElement.blur()); },
+    spots: [["header [data-act=write]", "journal-writer"], [".search", "journal-view"], [".jrow", "journal-view"]] },
+  { id: "writer", label: "Writing page", prep: async p => { await p.click("header [data-act=write]"); await p.waitForTimeout(450); await p.evaluate(() => document.activeElement.blur()); },
     spots: [[".w-title", "journal-title"], [".prompts", "journal-prompts"], [".w-body", "journal-paper"]],
     after: async p => { await p.click('[data-w=done]'); await p.waitForTimeout(300); } },
-  { id: "insights", label: "Insights", prep: async p => { await p.click('[data-act=tab][data-v=insights]'); },
+  { id: "insights", label: "Month: Insights", prep: async p => { await p.click('[data-act=tab][data-v=month]'); await p.click('[data-act=month-view][data-v=insights]'); },
     spots: [[".kpis", "insights-kpi"], [".line-chart", "insights-line"], [".hbar", "color-habits"], [".streak-table", "data-stats"], [".year-wrap", "insights-year"]] },
-  { id: "habits", label: "Habits", prep: async p => { await p.click('[data-act=tab][data-v=habits]'); },
+  { id: "money", label: "Money", prep: async p => { await p.click('[data-act=tab][data-v=money]'); await p.click('[data-act=msub][data-v=spends]'); },
+    spots: [[".spent .big", "money-view"], [".month-nav .label", "money-picker"], [".mstats", "money-data"], [".erow .ico", "money-categories"], ["header [data-act=add-spend]", "money-sheet"], [".sync-chip", "money-sync"]] },
+  { id: "habits", label: "Settings", prep: async p => { await p.click('[data-act=tab][data-v=today]'); await p.click('[data-act=settings]'); },
     spots: [[".reorder", "habits-view"], [".emoji", "habits-emojis"], ['[data-act="theme"]', "habits-defaults"], ['[data-act="lock-on"]', "sec-pin"],
       ['[data-act="backup"]', "sec-backup"], ['[data-act="export-csv"]', "data-csv"], ['[data-act="wipe"]', "sec-protected"]] },
 ];

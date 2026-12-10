@@ -10,24 +10,30 @@ Open the link on your Android phone, then tap the downloaded file to install. If
 
 Want to try changes that aren't merged yet? Get the [preview APK](https://github.com/manozjinagal/HT/releases/download/preview/Habits-preview.apk) instead. It's built from the newest open pull request.
 
+To try Habits with the Money tab (the expense tracker from Wealfy, merged in), get the [Habits + Money test build](https://github.com/manozjinagal/HT/releases/download/money-preview/Habits-money-preview.apk). It's built from the `claude/project-thread-it59ok` branch and installs over Habits, keeping your habits and journal.
+
 ## What it does
 
 - **Today**: tick each habit done (✓) or missed (✕), with your streak and the last 7 days at a glance. Switch to yesterday or earlier days to fill in what you forgot.
-- **Month**, three ways to look at it:
+- **Month**, five ways to look at it (Sheet, Calendar, Timeline, Year and Insights):
   - **Sheet**: the spreadsheet view. Tap a square to cycle done → missed → blank. Daily % along the bottom and monthly % per habit on the right.
   - **Calendar**: a heatmap of the month for all habits together, plus a small calendar per habit.
   - **Timeline**: day by day, newest first, showing what you did and missed.
-- **Insights**: completion %, completion over time (line chart), completion by habit (bars), current and best streaks, best days of the week, and a 12-month heatmap (all habits or one).
+- **Insights** (in the Month tab): completion %, completion over time (line chart), completion by habit (bars), current and best streaks, best days of the week, and a 12-month heatmap (all habits or one).
 - **Journal**: write entries with a heading and your thoughts, from Today or any past day. The page saves as you type and has prompts to help you start. Calendar days with an entry show a yellow dot. The Journal tab lists every entry by month, with search.
 - **Year view and month picker**: see all 12 months at once, or tap the month name to jump to any month or year.
 - **App lock**: set a 4 or 6-digit PIN (Habits tab, Security) and optionally unlock with your fingerprint. The PIN is never stored, only a salted PBKDF2 hash. Exporting, backing up, restoring, loading sample data and erasing all need the PIN, and erasing can't be done until a PIN is set.
 - **Locked backups**: backup files (`.habits`) are encrypted with AES-GCM using a password you choose, so they can't be read or restored on another phone without it.
 - **Home screen widgets** (7), styled after Samsung Health: Today's habits (scrolls, tap a row to tick), Habit wheel in 2x1, 2x2 and 4x2 (one ring that fills in your habits' colours, plus a week row of small rings), Streaks, Month rings and Journal. Long-press a widget and tap Settings for One UI style options: background (Dark, Auto, White, Paper, Ink), transparency, text colour and title on/off. A privacy option hides habit names on widgets.
+- **Money**: the expense tracker from Wealfy. Spends for any month with the total spent, income, left over and % saved; tap the month name to jump to any month or year. Charts show where the money went (tap a category to list its spends) and income vs money paid out by month. Add or edit a spend with its category and whether it was paid by bank, UPI, cash or credit card. Today shows what you spent today and how much a day is left this month, and journal entries show what you spent that day.
+- **Habits that follow a category**: a habit like "No eating out" can mark itself from Money, done on days with no spend in that category and missed on days with one.
+- **Google Sheet sync** (optional): connect Wealfy's Apps Script web app and spends sync both ways with your expense sheet. See Wealfy's SHEET_SYNC.md for the setup.
+- **Settings** (gear on Today, Journal and Money): your habits, Appearance, Money (row style, Google Sheet, which categories count), Security, Your data and More.
 - **Habits**: add, edit, reorder, set a start and end date (e.g. "just for December"), pick an icon and colour.
 - Light "graph pad" and dark "blueprint" themes (follows the phone, or pick one). Type is Bricolage Grotesque (SIL OFL, bundled in `assets/fonts`).
 - Export a month to CSV in the same layout as the spreadsheet (opens in Excel), back up to an encrypted file and restore.
 
-All data stays on the phone (no account, no internet).
+All data stays on the phone (no account). The only internet use is the optional Google Sheet sync, which talks to script.google.com and nothing else.
 
 ## Install
 
