@@ -33,7 +33,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/w_title_default"
-                android:textColor="@color/w_text"
+                android:textColor="#FFF3F5FA"
                 android:textSize="16sp"
                 android:textStyle="bold" />
             <TextView
@@ -41,7 +41,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:maxLines="1"
-                android:textColor="@color/w_text2"
+                android:textColor="#FF8E96AB"
                 android:textSize="13sp" />
         </LinearLayout>
         <TextView
@@ -52,19 +52,19 @@
             android:ellipsize="end"
             android:maxLines="2"
             android:text="@string/w_journal_prompt"
-            android:textColor="@color/w_text"
+            android:textColor="#FFF3F5FA"
             android:textSize="15sp" />
         <TextView
             android:id="@+id/btn"
             android:layout_width="wrap_content"
             android:layout_height="36dp"
             android:layout_marginTop="8dp"
-            android:background="@drawable/w_pill"
+            android:background="@drawable/w_pill_hl"
             android:gravity="center"
             android:paddingStart="16dp"
             android:paddingEnd="16dp"
             android:text="@string/w_write"
-            android:textColor="#FFFFFFFF"
+            android:textColor="#FF1B2559"
             android:textSize="14sp"
             android:textStyle="bold" />
     </LinearLayout>

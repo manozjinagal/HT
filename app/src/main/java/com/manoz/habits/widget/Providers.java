@@ -44,6 +44,7 @@ public final class Providers {
 
     public static class TodayList extends Base { @Override String type() { return Widgets.TYPE_LIST; } }
     public static class Progress extends Base { @Override String type() { return Widgets.TYPE_PROGRESS; } }
+    public static class Pill extends Base { @Override String type() { return Widgets.TYPE_PILL; } }
     public static class Streaks extends Base { @Override String type() { return Widgets.TYPE_STREAK; } }
     public static class Week extends Base { @Override String type() { return Widgets.TYPE_WEEK; } }
     public static class Month extends Base { @Override String type() { return Widgets.TYPE_MONTH; } }

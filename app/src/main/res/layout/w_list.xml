@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Today's habits: a header and a scrolling list (rows come from HabitListService). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
     android:layout_width="match_parent"
@@ -14,16 +15,25 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:paddingStart="16dp"
-        android:paddingTop="14dp"
+        android:paddingStart="12dp"
+        android:paddingTop="12dp"
         android:paddingEnd="12dp"
-        android:paddingBottom="10dp">
+        android:paddingBottom="0dp">
         <LinearLayout
             android:id="@+id/header"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginBottom="6dp"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp">
+            <ImageView
+                android:id="@+id/wheel"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:layout_marginEnd="10dp"
+                android:contentDescription="@null" />
             <TextView
                 android:id="@+id/title"
                 android:layout_width="0dp"
@@ -31,31 +41,40 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="@string/w_title_default"
-                android:textColor="@color/w_text"
-                android:textSize="16sp"
+                android:text="@string/w_today"
+                android:textColor="#FFF3F5FA"
+                android:textSize="17sp"
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/sub"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:maxLines="1"
-                android:textColor="@color/w_text2"
-                android:textSize="13sp" />
+                android:textColor="#FF8E96AB"
+                android:textSize="14sp" />
         </LinearLayout>
-        <LinearLayout
-            android:id="@+id/rows"
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1"
-            android:layout_marginTop="6dp"
-            android:orientation="vertical" />
-        <TextView
-            android:id="@+id/more"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textColor="@color/w_text2"
-            android:textSize="12sp"
-            android:visibility="gone" />
+            android:layout_weight="1">
+            <ListView
+                android:id="@+id/list"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:divider="@android:color/transparent"
+                android:dividerHeight="6dp"
+                android:paddingBottom="12dp"
+                android:scrollbars="none" />
+            <TextView
+                android:id="@+id/empty"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:padding="12dp"
+                android:text="@string/w_loading"
+                android:textColor="#FF8E96AB"
+                android:textSize="14sp" />
+        </FrameLayout>
     </LinearLayout>
 </FrameLayout>

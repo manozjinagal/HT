@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget background card. Colour and transparency are applied in code (tint + alpha). -->
+<!-- Widget card. Dark by default so the widget is readable before its first update.
+     Colour and transparency are applied in code (tint + alpha). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#FFFFFFFF" />
-    <corners android:radius="26dp" />
+    <solid android:color="#FF1A1C22" />
+    <corners android:radius="24dp" />
 </shape>

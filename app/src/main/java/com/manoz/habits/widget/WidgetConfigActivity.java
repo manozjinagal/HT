@@ -34,7 +34,7 @@ public class WidgetConfigActivity extends Activity {
     private FrameLayout preview;
     private TextView alphaLabel;
 
-    private static final String[][] BGS = {{"auto", "Auto"}, {"light", "White"}, {"dark", "Black"}, {"paper", "Paper"}, {"ink", "Ink"}};
+    private static final String[][] BGS = {{"dark", "Dark"}, {"auto", "Auto"}, {"light", "White"}, {"paper", "Paper"}, {"ink", "Ink"}};
     private static final String[][] TEXTS = {{"auto", "Auto"}, {"dark", "Dark"}, {"light", "Light"}};
 
     @Override
@@ -156,7 +156,7 @@ public class WidgetConfigActivity extends Activity {
         col.addView(header);
 
         TextView hint = new TextView(this);
-        hint.setText("Auto follows your phone's dark mode. With high transparency, Auto text follows dark mode too, so pick Dark or Light text if it's hard to read on your wallpaper.");
+        hint.setText("Dark matches Samsung Health's widgets. Auto follows your phone's dark mode. With high transparency, Auto text follows dark mode too, so pick Dark or Light text if it's hard to read on your wallpaper.");
         hint.setTextSize(13);
         hint.setAlpha(.7f);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -182,8 +182,9 @@ public class WidgetConfigActivity extends Activity {
     private int previewHeight() {
         switch (type) {
             case Widgets.TYPE_LIST: return 200;
-            case Widgets.TYPE_WEEK: return 150;
+            case Widgets.TYPE_WEEK: return 180;
             case Widgets.TYPE_JOURNAL: return 130;
+            case Widgets.TYPE_PILL: return 84;
             default: return 170;
         }
     }
@@ -195,10 +196,10 @@ public class WidgetConfigActivity extends Activity {
         Widgets.Style saved = Widgets.Style.load(this, widgetId);
         style.save(this, widgetId);
         try {
-            RemoteViews rv = Widgets.build(this, AppWidgetManager.getInstance(this), widgetId, type);
+            RemoteViews rv = Widgets.build(this, AppWidgetManager.getInstance(this), widgetId, type, true);
             View v = rv.apply(this, preview);
             preview.removeAllViews();
-            boolean small = type.equals(Widgets.TYPE_PROGRESS) || type.equals(Widgets.TYPE_STREAK);
+            boolean small = type.equals(Widgets.TYPE_PROGRESS) || type.equals(Widgets.TYPE_STREAK) || type.equals(Widgets.TYPE_PILL);
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(small ? dp(180) : ViewGroup.LayoutParams.MATCH_PARENT, dp(previewHeight()));
             lp.gravity = Gravity.CENTER;
             preview.addView(v, lp);

@@ -13,6 +13,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.TypedValue;
@@ -22,24 +23,32 @@ import android.widget.RemoteViews;
 import com.manoz.habits.MainActivity;
 import com.manoz.habits.R;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Builds every widget's RemoteViews and applies the per-widget style. */
+/**
+ * Builds every widget's RemoteViews and applies the per-widget style.
+ *
+ * The look follows Samsung Health's widgets: dark rounded cards, colourful rings and
+ * small round icon chips. The signature piece is the "habit wheel": a ring split into
+ * one arc per habit, each in that habit's colour. Done arcs are bright, open arcs are
+ * a dim track, missed arcs are red. The same wheel, smaller, makes the week row.
+ */
 public final class Widgets {
     private Widgets() {}
 
-    public static final String TYPE_LIST = "list", TYPE_PROGRESS = "progress", TYPE_STREAK = "streak",
-            TYPE_WEEK = "week", TYPE_MONTH = "month", TYPE_JOURNAL = "journal";
+    public static final String TYPE_LIST = "list", TYPE_PROGRESS = "progress", TYPE_PILL = "pill",
+            TYPE_STREAK = "streak", TYPE_WEEK = "week", TYPE_MONTH = "month", TYPE_JOURNAL = "journal";
 
     static final String ACTION_CYCLE = "com.manoz.habits.widget.CYCLE";
 
     /** Every provider class, so the app can refresh them all at once. */
     public static final Class<?>[] PROVIDERS = {
-            Providers.TodayList.class, Providers.Progress.class, Providers.Streaks.class,
+            Providers.TodayList.class, Providers.Progress.class, Providers.Pill.class, Providers.Streaks.class,
             Providers.Week.class, Providers.Month.class, Providers.Journal.class,
     };
 
@@ -55,24 +64,39 @@ public final class Widgets {
     static String typeOf(Class<?> cls) {
         if (cls == Providers.TodayList.class) return TYPE_LIST;
         if (cls == Providers.Progress.class) return TYPE_PROGRESS;
+        if (cls == Providers.Pill.class) return TYPE_PILL;
         if (cls == Providers.Streaks.class) return TYPE_STREAK;
         if (cls == Providers.Week.class) return TYPE_WEEK;
         if (cls == Providers.Month.class) return TYPE_MONTH;
         return TYPE_JOURNAL;
     }
 
+    @SuppressWarnings("deprecation")
     public static void update(Context c, AppWidgetManager m, int id, String type) {
         try {
-            m.updateAppWidget(id, build(c, m, id, type));
+            m.updateAppWidget(id, build(c, m, id, type, false));
+            if (TYPE_LIST.equals(type)) m.notifyAppWidgetViewDataChanged(id, R.id.list);
         } catch (Exception ignored) {
         }
     }
+
+    // ------------------------------------------------------------ palette
+
+    /** Card colours. Dark matches Samsung Health; the rest are One UI style options. */
+    static final int CARD_DARK = 0xFF1A1C22, CARD_LIGHT = 0xFFFFFFFF, CARD_PAPER = 0xFFE9EEF3, CARD_INK = 0xFF1B2559;
+    /** Text on dark cards, and on light cards. */
+    static final int LIGHT = 0xFFF3F5FA, LIGHT2 = 0xFF8E96AB, INK = 0xFF1B2559, INK2 = 0xFF5E6889;
+    /** Icon chips: done, streak, week. Bright on dark cards, deeper on light ones. */
+    static final int GREEN = 0xFF30D158, GREEN_L = 0xFF0A9B2E;
+    static final int ORANGE = 0xFFFF9F0A, ORANGE_L = 0xFFE07800;
+    static final int BLUE = 0xFF0A84FF, BLUE_L = 0xFF1F6FE0;
+    static final int RED = 0xFFFF5A4E, SUNDAY = 0xFFFF6B5E, HIGHLIGHT = 0xFFF6E15B;
 
     // ------------------------------------------------------------ style
 
     /** One UI style options, stored per widget. */
     public static final class Style {
-        public String bg = "auto";      // auto, light, dark, paper, ink
+        public String bg = "dark";      // auto, light, dark, paper, ink
         public int transparency = 0;    // 0..100
         public String text = "auto";    // auto, dark, light
         public boolean header = true;
@@ -102,11 +126,11 @@ public final class Widgets {
 
         static int bgColor(String bg, boolean night) {
             switch (bg) {
-                case "light": return 0xFFFFFFFF;
-                case "dark": return 0xFF1E1F24;
-                case "paper": return 0xFFE9EEF3;
-                case "ink": return 0xFF1B2559;
-                default: return night ? 0xFF1E1F24 : 0xFFFFFFFF;
+                case "light": return CARD_LIGHT;
+                case "dark": return CARD_DARK;
+                case "paper": return CARD_PAPER;
+                case "ink": return CARD_INK;
+                default: return night ? CARD_DARK : CARD_LIGHT;
             }
         }
 
@@ -128,10 +152,9 @@ public final class Widgets {
         return (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
     }
 
-    static final int INK = 0xFF1B2559, INK2 = 0xFF586287, LIGHT = 0xFFF2F4FA, LIGHT2 = 0xFFA3ACC4;
-
     /** Background tint, transparency and header for the root of any widget layout. */
-    static void applyFrame(Context c, RemoteViews v, Style s) {
+    static void applyFrame(Context c, RemoteViews v, Style s, boolean pill) {
+        if (pill) v.setImageViewResource(R.id.bg, R.drawable.w_bg_pill);
         int alpha = Math.round(255 * (100 - s.transparency) / 100f);
         v.setInt(R.id.bg, "setImageAlpha", alpha);
         if (Build.VERSION.SDK_INT >= 31 && s.bg.equals("auto")) {
@@ -139,7 +162,6 @@ public final class Widgets {
         } else {
             v.setInt(R.id.bg, "setColorFilter", Style.bgColor(s.bg, isNight(c)));
         }
-        v.setViewVisibility(R.id.header, s.header ? View.VISIBLE : View.GONE);
     }
 
     /** Sets a TextView colour that follows dark mode where the style allows it. */
@@ -152,20 +174,19 @@ public final class Widgets {
         }
     }
 
-    static void headerText(Context c, RemoteViews v, Style s, String title, String sub) {
-        v.setTextViewText(R.id.title, title);
-        v.setTextViewText(R.id.sub, sub == null ? "" : sub);
-        textColor(c, v, R.id.title, s, false);
-        textColor(c, v, R.id.sub, s, true);
-    }
-
     // ------------------------------------------------------------ sizes & intents
 
+    /** Widget size in dp: width and height as laid out in portrait. */
     static int[] sizeDp(AppWidgetManager m, int id) {
         Bundle o = m.getAppWidgetOptions(id);
-        int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250);
-        int h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 180);
-        return new int[]{Math.max(w, 60), Math.max(h, 60)};
+        int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+        int h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+        return new int[]{w, h};
+    }
+
+    static int[] sizeOr(AppWidgetManager m, int id, int defW, int defH) {
+        int[] s = sizeDp(m, id);
+        return new int[]{s[0] > 40 ? s[0] : defW, s[1] > 40 ? s[1] : defH};
     }
 
     static float dp(Context c, float v) {
@@ -180,200 +201,165 @@ public final class Widgets {
         return PendingIntent.getActivity(c, req, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
-    static PendingIntent cycle(Context c, int widgetId, String habitId, int req) {
+    static Intent cycleIntent(Context c, int widgetId) {
         Intent i = new Intent(c, Providers.TodayList.class);
         i.setAction(ACTION_CYCLE);
-        i.putExtra("habit", habitId);
         i.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
-        i.setData(android.net.Uri.parse("habits://cycle/" + widgetId + "/" + habitId));
-        return PendingIntent.getBroadcast(c, req, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        return i;
+    }
+
+    /** Tap template for the scrolling list. Each row fills in its habit id. */
+    static PendingIntent cycleTemplate(Context c, int widgetId) {
+        Intent i = cycleIntent(c, widgetId);
+        i.setData(Uri.parse("habits://cycle/" + widgetId));
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+        return PendingIntent.getBroadcast(c, 30000 + widgetId, i, flags);
     }
 
     // ------------------------------------------------------------ build
 
-    static RemoteViews build(Context c, AppWidgetManager m, int id, String type) {
+    static RemoteViews build(Context c, AppWidgetManager m, int id, String type, boolean preview) {
         Style s = Style.load(c, id);
         WidgetStore.Snapshot snap = WidgetStore.load(c);
         switch (type) {
-            case TYPE_LIST: return buildList(c, m, id, s, snap);
-            case TYPE_PROGRESS: return buildProgress(c, m, id, s, snap);
+            case TYPE_LIST: return preview ? buildListStatic(c, m, id, s, snap) : buildList(c, m, id, s, snap);
+            case TYPE_PROGRESS: return buildWheel(c, m, id, s, snap, type, 170, 170);
+            case TYPE_PILL: return buildWheel(c, m, id, s, snap, type, 180, 84);
+            case TYPE_WEEK: return buildWheel(c, m, id, s, snap, type, 340, 180);
             case TYPE_STREAK: return buildStreak(c, m, id, s, snap);
-            case TYPE_WEEK: return buildWeek(c, m, id, s, snap);
             case TYPE_MONTH: return buildMonth(c, m, id, s, snap);
             default: return buildJournal(c, m, id, s, snap);
         }
     }
 
-    static String dayLabel(LocalDate d) {
-        return d.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.getDefault()) + ", " + d.getDayOfMonth() + " "
-                + d.getMonth().getDisplayName(TextStyle.SHORT, Locale.getDefault());
-    }
-
-    static RemoteViews buildList(Context c, AppWidgetManager m, int id, Style s, WidgetStore.Snapshot snap) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.w_list);
-        applyFrame(c, v, s);
-        v.removeAllViews(R.id.rows);
-        v.setOnClickPendingIntent(R.id.header, openApp(c, "today", 1000 + id));
+    /** Done and total for today. */
+    static int[] todayCount(WidgetStore.Snapshot snap) {
+        int done = 0, total = 0;
+        if (snap == null) return new int[]{0, 0};
         String k = WidgetStore.today();
-        if (snap == null || snap.habits.isEmpty()) {
-            headerText(c, v, s, "Today", "");
-            emptyRow(c, v, s, "Open Habits to add your first habit");
-            v.setOnClickPendingIntent(R.id.root, openApp(c, "today", 1100 + id));
-            return v;
-        }
-        List<WidgetStore.Habit> hs = snap.activeOn(k);
-        int done = 0;
-        for (WidgetStore.Habit h : hs) { Integer st = h.status(k); if (st != null && st == 1) done++; }
-        headerText(c, v, s, "Today", done + " of " + hs.size());
-        if (snap.hide) {
-            emptyRow(c, v, s, "Hidden for privacy. Tap to open Habits.");
-            v.setOnClickPendingIntent(R.id.root, openApp(c, "today", 1100 + id));
-            return v;
-        }
-        int[] size = sizeDp(m, id);
-        int fit = Math.max(1, (size[1] - (s.header ? 58 : 30)) / 40);
-        boolean night = isNight(c);
-        int shown = 0;
-        for (WidgetStore.Habit h : hs) {
-            if (shown >= fit) break;
-            RemoteViews row = new RemoteViews(c.getPackageName(), R.layout.w_list_row);
-            row.setTextViewText(R.id.name, h.label());
-            textColor(c, row, R.id.name, s, false);
-            int st = h.streak();
-            row.setTextViewText(R.id.meta, st > 1 ? "🔥 " + st : "");
-            textColor(c, row, R.id.meta, s, true);
-            Integer status = h.status(k);
-            row.setImageViewBitmap(R.id.mark, markBitmap(c, status, night ? h.colorDark : h.color, s.lightText(night)));
-            row.setOnClickPendingIntent(R.id.row, cycle(c, id, h.id, 20000 + id * 50 + shown));
-            v.addView(R.id.rows, row);
-            shown++;
-        }
-        if (hs.size() > shown) {
-            v.setViewVisibility(R.id.more, View.VISIBLE);
-            v.setTextViewText(R.id.more, "+" + (hs.size() - shown) + " more. Make the widget taller to see them.");
-            textColor(c, v, R.id.more, s, true);
-        } else v.setViewVisibility(R.id.more, View.GONE);
-        if (hs.isEmpty()) emptyRow(c, v, s, "No habits today");
-        return v;
-    }
-
-    static void emptyRow(Context c, RemoteViews v, Style s, String text) {
-        RemoteViews row = new RemoteViews(c.getPackageName(), R.layout.w_streak_row);
-        row.setTextViewText(R.id.name, text);
-        row.setTextViewText(R.id.days, "");
-        textColor(c, row, R.id.name, s, true);
-        v.addView(R.id.rows, row);
-    }
-
-    static RemoteViews buildProgress(Context c, AppWidgetManager m, int id, Style s, WidgetStore.Snapshot snap) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.w_progress);
-        applyFrame(c, v, s);
-        v.setOnClickPendingIntent(R.id.root, openApp(c, "today", 1200 + id));
-        String k = WidgetStore.today();
-        int done = 0, total = 0, missed = 0;
-        if (snap != null) for (WidgetStore.Habit h : snap.activeOn(k)) {
+        for (WidgetStore.Habit h : snap.activeOn(k)) {
             total++;
             Integer st = h.status(k);
             if (st != null && st == 1) done++;
-            if (st != null && st == 0) missed++;
         }
-        boolean night = isNight(c);
-        int[] size = sizeDp(m, id);
-        int ringDp = Math.max(60, Math.min(size[0] - 24, size[1] - 70));
-        v.setImageViewBitmap(R.id.ring, ringBitmap(c, ringDp, total == 0 ? 0 : (float) done / total, total == 0 ? 0 : (float) missed / total, s.lightText(night)));
-        v.setTextViewText(R.id.big, total == 0 ? "–" : done + "/" + total);
-        v.setTextViewText(R.id.label, total == 0 ? "No habits yet" : done == total ? "All done" : "done today");
-        v.setTextViewText(R.id.date, dayLabel(LocalDate.now()));
-        textColor(c, v, R.id.big, s, false);
-        textColor(c, v, R.id.label, s, false);
-        textColor(c, v, R.id.date, s, true);
+        return new int[]{done, total};
+    }
+
+    static void listHeader(Context c, RemoteViews v, int id, Style s, WidgetStore.Snapshot snap) {
+        v.setViewVisibility(R.id.header, s.header ? View.VISIBLE : View.GONE);
+        v.setOnClickPendingIntent(R.id.header, openApp(c, "today", 1000 + id));
+        int[] n = todayCount(snap);
+        boolean dk = s.lightText(isNight(c));
+        v.setTextViewText(R.id.title, "Today");
+        v.setTextViewText(R.id.sub, n[1] == 0 ? "" : n[0] == n[1] ? "All done" : n[0] + " of " + n[1]);
+        textColor(c, v, R.id.title, s, false);
+        textColor(c, v, R.id.sub, s, true);
+        int px = Math.round(dp(c, 30));
+        Bitmap b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
+        List<WidgetStore.Habit> hs = snap == null ? new ArrayList<>() : snap.activeOn(WidgetStore.today());
+        drawWheel(new Canvas(b), px / 2f, px / 2f, px / 2f - dp(c, 2), dp(c, 4), hs, WidgetStore.today(), dk, dk);
+        v.setImageViewBitmap(R.id.wheel, b);
+    }
+
+    /** Today's habits: a header and a scrolling list served by HabitListService. */
+    static RemoteViews buildList(Context c, AppWidgetManager m, int id, Style s, WidgetStore.Snapshot snap) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.w_list);
+        applyFrame(c, v, s, false);
+        listHeader(c, v, id, s, snap);
+        Intent svc = new Intent(c, HabitListService.class);
+        svc.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
+        svc.setData(Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME)));
+        v.setRemoteAdapter(R.id.list, svc);
+        v.setEmptyView(R.id.list, R.id.empty);
+        String empty = snap == null || snap.habits.isEmpty() ? "Open Habits to add your first habit"
+                : snap.hide ? "Hidden for privacy. Tap to open Habits." : "No habits today";
+        v.setTextViewText(R.id.empty, empty);
+        textColor(c, v, R.id.empty, s, true);
+        v.setOnClickPendingIntent(R.id.empty, openApp(c, "today", 1100 + id));
+        v.setPendingIntentTemplate(R.id.list, cycleTemplate(c, id));
         return v;
+    }
+
+    /** Builds one list row. Shared by HabitListService and the style screen preview. */
+    static RemoteViews listRow(Context c, Style s, WidgetStore.Habit h, String k) {
+        boolean dk = s.lightText(isNight(c));
+        RemoteViews row = new RemoteViews(c.getPackageName(), R.layout.w_list_row);
+        row.setInt(R.id.row, "setBackgroundResource", dk ? R.drawable.w_row : R.drawable.w_row_light);
+        row.setTextViewText(R.id.name, h.label());
+        textColor(c, row, R.id.name, s, false);
+        int st = h.streak();
+        if (st > 1) {
+            row.setViewVisibility(R.id.meta, View.VISIBLE);
+            row.setTextViewText(R.id.meta, st + " days in a row");
+            textColor(c, row, R.id.meta, s, true);
+        } else row.setViewVisibility(R.id.meta, View.GONE);
+        int col = dk ? h.colorDark : h.color;
+        row.setImageViewBitmap(R.id.dot, dotBitmap(c, col));
+        row.setImageViewBitmap(R.id.mark, markBitmap(c, h.status(k), col, dk));
+        return row;
+    }
+
+    /** Fixed rows, for the live preview on the style screen (collections don't render there). */
+    static RemoteViews buildListStatic(Context c, AppWidgetManager m, int id, Style s, WidgetStore.Snapshot snap) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.w_list_static);
+        applyFrame(c, v, s, false);
+        listHeader(c, v, id, s, snap);
+        v.removeAllViews(R.id.rows);
+        if (snap == null || snap.hide) return v;
+        String k = WidgetStore.today();
+        int n = 0;
+        for (WidgetStore.Habit h : snap.activeOn(k)) {
+            if (n++ >= 3) break;
+            v.addView(R.id.rows, listRow(c, s, h, k));
+            RemoteViews gap = new RemoteViews(c.getPackageName(), R.layout.w_gap);
+            v.addView(R.id.rows, gap);
+        }
+        return v;
+    }
+
+    /** A drawn widget: card plus one bitmap. */
+    static RemoteViews canvas(Context c, Style s, Bitmap b, PendingIntent tap, boolean pill) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.w_canvas);
+        applyFrame(c, v, s, pill);
+        v.setImageViewBitmap(R.id.image, b);
+        v.setViewVisibility(R.id.empty, View.GONE);
+        v.setOnClickPendingIntent(R.id.root, tap);
+        return v;
+    }
+
+    static RemoteViews buildWheel(Context c, AppWidgetManager m, int id, Style s, WidgetStore.Snapshot snap, String type, int defW, int defH) {
+        int[] size = sizeOr(m, id, defW, defH);
+        boolean dk = s.lightText(isNight(c));
+        Bitmap b = wheelCard(c, snap, size[0], size[1], dk, type.equals(TYPE_WEEK));
+        boolean pill = type.equals(TYPE_PILL) && size[1] < 130;
+        return canvas(c, s, b, openApp(c, type.equals(TYPE_WEEK) ? "month" : "today", 1200 + id), pill);
     }
 
     static RemoteViews buildStreak(Context c, AppWidgetManager m, int id, Style s, WidgetStore.Snapshot snap) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.w_streak);
-        applyFrame(c, v, s);
-        v.removeAllViews(R.id.rows);
-        v.setOnClickPendingIntent(R.id.root, openApp(c, "insights", 1300 + id));
-        headerText(c, v, s, "Streaks", "days in a row");
-        if (snap == null || snap.habits.isEmpty()) { emptyRow(c, v, s, "No habits yet"); return v; }
-        String k = WidgetStore.today();
-        List<WidgetStore.Habit> hs = new ArrayList<>(snap.activeOn(k));
-        hs.sort((a, b) -> b.streak() - a.streak());
-        int[] size = sizeDp(m, id);
-        int fit = Math.max(1, (size[1] - (s.header ? 50 : 24)) / 30);
-        int i = 0;
-        for (WidgetStore.Habit h : hs) {
-            if (i >= fit) break;
-            RemoteViews row = new RemoteViews(c.getPackageName(), R.layout.w_streak_row);
-            row.setTextViewText(R.id.name, snap.hide ? "Habit " + (i + 1) : h.label());
-            int st = h.streak();
-            row.setTextViewText(R.id.days, (st > 0 ? "🔥 " : "") + st);
-            textColor(c, row, R.id.name, s, false);
-            textColor(c, row, R.id.days, s, false);
-            v.addView(R.id.rows, row);
-            i++;
-        }
-        return v;
-    }
-
-    static RemoteViews buildWeek(Context c, AppWidgetManager m, int id, Style s, WidgetStore.Snapshot snap) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.w_image);
-        applyFrame(c, v, s);
-        v.setOnClickPendingIntent(R.id.root, openApp(c, "month", 1400 + id));
-        headerText(c, v, s, "This week", "last 7 days");
-        if (snap == null || snap.habits.isEmpty()) return empty(c, v, s, "No habits yet");
-        boolean night = isNight(c);
-        int[] size = sizeDp(m, id);
-        int wDp = size[0] - 28, hDp = size[1] - (s.header ? 56 : 30);
-        v.setViewVisibility(R.id.image, View.VISIBLE);
-        v.setViewVisibility(R.id.empty, View.GONE);
-        v.setImageViewBitmap(R.id.image, weekBitmap(c, snap, wDp, hDp, s.lightText(night), night));
-        return v;
+        int[] size = sizeOr(m, id, 170, 170);
+        boolean dk = s.lightText(isNight(c));
+        return canvas(c, s, streakCard(c, snap, size[0], size[1], dk, s.header), openApp(c, "insights", 1300 + id), false);
     }
 
     static RemoteViews buildMonth(Context c, AppWidgetManager m, int id, Style s, WidgetStore.Snapshot snap) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.w_image);
-        applyFrame(c, v, s);
-        v.setOnClickPendingIntent(R.id.root, openApp(c, "calendar", 1500 + id));
-        LocalDate now = LocalDate.now();
-        String title = now.getMonth().getDisplayName(TextStyle.FULL, Locale.getDefault());
-        if (snap == null || snap.habits.isEmpty()) { headerText(c, v, s, title, ""); return empty(c, v, s, "No habits yet"); }
-        int d = 0, n = 0;
-        for (LocalDate x = now.withDayOfMonth(1); !x.isAfter(now); x = x.plusDays(1)) {
-            for (WidgetStore.Habit h : snap.habits) {
-                if (!h.active(x.toString())) continue;
-                n++;
-                Integer st = h.status(x.toString());
-                if (st != null && st == 1) d++;
-            }
-        }
-        headerText(c, v, s, title, n == 0 ? "" : Math.round(100f * d / n) + "% done");
-        boolean night = isNight(c);
-        int[] size = sizeDp(m, id);
-        v.setViewVisibility(R.id.image, View.VISIBLE);
-        v.setViewVisibility(R.id.empty, View.GONE);
-        v.setImageViewBitmap(R.id.image, monthBitmap(c, snap, size[0] - 28, size[1] - (s.header ? 56 : 30), s.lightText(night)));
-        return v;
-    }
-
-    static RemoteViews empty(Context c, RemoteViews v, Style s, String text) {
-        v.setViewVisibility(R.id.image, View.GONE);
-        v.setViewVisibility(R.id.empty, View.VISIBLE);
-        v.setTextViewText(R.id.empty, text);
-        textColor(c, v, R.id.empty, s, true);
-        return v;
+        int[] size = sizeOr(m, id, 260, 260);
+        boolean dk = s.lightText(isNight(c));
+        return canvas(c, s, monthCard(c, snap, size[0], size[1], dk, s.header), openApp(c, "calendar", 1500 + id), false);
     }
 
     static RemoteViews buildJournal(Context c, AppWidgetManager m, int id, Style s, WidgetStore.Snapshot snap) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.w_journal);
-        applyFrame(c, v, s);
+        applyFrame(c, v, s, false);
+        v.setViewVisibility(R.id.header, s.header ? View.VISIBLE : View.GONE);
         v.setOnClickPendingIntent(R.id.root, openApp(c, "journal", 1600 + id));
         v.setOnClickPendingIntent(R.id.btn, openApp(c, "write", 1700 + id));
         LocalDate now = LocalDate.now();
         int days = 0;
         if (snap != null) for (String d : snap.journalDates) if (d.startsWith(now.toString().substring(0, 7))) days++;
-        headerText(c, v, s, "Journal", days > 0 ? days + (days == 1 ? " day" : " days") + " this month" : "");
+        v.setTextViewText(R.id.title, "Journal");
+        v.setTextViewText(R.id.sub, days > 0 ? days + (days == 1 ? " day" : " days") + " this month" : "");
+        textColor(c, v, R.id.title, s, false);
+        textColor(c, v, R.id.sub, s, true);
         String today = now.toString();
         boolean wroteToday = snap != null && snap.journalDates.contains(today);
         String last = snap == null || snap.lastTitle.isEmpty() || snap.hide ? "What's on your mind today?"
@@ -381,213 +367,455 @@ public final class Widgets {
         v.setTextViewText(R.id.last, last);
         textColor(c, v, R.id.last, s, false);
         v.setTextViewText(R.id.btn, wroteToday ? "Write more" : "Write");
-        boolean lightUi = s.lightText(isNight(c));
-        v.setInt(R.id.btn, "setBackgroundResource", lightUi ? R.drawable.w_pill_light : R.drawable.w_pill);
-        v.setTextColor(R.id.btn, lightUi ? INK : 0xFFFFFFFF);
+        boolean dk = s.lightText(isNight(c));
+        v.setInt(R.id.btn, "setBackgroundResource", dk ? R.drawable.w_pill_hl : R.drawable.w_pill);
+        v.setTextColor(R.id.btn, dk ? INK : 0xFFFFFFFF);
         return v;
     }
 
-    // ------------------------------------------------------------ bitmaps
+    // ------------------------------------------------------------ drawing helpers
 
-    /** Done = habit colour with a tick, missed = red slash, blank = outline. */
-    static Bitmap markBitmap(Context c, Integer status, int color, boolean lightText) {
-        int px = Math.round(dp(c, 30));
+    static Paint text(float size, int color, boolean bold) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setTextSize(size);
+        p.setColor(color);
+        p.setTypeface(Typeface.create("sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL));
+        return p;
+    }
+
+    static String fit(Paint p, String s, float maxW) {
+        if (p.measureText(s) <= maxW) return s;
+        while (s.length() > 1 && p.measureText(s + "…") > maxW) s = s.substring(0, s.length() - 1);
+        return s + "…";
+    }
+
+    static int withAlpha(int color, int alpha) {
+        return (color & 0x00FFFFFF) | (alpha << 24);
+    }
+
+    /**
+     * The habit wheel: one arc per habit, in its own colour. Done arcs are full colour,
+     * open arcs are a dim track of that colour, missed arcs are a dim red.
+     */
+    static void drawWheel(Canvas cv, float cx, float cy, float r, float stroke, List<WidgetStore.Habit> hs, String k, boolean dk, boolean ignored) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(stroke);
+        float rr = r - stroke / 2f;
+        RectF box = new RectF(cx - rr, cy - rr, cx + rr, cy + rr);
+        int n = hs.size();
+        if (n == 0) {
+            p.setColor(dk ? 0x1FFFFFFF : 0x141B2559);
+            cv.drawArc(box, 0, 360, false, p);
+            return;
+        }
+        float seg = 360f / n;
+        float capDeg = (float) Math.toDegrees((stroke / 2f) / rr);
+        float gap = n > 1 ? Math.max(capDeg * 2 + Math.min(4f, seg * .1f), 0) : 0;
+        p.setStrokeCap(n > 1 ? Paint.Cap.ROUND : Paint.Cap.BUTT);
+        for (int i = 0; i < n; i++) {
+            WidgetStore.Habit h = hs.get(i);
+            int col = dk ? h.colorDark : h.color;
+            Integer st = h.status(k);
+            float start = -90 + i * seg + gap / 2f, sweep = Math.max(.1f, seg - gap);
+            if (st != null && st == 1) p.setColor(col);
+            else if (st != null) p.setColor(withAlpha(RED, dk ? 0x80 : 0x66));
+            else p.setColor(withAlpha(col, dk ? 0x52 : 0x40));
+            cv.drawArc(box, start, sweep, false, p);
+        }
+    }
+
+    /** A filled circle chip with a white glyph: 0 check, 1 flame, 2 bars. */
+    static void chip(Canvas cv, float cx, float cy, float r, int color, int glyph) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(color);
+        cv.drawCircle(cx, cy, r, p);
+        p.setColor(0xFFFFFFFF);
+        float s = r * 2, x = cx - r, y = cy - r;
+        if (glyph == 0) {
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(s * .12f);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeJoin(Paint.Join.ROUND);
+            Path t = new Path();
+            t.moveTo(x + s * .3f, y + s * .52f);
+            t.lineTo(x + s * .44f, y + s * .66f);
+            t.lineTo(x + s * .71f, y + s * .36f);
+            cv.drawPath(t, p);
+        } else if (glyph == 1) {
+            Path f = new Path();
+            f.moveTo(x + s * .52f, y + s * .2f);
+            f.cubicTo(x + s * .72f, y + s * .38f, x + s * .76f, y + s * .52f, x + s * .74f, y + s * .62f);
+            f.cubicTo(x + s * .71f, y + s * .76f, x + s * .61f, y + s * .82f, x + s * .5f, y + s * .82f);
+            f.cubicTo(x + s * .38f, y + s * .82f, x + s * .27f, y + s * .74f, x + s * .27f, y + s * .6f);
+            f.cubicTo(x + s * .27f, y + s * .5f, x + s * .34f, y + s * .44f, x + s * .38f, y + s * .4f);
+            f.cubicTo(x + s * .4f, y + s * .48f, x + s * .44f, y + s * .5f, x + s * .46f, y + s * .5f);
+            f.cubicTo(x + s * .44f, y + s * .38f, x + s * .47f, y + s * .28f, x + s * .52f, y + s * .2f);
+            f.close();
+            cv.drawPath(f, p);
+        } else {
+            float bw = s * .11f;
+            float[] hts = {.22f, .36f, .28f};
+            for (int i = 0; i < 3; i++) {
+                float bx = x + s * (.3f + i * .17f), by = y + s * .7f;
+                cv.drawRoundRect(new RectF(bx, by - s * hts[i], bx + bw, by), bw / 2, bw / 2, p);
+            }
+        }
+    }
+
+    /** Best current streak among today's habits. */
+    static int bestStreak(WidgetStore.Snapshot snap) {
+        int best = 0;
+        if (snap == null) return 0;
+        for (WidgetStore.Habit h : snap.activeOn(WidgetStore.today())) best = Math.max(best, h.streak());
+        return best;
+    }
+
+    /** Share of habit-days done over the last 7 days, or -1 when there were none. */
+    static int weekPct(WidgetStore.Snapshot snap) {
+        if (snap == null) return -1;
+        LocalDate now = LocalDate.now();
+        int n = 0, d = 0;
+        for (int i = 0; i < 7; i++) {
+            String k = now.minusDays(i).toString();
+            for (WidgetStore.Habit h : snap.habits) {
+                if (!h.active(k)) continue;
+                n++;
+                Integer st = h.status(k);
+                if (st != null && st == 1) d++;
+            }
+        }
+        return n == 0 ? -1 : Math.round(100f * d / n);
+    }
+
+    static float density(Context c) {
+        return c.getResources().getDisplayMetrics().density;
+    }
+
+    static Bitmap bitmap(Context c, int wDp, int hDp) {
+        float d = density(c);
+        return Bitmap.createBitmap(Math.max(40, Math.round(wDp * d)), Math.max(40, Math.round(hDp * d)), Bitmap.Config.ARGB_8888);
+    }
+
+    /**
+     * Wheel card, laid out by size like Samsung Health's daily activity widget:
+     * 2x1 pill (wheel and three numbers side by side), 2x2 (wheel above numbers),
+     * 4x2 (wheel, numbers with their goals, and a week row of small wheels).
+     */
+    static Bitmap wheelCard(Context c, WidgetStore.Snapshot snap, int wDp, int hDp, boolean dk, boolean weekRow) {
+        Bitmap b = bitmap(c, wDp, hDp);
+        Canvas cv = new Canvas(b);
+        float d = density(c), W = b.getWidth(), H = b.getHeight();
+        int fg = dk ? LIGHT : INK, fg2 = dk ? LIGHT2 : INK2;
+        int green = dk ? GREEN : GREEN_L, orange = dk ? ORANGE : ORANGE_L, blue = dk ? BLUE : BLUE_L;
+        String k = WidgetStore.today();
+        List<WidgetStore.Habit> hs = snap == null ? new ArrayList<>() : snap.activeOn(k);
+        int[] n = todayCount(snap);
+        int best = bestStreak(snap), week = weekPct(snap);
+        String[] vals = {n[1] == 0 ? "–" : String.valueOf(n[0]), String.valueOf(best), week < 0 ? "–" : week + "%"};
+        String[] units = {n[1] == 0 ? " habits yet" : " /" + n[1] + " done", best == 1 ? " day streak" : " day streak", " this week"};
+        int[] chips = {green, orange, blue};
+
+        if (hDp < 120) {
+            // 2x1 pill
+            float pad = 12 * d, dia = Math.min(H - pad * 2, W * .42f);
+            float cx = pad + 4 * d + dia / 2, cy = H / 2;
+            drawWheel(cv, cx, cy, dia / 2, dia * .15f, hs, k, dk, dk);
+            float x = cx + dia / 2 + 12 * d;
+            float rowH = Math.min((H - pad * 1.6f) / 3f, 26 * d), top = cy - rowH * 1.5f;
+            float cr = Math.min(rowH * .38f, 9 * d);
+            Paint tp = text(Math.min(rowH * .62f, 16 * d), fg, true);
+            for (int i = 0; i < 3; i++) {
+                float ry = top + rowH * i + rowH / 2;
+                chip(cv, x + cr, ry, cr, chips[i], i);
+                String v = i == 0 && n[1] > 0 ? n[0] + "/" + n[1] : vals[i];
+                cv.drawText(fit(tp, v, W - x - 2 * cr - 18 * d), x + cr * 2 + 6 * d, ry + tp.getTextSize() * .36f, tp);
+            }
+            return b;
+        }
+        if (wDp < 230) {
+            // 2x2: wheel on top, numbers below
+            float pad = 14 * d;
+            float rowH = Math.min(26 * d, (H - pad * 2) * .16f);
+            float listH = rowH * 3;
+            float dia = Math.min(W - pad * 2, H - pad * 2 - listH - 8 * d);
+            float cx = W / 2, cy = pad + dia / 2;
+            drawWheel(cv, cx, cy, dia / 2, dia * .13f, hs, k, dk, dk);
+            centerMark(cv, cx, cy, dia, n, dk, d);
+            float cr = Math.min(rowH * .4f, 11 * d);
+            Paint tp = text(Math.min(rowH * .66f, 18 * d), fg, true);
+            float blockW = cr * 2 + 8 * d + tp.measureText("00/00");
+            float x = Math.max(pad, cx - blockW / 2), top = cy + dia / 2 + 8 * d;
+            for (int i = 0; i < 3; i++) {
+                float ry = top + rowH * i + rowH / 2;
+                chip(cv, x + cr, ry, cr, chips[i], i);
+                String v = i == 0 && n[1] > 0 ? n[0] + "/" + n[1] : vals[i];
+                cv.drawText(fit(tp, v, W - x - cr * 2 - 12 * d), x + cr * 2 + 8 * d, ry + tp.getTextSize() * .36f, tp);
+            }
+            return b;
+        }
+        // 4x2 and larger
+        float pad = 16 * d;
+        boolean showWeek = (weekRow || hDp >= 170) && hDp >= 140;
+        float weekH = showWeek ? Math.min(64 * d, H * .36f) : 0;
+        float topH = H - pad * 2 - weekH;
+        float dia = Math.min(topH, W * .36f);
+        float cx = pad + (W * .4f - pad) / 2, cy = pad + topH / 2;
+        drawWheel(cv, cx, cy, dia / 2, dia * .13f, hs, k, dk, dk);
+        centerMark(cv, cx, cy, dia, n, dk, d);
+        float x = W * .44f;
+        float rowH = Math.min(topH / 3f, 34 * d);
+        float top = cy - rowH * 1.5f;
+        float cr = Math.min(rowH * .36f, 12 * d);
+        Paint vp = text(Math.min(rowH * .62f, 21 * d), fg, true);
+        Paint up = text(Math.min(rowH * .44f, 14 * d), fg2, false);
+        for (int i = 0; i < 3; i++) {
+            float ry = top + rowH * i + rowH / 2;
+            chip(cv, x + cr, ry, cr, chips[i], i);
+            float tx = x + cr * 2 + 8 * d, base = ry + vp.getTextSize() * .36f;
+            cv.drawText(vals[i], tx, base, vp);
+            float ux = tx + vp.measureText(vals[i]);
+            cv.drawText(fit(up, units[i], W - pad - ux), ux, base, up);
+        }
+        if (showWeek) drawWeekRow(c, cv, snap, pad, H - pad - weekH + 4 * d, W - pad * 2, weekH - 4 * d, dk);
+        return b;
+    }
+
+    /** A tick in the middle of the wheel, bright green once everything is done. */
+    static void centerMark(Canvas cv, float cx, float cy, float dia, int[] n, boolean dk, float d) {
+        if (dia < 64 * d) return; // only on big wheels
+        boolean all = n[1] > 0 && n[0] == n[1];
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeJoin(Paint.Join.ROUND);
+        p.setStrokeWidth(dia * .055f);
+        p.setColor(all ? (dk ? GREEN : GREEN_L) : (dk ? 0x40FFFFFF : 0x331B2559));
+        float s = dia * .34f, x = cx - s / 2, y = cy - s / 2;
+        Path t = new Path();
+        t.moveTo(x + s * .12f, y + s * .52f);
+        t.quadTo(x + s * .26f, y + s * .62f, x + s * .4f, y + s * .82f);
+        t.quadTo(x + s * .58f, y + s * .42f, x + s * .9f, y + s * .16f);
+        cv.drawPath(t, p);
+    }
+
+    /** Week row: day letters over small wheels for the current week. Sunday in red, like Samsung's calendar. */
+    static void drawWeekRow(Context c, Canvas cv, WidgetStore.Snapshot snap, float x0, float y0, float w, float h, boolean dk) {
+        float d = density(c);
+        LocalDate now = LocalDate.now();
+        int ws = snap == null ? 1 : snap.weekStart; // 1 Monday, 0 Sunday
+        int dow = now.getDayOfWeek().getValue() % 7; // Sunday 0
+        LocalDate first = now.minusDays((dow - ws + 7) % 7);
+        float col = w / 7f;
+        float letterH = 16 * d;
+        float dia = Math.min(col * .72f, h - letterH - 4 * d);
+        Paint lp = text(Math.min(13 * d, letterH * .8f), dk ? LIGHT2 : INK2, false);
+        lp.setTextAlign(Paint.Align.CENTER);
+        for (int i = 0; i < 7; i++) {
+            LocalDate day = first.plusDays(i);
+            float cx = x0 + col * i + col / 2;
+            boolean today = day.equals(now);
+            Paint p = new Paint(lp);
+            if (day.getDayOfWeek() == DayOfWeek.SUNDAY) p.setColor(SUNDAY);
+            if (today) { p.setTypeface(Typeface.create("sans-serif", Typeface.BOLD)); if (day.getDayOfWeek() != DayOfWeek.SUNDAY) p.setColor(dk ? LIGHT : INK); }
+            cv.drawText(day.getDayOfWeek().getDisplayName(TextStyle.NARROW, Locale.getDefault()), cx, y0 + letterH * .8f, p);
+            float cy = y0 + letterH + 4 * d + dia / 2;
+            String k = day.toString();
+            if (day.isAfter(now) || snap == null) {
+                Paint e = new Paint(Paint.ANTI_ALIAS_FLAG);
+                e.setStyle(Paint.Style.STROKE);
+                e.setStrokeWidth(dia * .18f);
+                e.setColor(dk ? 0x14FFFFFF : 0x0F1B2559);
+                cv.drawCircle(cx, cy, dia / 2 - dia * .09f, e);
+            } else {
+                drawWheel(cv, cx, cy, dia / 2, dia * .2f, snap.activeOn(k), k, dk, dk);
+            }
+            if (today) {
+                Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
+                dot.setColor(dk ? LIGHT : INK);
+                cv.drawCircle(cx, cy, 2.2f * d, dot);
+            }
+        }
+    }
+
+    /** Streaks: colour dot, name, a bar for the streak's length, and the number. */
+    static Bitmap streakCard(Context c, WidgetStore.Snapshot snap, int wDp, int hDp, boolean dk, boolean header) {
+        Bitmap b = bitmap(c, wDp, hDp);
+        Canvas cv = new Canvas(b);
+        float d = density(c), W = b.getWidth(), H = b.getHeight(), pad = 14 * d;
+        int fg = dk ? LIGHT : INK, fg2 = dk ? LIGHT2 : INK2;
+        float y = pad;
+        if (header) {
+            chip(cv, pad + 11 * d, y + 11 * d, 11 * d, dk ? ORANGE : ORANGE_L, 1);
+            Paint tp = text(15 * d, fg, true);
+            cv.drawText("Streaks", pad + 30 * d, y + 16 * d, tp);
+            y += 32 * d;
+        }
+        if (snap == null || snap.habits.isEmpty()) {
+            Paint ep = text(13 * d, fg2, false);
+            cv.drawText("No habits yet", pad, y + 18 * d, ep);
+            return b;
+        }
+        List<WidgetStore.Habit> hs = new ArrayList<>(snap.activeOn(WidgetStore.today()));
+        hs.sort((a, bb) -> bb.streak() - a.streak());
+        int max = 1;
+        for (WidgetStore.Habit h : hs) max = Math.max(max, h.streak());
+        float rowH = 36 * d;
+        int rows = Math.max(1, Math.min(hs.size(), (int) ((H - y - pad * .6f) / rowH)));
+        rowH = Math.min(44 * d, (H - y - pad * .6f) / rows);
+        Paint np = text(Math.min(14 * d, rowH * .4f), fg, false);
+        Paint vp = text(Math.min(16 * d, rowH * .46f), fg, true);
+        vp.setTextAlign(Paint.Align.RIGHT);
+        Paint bar = new Paint(Paint.ANTI_ALIAS_FLAG);
+        for (int i = 0; i < rows; i++) {
+            WidgetStore.Habit h = hs.get(i);
+            int col = dk ? h.colorDark : h.color, st = h.streak();
+            float ry = y + rowH * i;
+            String v = String.valueOf(st);
+            float vw = vp.measureText("000");
+            bar.setColor(col);
+            cv.drawCircle(pad + 5 * d, ry + rowH * .36f, 5 * d, bar);
+            String name = snap.hide ? "Habit " + (i + 1) : h.label();
+            cv.drawText(fit(np, name, W - pad * 2 - 20 * d - vw), pad + 16 * d, ry + rowH * .36f + np.getTextSize() * .36f, np);
+            cv.drawText(v, W - pad, ry + rowH * .36f + vp.getTextSize() * .36f, vp);
+            float bx = pad + 16 * d, bw = W - pad * 2 - 16 * d - vw - 6 * d, by = ry + rowH * .72f, bh = 4 * d;
+            bar.setColor(dk ? 0x1AFFFFFF : 0x121B2559);
+            cv.drawRoundRect(new RectF(bx, by, bx + bw, by + bh), bh / 2, bh / 2, bar);
+            if (st > 0) {
+                bar.setColor(col);
+                cv.drawRoundRect(new RectF(bx, by, bx + Math.max(bh, bw * st / max), by + bh), bh / 2, bh / 2, bar);
+            }
+        }
+        return b;
+    }
+
+    /** Month: a small progress ring per day, filled by how much was done. */
+    static Bitmap monthCard(Context c, WidgetStore.Snapshot snap, int wDp, int hDp, boolean dk, boolean header) {
+        Bitmap b = bitmap(c, wDp, hDp);
+        Canvas cv = new Canvas(b);
+        float d = density(c), W = b.getWidth(), H = b.getHeight(), pad = 14 * d;
+        int fg = dk ? LIGHT : INK, fg2 = dk ? LIGHT2 : INK2, green = dk ? GREEN : GREEN_L;
+        LocalDate now = LocalDate.now(), first = now.withDayOfMonth(1);
+        float y = pad;
+        if (header) {
+            Paint tp = text(15 * d, fg, true);
+            cv.drawText(now.getMonth().getDisplayName(TextStyle.FULL, Locale.getDefault()), pad, y + 14 * d, tp);
+            if (snap != null) {
+                int dd = 0, nn = 0;
+                for (LocalDate x = first; !x.isAfter(now); x = x.plusDays(1)) for (WidgetStore.Habit h : snap.habits) {
+                    if (!h.active(x.toString())) continue;
+                    nn++;
+                    Integer st = h.status(x.toString());
+                    if (st != null && st == 1) dd++;
+                }
+                if (nn > 0) {
+                    Paint sp = text(13 * d, fg2, false);
+                    sp.setTextAlign(Paint.Align.RIGHT);
+                    cv.drawText(Math.round(100f * dd / nn) + "% done", W - pad, y + 14 * d, sp);
+                }
+            }
+            y += 26 * d;
+        }
+        int ws = snap == null ? 1 : snap.weekStart;
+        int lead = ((first.getDayOfWeek().getValue() % 7) - ws + 7) % 7;
+        int days = now.lengthOfMonth(), weeks = (lead + days + 6) / 7;
+        float letterH = 14 * d;
+        float colW = (W - pad * 2) / 7f, rowH = (H - y - pad * .7f - letterH) / weeks;
+        float dia = Math.min(colW, rowH) * .86f;
+        Paint lp = text(10.5f * d, fg2, false);
+        lp.setTextAlign(Paint.Align.CENTER);
+        for (int i = 0; i < 7; i++) {
+            int di = (i + ws) % 7;
+            DayOfWeek dw = DayOfWeek.of(di == 0 ? 7 : di);
+            Paint p = lp;
+            if (dw == DayOfWeek.SUNDAY) { p = new Paint(lp); p.setColor(SUNDAY); }
+            cv.drawText(dw.getDisplayName(TextStyle.NARROW, Locale.getDefault()), pad + colW * i + colW / 2, y + 10 * d, p);
+        }
+        y += letterH;
+        Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+        ring.setStyle(Paint.Style.STROKE);
+        float sw = Math.max(2 * d, dia * .13f);
+        ring.setStrokeWidth(sw);
+        ring.setStrokeCap(Paint.Cap.ROUND);
+        Paint num = text(Math.min(11.5f * d, dia * .36f), fg, false);
+        num.setTextAlign(Paint.Align.CENTER);
+        Paint jd = new Paint(Paint.ANTI_ALIAS_FLAG);
+        jd.setColor(HIGHLIGHT);
+        for (int i = 0; i < days; i++) {
+            int pos = lead + i;
+            float cx = pad + colW * (pos % 7) + colW / 2, cy = y + rowH * (pos / 7) + rowH / 2;
+            LocalDate day = first.plusDays(i);
+            String k = day.toString();
+            boolean future = day.isAfter(now), today = day.equals(now);
+            float rr = dia / 2 - sw / 2;
+            RectF box = new RectF(cx - rr, cy - rr, cx + rr, cy + rr);
+            if (!future) {
+                ring.setColor(dk ? 0x1AFFFFFF : 0x121B2559);
+                cv.drawArc(box, 0, 360, false, ring);
+                float r = snap == null ? -1 : snap.dayRate(k);
+                if (r > 0) {
+                    ring.setColor(green);
+                    cv.drawArc(box, -90, Math.max(4, 360 * r), false, ring);
+                }
+            }
+            Paint np = num;
+            if (future) { np = new Paint(num); np.setColor(dk ? 0x59FFFFFF : 0x591B2559); }
+            if (today) { np = new Paint(num); np.setTypeface(Typeface.create("sans-serif", Typeface.BOLD)); }
+            if (dia > 16 * d) cv.drawText(String.valueOf(i + 1), cx, cy + np.getTextSize() * .36f, np);
+            if (today) {
+                Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
+                t.setStyle(Paint.Style.STROKE);
+                t.setStrokeWidth(1.5f * d);
+                t.setColor(dk ? LIGHT : INK);
+                cv.drawCircle(cx, cy, dia / 2 + 2 * d, t);
+            }
+            if (snap != null && snap.journalDates.contains(k)) cv.drawCircle(cx + dia * .4f, cy - dia * .4f, 2.6f * d, jd);
+        }
+        return b;
+    }
+
+    static Bitmap dotBitmap(Context c, int color) {
+        int px = Math.round(dp(c, 10));
+        Bitmap b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(color);
+        new Canvas(b).drawCircle(px / 2f, px / 2f, px / 2f, p);
+        return b;
+    }
+
+    /** Round toggle: done = filled habit colour with a tick, missed = red slash, open = ring in the habit colour. */
+    static Bitmap markBitmap(Context c, Integer status, int color, boolean dk) {
+        int px = Math.round(dp(c, 32));
         Bitmap b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        float r = dp(c, 7), in = dp(c, 1.5f);
-        RectF box = new RectF(in, in, px - in, px - in);
+        float cx = px / 2f, r = px / 2f - dp(c, 2);
         if (status != null && status == 1) {
             p.setColor(color);
-            cv.drawRoundRect(box, r, r, p);
+            cv.drawCircle(cx, cx, r, p);
             p.setColor(0xFFFFFFFF);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(dp(c, 2.6f));
             p.setStrokeCap(Paint.Cap.ROUND);
             p.setStrokeJoin(Paint.Join.ROUND);
             Path t = new Path();
-            t.moveTo(px * .25f, px * .53f);
-            t.quadTo(px * .33f, px * .6f, px * .42f, px * .72f);
-            t.quadTo(px * .55f, px * .45f, px * .77f, px * .28f);
+            t.moveTo(px * .3f, px * .52f);
+            t.lineTo(px * .44f, px * .66f);
+            t.lineTo(px * .71f, px * .36f);
             cv.drawPath(t, p);
         } else if (status != null) {
-            p.setColor(0x26E2463D);
-            cv.drawRoundRect(box, r, r, p);
+            p.setColor(withAlpha(RED, 0x33));
+            cv.drawCircle(cx, cx, r, p);
             p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(dp(c, 1.5f));
-            p.setColor(0xFFE2463D);
-            cv.drawRoundRect(box, r, r, p);
             p.setStrokeWidth(dp(c, 2.6f));
             p.setStrokeCap(Paint.Cap.ROUND);
-            cv.drawLine(px * .28f, px * .74f, px * .72f, px * .26f, p);
+            p.setColor(RED);
+            cv.drawLine(px * .36f, px * .64f, px * .64f, px * .36f, p);
         } else {
             p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(dp(c, 1.5f));
-            p.setColor(lightText ? 0x66FFFFFF : 0x401B2559);
-            cv.drawRoundRect(box, r, r, p);
-        }
-        return b;
-    }
-
-    static Bitmap ringBitmap(Context c, int sizeDp, float done, float missed, boolean lightText) {
-        int px = Math.round(dp(c, sizeDp));
-        Bitmap b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
-        Canvas cv = new Canvas(b);
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        float sw = px * .1f;
-        RectF r = new RectF(sw / 2 + 2, sw / 2 + 2, px - sw / 2 - 2, px - sw / 2 - 2);
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(sw);
-        p.setColor(lightText ? 0x33FFFFFF : 0x1F1B2559);
-        cv.drawArc(r, 0, 360, false, p);
-        p.setStrokeCap(Paint.Cap.ROUND);
-        if (missed > 0) {
-            p.setColor(0xFFE2463D);
-            cv.drawArc(r, -90 + 360 * done, Math.max(1, 360 * missed - (done > 0 ? 0 : 0)), false, p);
-        }
-        if (done > 0) {
-            p.setColor(lightText ? 0xFF4ADE80 : 0xFF0A9B2E);
-            cv.drawArc(r, -90, Math.max(1, 360 * done), false, p);
-        }
-        return b;
-    }
-
-    static Bitmap weekBitmap(Context c, WidgetStore.Snapshot snap, int wDp, int hDp, boolean lightText, boolean night) {
-        float d = c.getResources().getDisplayMetrics().density;
-        int w = Math.max(100, Math.round(wDp * d)), h = Math.max(60, Math.round(hDp * d));
-        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        Canvas cv = new Canvas(b);
-        Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
-        tp.setColor(lightText ? LIGHT : INK);
-        tp.setTextSize(13 * d);
-        Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG);
-        sp.setColor(lightText ? LIGHT2 : INK2);
-        sp.setTextSize(11 * d);
-        sp.setTextAlign(Paint.Align.CENTER);
-        LocalDate today = LocalDate.now();
-        List<WidgetStore.Habit> hs = new ArrayList<>();
-        for (WidgetStore.Habit hb : snap.habits) {
-            boolean any = false;
-            for (int i = 0; i < 7; i++) if (hb.active(today.minusDays(i).toString())) any = true;
-            if (any) hs.add(hb);
-        }
-        float headH = 18 * d;
-        int rows = Math.max(1, Math.min(hs.size(), (int) ((h - headH) / (22 * d))));
-        float rowH = Math.min(34 * d, (h - headH) / rows);
-        float cell = Math.min(rowH - 4 * d, 26 * d);
-        float nameW = snap.hide ? 0 : Math.min(w * .42f, 130 * d);
-        float gap = 4 * d;
-        float gridW = 7 * cell + 6 * gap;
-        float x0 = Math.max(nameW + 6 * d, w - gridW);
-        float cellGap = (w - x0 - 7 * cell) / 6f;
-        for (int i = 0; i < 7; i++) {
-            LocalDate day = today.minusDays(6 - i);
-            String l = day.getDayOfWeek().getDisplayName(TextStyle.NARROW, Locale.getDefault());
-            if (i == 6) { sp.setColor(lightText ? 0xFFF6E15B : 0xFF2F45B5); sp.setTypeface(Typeface.DEFAULT_BOLD); }
-            cv.drawText(l, x0 + i * (cell + cellGap) + cell / 2, 12 * d, sp);
-        }
-        Paint fp = new Paint(Paint.ANTI_ALIAS_FLAG);
-        for (int r = 0; r < rows; r++) {
-            WidgetStore.Habit hb = hs.get(r);
-            float y = headH + r * rowH;
-            if (!snap.hide) {
-                String label = hb.label();
-                float maxW = nameW;
-                while (tp.measureText(label) > maxW && label.length() > 2) label = label.substring(0, label.length() - 2) + "…";
-                cv.drawText(label, 0, y + rowH / 2 + 5 * d, tp);
-            }
-            for (int i = 0; i < 7; i++) {
-                String k = today.minusDays(6 - i).toString();
-                float x = x0 + i * (cell + cellGap), cy = y + (rowH - cell) / 2;
-                RectF box = new RectF(x, cy, x + cell, cy + cell);
-                float rad = 5 * d;
-                if (!hb.active(k)) continue;
-                Integer st = hb.status(k);
-                fp.setStyle(Paint.Style.FILL);
-                if (st != null && st == 1) {
-                    fp.setColor(night ? hb.colorDark : hb.color);
-                    cv.drawRoundRect(box, rad, rad, fp);
-                } else if (st != null) {
-                    fp.setColor(0x26E2463D);
-                    cv.drawRoundRect(box, rad, rad, fp);
-                    fp.setStyle(Paint.Style.STROKE);
-                    fp.setStrokeWidth(2 * d);
-                    fp.setStrokeCap(Paint.Cap.ROUND);
-                    fp.setColor(0xFFE2463D);
-                    cv.drawLine(x + cell * .28f, cy + cell * .72f, x + cell * .72f, cy + cell * .28f, fp);
-                } else {
-                    fp.setColor(lightText ? 0x29FFFFFF : 0x1A1B2559);
-                    cv.drawRoundRect(box, rad, rad, fp);
-                }
-            }
-        }
-        return b;
-    }
-
-    static Bitmap monthBitmap(Context c, WidgetStore.Snapshot snap, int wDp, int hDp, boolean lightText) {
-        float d = c.getResources().getDisplayMetrics().density;
-        int w = Math.max(100, Math.round(wDp * d)), h = Math.max(80, Math.round(hDp * d));
-        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        Canvas cv = new Canvas(b);
-        LocalDate now = LocalDate.now(), first = now.withDayOfMonth(1);
-        int ws = snap.weekStart; // 1 Monday, 0 Sunday
-        int dow = first.getDayOfWeek().getValue() % 7; // Sunday 0
-        int lead = (dow - ws + 7) % 7;
-        int days = now.lengthOfMonth();
-        int weeks = (lead + days + 6) / 7;
-        float headH = 16 * d, gap = 3 * d;
-        float cell = Math.min((w - 6 * gap) / 7f, (h - headH - (weeks - 1) * gap) / weeks);
-        float gridW = 7 * cell + 6 * gap, x0 = (w - gridW) / 2;
-        Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG);
-        sp.setColor(lightText ? LIGHT2 : INK2);
-        sp.setTextSize(10 * d);
-        sp.setTextAlign(Paint.Align.CENTER);
-        String[] names = new String[7];
-        for (int i = 0; i < 7; i++) {
-            int dayIdx = (i + ws) % 7; // 0 Sunday
-            java.time.DayOfWeek dw = java.time.DayOfWeek.of(dayIdx == 0 ? 7 : dayIdx);
-            names[i] = dw.getDisplayName(TextStyle.NARROW, Locale.getDefault());
-            cv.drawText(names[i], x0 + i * (cell + gap) + cell / 2, 11 * d, sp);
-        }
-        int[] seq = lightText ? new int[]{0xFF0E3D7E, 0xFF1757AC, 0xFF2370CD, 0xFF338CED, 0xFF84B9F3}
-                : new int[]{0xFFCCE3FD, 0xFF9DC8F7, 0xFF519CED, 0xFF2370CD, 0xFF0F4A96};
-        Paint fp = new Paint(Paint.ANTI_ALIAS_FLAG);
-        Paint np = new Paint(Paint.ANTI_ALIAS_FLAG);
-        np.setTextAlign(Paint.Align.CENTER);
-        np.setTextSize(Math.min(12 * d, cell * .42f));
-        for (int i = 0; i < days; i++) {
-            int pos = lead + i;
-            float x = x0 + (pos % 7) * (cell + gap), y = headH + (pos / 7) * (cell + gap);
-            LocalDate day = first.plusDays(i);
-            String k = day.toString();
-            RectF box = new RectF(x, y, x + cell, y + cell);
-            float rad = Math.min(6 * d, cell * .22f);
-            boolean future = day.isAfter(now);
-            float r = future ? -1 : snap.dayRate(k);
-            int lvl = r < 0 || r == 0 ? 0 : r <= .25f ? 1 : r <= .5f ? 2 : r <= .75f ? 3 : r < 1 ? 4 : 5;
-            fp.setStyle(Paint.Style.FILL);
-            if (future) {
-                fp.setStyle(Paint.Style.STROKE);
-                fp.setStrokeWidth(d);
-                fp.setColor(lightText ? 0x29FFFFFF : 0x1F1B2559);
-            } else fp.setColor(lvl == 0 ? (lightText ? 0x29FFFFFF : 0x1A1B2559) : seq[lvl - 1]);
-            cv.drawRoundRect(box, rad, rad, fp);
-            if (day.equals(now)) {
-                fp.setStyle(Paint.Style.STROKE);
-                fp.setStrokeWidth(2.5f * d);
-                fp.setColor(0xFFF6E15B);
-                cv.drawRoundRect(box, rad, rad, fp);
-            }
-            if (cell > 20 * d) {
-                boolean darkCell = lvl >= 3 && !(lightText && lvl == 5);
-                np.setColor(future ? (lightText ? LIGHT2 : INK2) : darkCell ? 0xFFFFFFFF : (lightText ? LIGHT : INK));
-                cv.drawText(String.valueOf(i + 1), x + cell / 2, y + cell / 2 + np.getTextSize() * .35f, np);
-            }
-            if (snap.journalDates.contains(k)) {
-                fp.setStyle(Paint.Style.FILL);
-                fp.setColor(0xFFF6E15B);
-                cv.drawCircle(x + cell - 5 * d, y + 5 * d, 2.6f * d, fp);
-            }
+            p.setStrokeWidth(dp(c, 2.2f));
+            p.setColor(withAlpha(color, dk ? 0xB3 : 0x99));
+            cv.drawCircle(cx, cx, r - dp(c, 1), p);
         }
         return b;
     }
