@@ -56,7 +56,7 @@ const SCREENS = [
   { id: "money-add", label: "Money: add a spend", prep: async p => { await p.click('header [data-act=add-spend]'); await p.waitForTimeout(450); await p.evaluate(() => document.activeElement.blur()); },
     spots: [[".amount-in", "money-amount-size"], [".catpick", "money-add"]],
     after: async p => { await p.evaluate(() => closeSheet(true)); await p.waitForTimeout(200); } },
-  { id: "habits", label: "Settings", prep: async p => { await p.click('[data-act=tab][data-v=today]'); await p.click('[data-act=settings]'); },
+  { id: "habits", label: "Settings", prep: async p => { await p.click('[data-act=tab][data-v=today]'); await p.click('[data-act=settings]'); await p.click('[data-act=fold][data-v=habits]'); },
     spots: [[".reorder", "habits-view"], [".emoji", "habits-emojis"], ['[data-act="theme"]', "habits-defaults"], ['[data-act="lock-on"]', "sec-pin"],
       ['[data-act="backup"]', "sec-backup"], ['[data-act="export-csv"]', "data-csv"], ['[data-act="wipe"]', "sec-protected"],
       ['[data-act="jlock-on"]', "journal-lock-setup"], ["#money-settings", "settings-money"], [".dens-pick", "money-density"], [".tile-pick", "today-tiles"]] },
