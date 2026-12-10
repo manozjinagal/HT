@@ -300,6 +300,12 @@ module.exports = [
     text: "The widget picker can't run app code, so it shows pictures from res/drawable-nodpi/wp_*.png. They are drawn with sample habits by docs/tools/widget-previews.js. After changing a widget's look, change the drawing there too and run: node docs/tools/widget-previews.js",
     file: "docs/tools/widget-previews.js", find: "const SIZES = {", lines: 4, tags: "widget picker preview image white blank" },
 
+  { id: "widget-money", section: "Widgets", title: "Money and Today widgets",
+    text: "Money this month: spent, a bar of paid out against income, what's left and today's spend, plus the top 4 categories on wide widgets. Today: habits and money puts the habit wheel next to what you spent today. The app sends the numbers in the widget snapshot (moneySnap).",
+    file: "app/src/main/java/com/manoz/habits/widget/Widgets.java", find: "static Bitmap moneyCard(", lines: 10, tags: "widget money expenses spent today home screen" },
+  { id: "sec-journal", section: "Security", title: "Journal lock (its own PIN)",
+    text: "A second PIN just for the journal, so family who can open the app see habits and money but not your writing. It locks again whenever you leave the app. The journal widget, calendar dots and timeline notes hide while it's locked.",
+    file: APP, find: "function unlockJournal(reason, always) {", lines: 12, tags: "journal lock pin private family fingerprint" },
   // ---------------- Money ----------------
   { id: "money-data", section: "Money tab", title: "How spends are stored",
     text: "Money is the expense tracker from Wealfy. Its data sits in db.money next to habits and journal, so one backup and one PIN cover everything. Spent, Paid out and Left over use the same sums as Wealfy and the Google Sheet.",

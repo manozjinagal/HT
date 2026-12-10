@@ -611,6 +611,11 @@ h2.sec-row small { margin-left: 0; }
 .range-pick .seg button { font-size: 13.5px; }
 .yp-sub { display: block; font-size: 13px; color: var(--ink2); font-weight: 600; }
 .mp:disabled { cursor: default; }
+.jlock { text-align: center; padding: 60px 20px 20px; color: var(--ink2); }
+.jlock-ic { width: 64px; height: 64px; border-radius: 32px; background: var(--sheet); border: 1px solid var(--rule); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; color: var(--ink); }
+.jlock-ic svg { width: 28px; height: 28px; }
+.jlock b { display: block; color: var(--ink); font-size: 22px; font-weight: 800; font-stretch: 80%; }
+.jlock p { max-width: 32ch; margin: 8px auto 22px; font-size: 15px; }
 </style>
 </head>
 <body>
@@ -670,6 +675,7 @@ const ICON = {
   gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
   link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
   tabMoney: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h14v21l-2.3-1.6-2.4 1.6-2.3-1.6-2.3 1.6-2.4-1.6L7 24.5z"/><path d="M11 9h6M11 13h6M11 17h3.5"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg>',
   tabHabits: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 8h13M11 14h13M11 20h13"/><circle cx="5.5" cy="8" r="1.6" fill="currentColor"/><circle cx="5.5" cy="14" r="1.6" fill="currentColor"/><circle cx="5.5" cy="20" r="1.6" fill="currentColor"/></svg>',
 };
 
@@ -1114,6 +1120,15 @@ function disconnectSheet() {
   M().sync = null; M().queue = []; M().sheetTx = [];
   moneyChanged(); save(); toast("Disconnected. A copy of the sheet's data stays here."); rerender();
 }
+function moneySnap() {
+  const k = curMonth(), s = monthStats(k), t = todayKey(), td = spentOn(t);
+  const by = {}; s.items.forEach(e => { if (isCounted(e.category)) by[e.category] = (by[e.category] || 0) + Number(e.amount); });
+  const cats = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([n, v]) => { const c = COLORS[catColorIndex(n)]; return { n, e: catIcon(n), v: Math.round(v), c: c.light, cd: c.dark }; });
+  const d = parse(t), daysLeft = daysInMonth(d.getFullYear(), d.getMonth()) - d.getDate() + 1;
+  return { month: k, name: mName(k), spent: Math.round(s.spent), paid: Math.round(s.paidBank), card: Math.round(s.card), income: Math.round(s.income),
+    left: Math.round(s.leftOver), today: Math.round(td.reduce((a, e) => a + Number(e.amount), 0)), todayN: td.length,
+    perDay: s.income && s.leftOver > 0 ? Math.floor(s.leftOver / daysLeft) : 0, cats, any: allExpenses().length > 0 };
+}
 function exportExpensesCSV() {
   const rows = [["Date", "Month", "What for", "Category", "Paid by", "Amount", "Counted"]];
   allExpenses().slice().sort((a, b) => (a.date || a.month).localeCompare(b.date || b.month)).forEach(e => rows.push([e.date || "", e.month, e.desc, e.category, e.paidBy, e.amount, isCounted(e.category) ? "Yes" : "No"]));
@@ -1218,14 +1233,17 @@ function pushWidgets() {
       v: 1, hide: !!db.settings.widgetPrivate, weekStart: db.settings.weekStart,
       habits: db.habits.map(h => {
         const log = {}; const l = db.log[h.id] || {};
-        for (const k in l) if (k >= from) log[k] = l[k];
+        if (h.link) eachDay(from > h.start ? from : h.start, t, k => { const v = status(h, k); if (v !== undefined) log[k] = v; });
+        else for (const k in l) if (k >= from) log[k] = l[k];
         const c = COLORS[h.color] || COLORS[0];
         return { id: h.id, name: h.name, emoji: h.emoji || "", c: c.light, cd: c.dark, start: h.start, end: h.end || null, log };
       }),
       journal: (() => {
         const js = db.journal.slice().sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
+        if (journalLockOn()) return { dates: [], lastTitle: "", lastDate: "", locked: true };
         return { dates: [...new Set(js.filter(e => e.date >= jFrom).map(e => e.date))], lastTitle: js[0] ? (js[0].title || "Untitled entry") : "", lastDate: js[0] ? js[0].date : "" };
       })(),
+      money: moneySnap(),
     };
     try { Android.updateWidgets(JSON.stringify(snap)); } catch (e) {}
   }, 250);
@@ -1250,6 +1268,8 @@ window.openFromWidget = target => {
   const now = new Date(); ui.y = now.getFullYear(); ui.m = now.getMonth(); ui.day = todayKey();
   if (target === "journal") ui.tab = "journal";
   else if (target === "write") { ui.tab = "today"; render(); return openWriter(null, todayKey()); }
+  else if (target === "money") { ui.tab = "money"; ui.msub = "spends"; ui.mMonth = curMonth(); }
+  else if (target === "add-spend") { ui.tab = "money"; ui.msub = "spends"; ui.mMonth = curMonth(); render(); return spendSheet(null, todayKey()); }
   else if (target === "month") { ui.tab = "month"; ui.monthView = "grid"; }
   else if (target === "calendar") { ui.tab = "month"; ui.monthView = "calendar"; }
   else if (target === "insights") { ui.tab = "month"; ui.monthView = "insights"; ui.range = "month"; }
@@ -1258,7 +1278,7 @@ window.openFromWidget = target => {
 };
 // Journal: [{id, date:"YYYY-MM-DD", title, body, created, updated}], newest last.
 const entriesOn = k => db.journal.filter(e => e.date === k).sort((a, b) => a.created - b.created);
-const hasEntry = k => db.journal.some(e => e.date === k);
+const hasEntry = k => !journalLocked() && db.journal.some(e => e.date === k);
 const wordCount = s => (s.trim().match(/\S+/g) || []).length;
 
 const isDark = () => document.documentElement.dataset.theme === "dark";
@@ -1392,7 +1412,11 @@ function entryCard(e) {
   return `<button class="jcard" data-act="open-entry" data-id="${e.id}"><div class="jt ${e.title ? "" : "untitled"}">${esc(e.title || "Untitled")}</div>
     ${e.body ? `<div class="jp">${esc(e.body)}</div>` : ""}<div class="jm num">${wordCount(e.body)} words, ${pad(ed.getHours())}:${pad(ed.getMinutes())}</div></button>`;
 }
+function lockedInvite(act) {
+  return `<button class="invite" data-${act}="journal-unlock"><span class="pen">${ICON.lock}</span><span><b>Your journal is locked</b><span>Tap to unlock it with your journal PIN${journalBio() ? " or fingerprint" : ""}</span></span></button>`;
+}
 function thoughtsSection(k) {
+  if (journalLocked()) return `<h2 class="section">Thoughts</h2>` + lockedInvite("act");
   const es = entriesOn(k), isToday = k === todayKey();
   let html = `<h2 class="section">Thoughts${es.length ? `<small>${es.length} entr${es.length === 1 ? "y" : "ies"}</small>` : ""}</h2>`;
   if (es.length) html += `<div class="card">${es.map(entryCard).join("")}</div><div class="mt"></div>`;
@@ -1403,6 +1427,9 @@ function thoughtsSection(k) {
 
 /* ----- Journal ----- */
 function viewJournal() {
+  if (journalLocked()) return `<header class="top"><div class="title-row"><div><h1>Journal</h1></div><div class="hbtns"><button class="icon-btn plain gear" data-act="settings" aria-label="Settings">${ICON.gear}</button></div></div></header>
+    <div class="jlock"><div class="jlock-ic">${ICON.lock}</div><b>Your journal is locked</b><p>It has its own PIN, so anyone you let into the app can see your habits and money but not what you write.</p>
+    <button class="btn" data-act="journal-unlock">${journalBio() ? ICON.finger : ""}<span>Unlock journal</span></button></div>`;
   const t = todayKey(), q = (ui.jq || "").trim().toLowerCase();
   const all = db.journal.slice().sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
   const now = new Date(), ms = monthStartKey(now.getFullYear(), now.getMonth());
@@ -1604,7 +1631,7 @@ function monthTimeline(hs) {
       const s = status(h, k);
       html += `<span class="chip ${s === 1 ? "d" : s === 0 ? "m" : "u"}" style="--hc:${hcolor(h)}">${s === 1 ? ICON.check : s === 0 ? ICON.x : ""}${esc(h.emoji || "")} ${esc(h.name)}</span>`;
     }
-    html += `</div>${entriesOn(k).map(e => `<div class="tl-note">${ICON.pen}<span>${esc(e.title || "Untitled entry")}</span></div>`).join("")}</div>`;
+    html += `</div>${(journalLocked() ? [] : entriesOn(k)).map(e => `<div class="tl-note">${ICON.pen}<span>${esc(e.title || "Untitled entry")}</span></div>`).join("")}</div>`;
   }
   return html + `</div><div class="legend">Tap a day to change it. Filled means done, red means missed, outlined means not marked.</div>`;
 }
@@ -1779,9 +1806,12 @@ function viewSettings() {
   html += `<h2 class="section">Security</h2><div class="list">
     <div class="row tight click" data-act="${lk ? "lock-off" : "lock-on"}"><div class="grow"><div class="name">App lock</div><div class="meta">${lk ? `On, with a ${sec().len}-digit PIN` : "Ask for a PIN when the app opens"}</div></div><span class="toggle ${lk ? "on" : ""}"></span></div>
     ${lk && canBio ? `<div class="row tight click" data-act="bio-toggle"><div class="grow"><div class="name">Unlock with fingerprint</div><div class="meta">Use your fingerprint or face instead of the PIN</div></div><span class="toggle ${sec().bio ? "on" : ""}"></span></div>` : ""}
+    <div class="row tight click" data-act="${journalLockOn() ? "jlock-off" : "jlock-on"}"><div class="grow"><div class="name">Journal lock</div><div class="meta">${journalLockOn() ? `On, with its own ${db.journalSec.len}-digit PIN` : "A separate PIN just for the journal"}</div></div><span class="toggle ${journalLockOn() ? "on" : ""}"></span></div>
+    ${journalLockOn() && canBio ? `<div class="row tight click" data-act="jbio-toggle"><div class="grow"><div class="name">Open the journal with fingerprint</div><div class="meta">Only fingerprints saved on this phone work</div></div><span class="toggle ${db.journalSec.bio ? "on" : ""}"></span></div>` : ""}
+    ${journalLockOn() ? `<div class="row tight click" data-act="jpin-change"><div class="grow"><div class="name">Change journal PIN</div></div><span class="chev">${ICON.chev}</span></div>` : ""}
     ${window.Android && Android.updateWidgets ? `<div class="row tight click" data-act="widget-private"><div class="grow"><div class="name">Hide details on widgets</div><div class="meta">Widgets show totals only, and ticking from the widget is off</div></div><span class="toggle ${db.settings.widgetPrivate ? "on" : ""}"></span></div>` : ""}
     ${lk ? `<div class="row tight click" data-act="pin-change"><div class="grow"><div class="name">Change PIN</div></div><span class="chev">${ICON.chev}</span></div>` : ""}
-    </div><div class="hint">${lk ? "One PIN opens habits, journal and money. Exporting, backing up, restoring and erasing all need your PIN. The app locks again after 30 seconds away." : "With a PIN, nobody else can open the app, export your data or erase it."}</div>`;
+    </div><div class="hint">${journalLockOn() ? "The journal stays locked until you open it with its own PIN, and locks again when you leave the app. " : "Share the app with family but keep your writing private: turn on Journal lock and pick a PIN only you know. "}${lk ? "The app PIN opens habits and money. Exporting, backing up, restoring and erasing all need your PIN. The app locks again after 30 seconds away." : "With a PIN, nobody else can open the app, export your data or erase it."}</div>`;
   html += `<h2 class="section">Your data</h2><div class="list">
     <div class="row tight click" data-act="export-csv"><div class="grow"><div class="name">Export ${MONTHS[ui.m]} to Excel (CSV)</div><div class="meta">Habits as rows, dates as columns</div></div><span class="chev">${ICON.chev}</span></div>
     <div class="row tight click" data-act="export-csv-all"><div class="grow"><div class="name">Export everything to CSV</div><div class="meta">One row per habit per day</div></div><span class="chev">${ICON.chev}</span></div>
@@ -1880,8 +1910,8 @@ function daySheet(k) {
       <button class="mark done ${s === 1 ? "on" : ""}" data-sact="mark" data-h="${h.id}" data-v="1" aria-label="Done">${ICON.check}</button></div></div>`; }).join("")
       || `<div class="empty-state">No habits on this day.</div>`;
   };
-  const es = entriesOn(k);
-  const journal = `<h2 class="section">Thoughts</h2>${es.length ? `<div class="card">${es.map(e => entryCard(e).replace('data-act="open-entry"', 'data-sact="open-entry"')).join("")}</div><div class="mt"></div>` : ""}
+  const es = journalLocked() ? [] : entriesOn(k);
+  const journal = journalLocked() ? `<h2 class="section">Thoughts</h2>${lockedInvite("sact")}` : `<h2 class="section">Thoughts</h2>${es.length ? `<div class="card">${es.map(e => entryCard(e).replace('data-act="open-entry"', 'data-sact="open-entry"')).join("")}</div><div class="mt"></div>` : ""}
     <button class="invite" data-sact="write"><span class="pen">${ICON.pen}</span><span><b>${es.length ? "Write another entry" : "Write about this day"}</b><span>Add a heading, then your thoughts</span></span></button>`;
   openSheet(`<div class="sheet-bar"><span style="min-width:60px"></span><h3>${fmtLong(k)}</h3><button class="strong" data-sact="close">Done</button></div><div class="card" id="day-body">${body()}</div>${journal}`, el => {
     el.addEventListener("click", e => {
@@ -1889,6 +1919,7 @@ function daySheet(k) {
       if (b.dataset.sact === "close") return closeSheet();
       if (b.dataset.sact === "open-entry") { closeSheet(); return openWriter(b.dataset.id); }
       if (b.dataset.sact === "write") { closeSheet(); return openWriter(null, k); }
+      if (b.dataset.sact === "journal-unlock") { closeSheet(); return unlockJournal(); }
       const h = db.habits.find(x => x.id === b.dataset.h), v = +b.dataset.v;
       setStatus(h, k, status(h, k) === v ? undefined : v);
       el.querySelector("#day-body").innerHTML = body(); rerender();
@@ -1935,9 +1966,17 @@ document.addEventListener("click", e => {
     case "month-view": ui.monthView = v; render(); break;
     case "range": ui.range = v; rerender(); break;
     case "day-sheet": daySheet(b.dataset.k); break;
-    case "write": openWriter(null, b.dataset.k || todayKey()); break;
-    case "open-entry": openWriter(b.dataset.id); break;
-    case "export-journal": requirePin("to export your journal").then(ok => { if (ok) { externalOpen = true; exportJournal(); } }); break;
+    case "write": if (journalLocked()) unlockJournal().then(ok => ok && openWriter(null, b.dataset.k || todayKey())); else openWriter(null, b.dataset.k || todayKey()); break;
+    case "open-entry": if (!journalLocked()) openWriter(b.dataset.id); break;
+    case "journal-unlock": unlockJournal(); break;
+    case "jlock-on": journalPinSetup(); break;
+    case "jlock-off": unlockJournal("to turn off the journal lock", true).then(ok => { if (ok) { delete db.journalSec; save(); toast("Journal lock is off"); rerender(); } }); break;
+    case "jpin-change": unlockJournal("to change the journal PIN", true).then(ok => ok && journalPinSetup()); break;
+    case "jbio-toggle":
+      if (db.journalSec.bio) { db.journalSec.bio = false; save(); rerender(); }
+      else askBiometric(ok => { if (ok) { db.journalSec.bio = true; save(); toast("Fingerprint opens the journal"); rerender(); } });
+      break;
+    case "export-journal": requirePin("to export your journal").then(ok => ok && unlockJournal("to export your journal", true)).then(ok => { if (ok) { externalOpen = true; exportJournal(); } }); break;
     case "lock-on": pinSetup(); break;
     case "lock-off": requirePin("to turn off the app lock").then(ok => { if (ok) { delete db.security; save(); toast("App lock is off"); rerender(); } }); break;
     case "pin-change": requirePin("to change your PIN").then(ok => ok && pinSetup()); break;
@@ -1956,7 +1995,7 @@ document.addEventListener("click", e => {
     case "week-start": db.settings.weekStart = +v; save(); rerender(); break;
     case "export-csv": requirePin("to export your habits").then(ok => { if (ok) { externalOpen = true; exportMonthCSV(); } }); break;
     case "export-csv-all": requirePin("to export your habits").then(ok => { if (ok) { externalOpen = true; exportAllCSV(); } }); break;
-    case "backup": requirePin("to make a backup").then(ok => ok && makeBackup()); break;
+    case "backup": requirePin("to make a backup").then(ok => ok && unlockJournal("to back up your journal", true)).then(ok => ok && makeBackup()); break;
     case "restore": requirePin("to restore a backup. It replaces what's on this phone.").then(ok => { if (ok) { externalOpen = true; openFile(); } }); break;
     case "demo":
       if (db.habits.length && !b.dataset.confirm) { b.dataset.confirm = "1"; b.querySelector(".meta").textContent = "This replaces your habits and spends. Tap again to continue."; break; }
@@ -1964,7 +2003,7 @@ document.addEventListener("click", e => {
     case "wipe": {
       const erase = () => requirePin("to erase all habits, journal entries and spends. This can't be undone.").then(ok => {
         if (!ok) return;
-        db = { habits: [], log: {}, journal: [], settings: db.settings, security: db.security, money: Object.assign(emptyMoney(), { density: M().density }) }; moneyChanged(); save(); toast("All data erased"); render();
+        db = { habits: [], log: {}, journal: [], settings: db.settings, security: db.security, journalSec: db.journalSec, money: Object.assign(emptyMoney(), { density: M().density }) }; moneyChanged(); save(); toast("All data erased"); render();
       });
       if (!lockOn()) { toast("Set a PIN first. Erasing needs it."); pinSetup(() => { rerender(); setTimeout(erase, 350); }); }
       else erase();
@@ -2135,7 +2174,7 @@ function loadDemo() {
   const start = key(new Date(t.getFullYear(), t.getMonth() - 2, 1));
   const defs = [["Drink 2L water", "💧", 0, .85], ["Read 20 pages", "📚", 1, .65], ["Workout", "💪", 2, .55], ["Meditate", "🧘", 6, .7], ["No phone after 10pm", "📵", 4, .4]];
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  db = { habits: [], log: {}, journal: db.journal || [], settings: db.settings, security: db.security, money: demoMoney() };
+  db = { habits: [], log: {}, journal: db.journal || [], settings: db.settings, security: db.security, journalSec: db.journalSec, money: demoMoney() };
   moneyChanged();
   if (!db.journal.length) {
     const mk = (o, title, body) => { const k = key(addDays(t, o)), ts = parse(k).getTime() + 21 * 3600e3; db.journal.push({ id: uid(), date: k, title, body, created: ts, updated: ts }); };
@@ -2231,6 +2270,50 @@ function wireKeypad(root, opts) {
   return api;
 }
 
+/* journal lock: a second PIN, hashed like the app PIN, kept in db.journalSec */
+let journalOpen = false;
+const journalLockOn = () => !!(db.journalSec && db.journalSec.hash);
+const journalLocked = () => journalLockOn() && !journalOpen;
+const journalBio = () => journalLockOn() && db.journalSec.bio && bioAvailable();
+async function checkJournalPin(pin) {
+  const s = db.journalSec;
+  return toB64(await pbkdf2Bits(pin, fromB64(s.salt), s.iter)) === s.hash;
+}
+// Resolves true once the journal PIN (or fingerprint) is given. `always` asks even if it's open.
+function unlockJournal(reason, always) {
+  return new Promise(resolve => {
+    if (!journalLockOn() || (journalOpen && !always)) return resolve(true);
+    let settled = false;
+    const done = v => { if (!settled) { settled = true; if (v) journalOpen = true; resolve(v); if (v) rerender(); } };
+    const bio = journalBio();
+    openSheet(`<div class="sheet-bar"><button data-sact="cancel">Cancel</button><h3></h3><span style="min-width:64px"></span></div>${keypadHTML({ title: "Journal PIN", sub: reason || "Enter the PIN for your journal", len: db.journalSec.len, bio })}`, el => {
+      el.querySelector('[data-sact="cancel"]').addEventListener("click", () => { closeSheet(); done(false); });
+      wireKeypad(el, { len: db.journalSec.len,
+        onBio: () => askBiometric(ok => { if (ok) { closeSheet(); done(true); } }),
+        onDone: async (pin, api) => { if (await checkJournalPin(pin)) { closeSheet(); done(true); } else { haptic(); api.shake("Wrong journal PIN. Try again."); } } });
+      if (bio && !always) setTimeout(() => askBiometric(ok => { if (ok) { closeSheet(); done(true); } }), 250);
+    }, () => done(false));
+  });
+}
+function journalPinSetup() {
+  let len = 4, first = null;
+  openSheet(`<div class="sheet-bar"><button data-sact="cancel">Cancel</button><h3></h3><span style="min-width:64px"></span></div><div id="ps">${keypadHTML({ title: "Choose a journal PIN", sub: "Use one that's different from the app PIN", len, extra: `<button class="kp-link" data-ps="len">Use a 6-digit PIN</button>` })}</div>`, el => {
+    el.querySelector('[data-sact="cancel"]').addEventListener("click", () => closeSheet());
+    const title = el.querySelector(".kp-title");
+    const kp = wireKeypad(el, { len, onDone: async (pin, api) => {
+      if (first == null) {
+        if (lockOn() && await checkPin(pin)) return api.shake("That's your app PIN. Pick a different one.");
+        first = pin; title.textContent = "Enter it again"; api.reset("To make sure it's right"); el.querySelector('[data-ps="len"]').hidden = true; return;
+      }
+      if (pin !== first) { first = null; title.textContent = "Choose a journal PIN"; el.querySelector('[data-ps="len"]').hidden = false; return api.shake("The PINs didn't match. Start again."); }
+      const salt = randBytes(16);
+      db.journalSec = { hash: toB64(await pbkdf2Bits(pin, salt, PIN_ITER)), salt: toB64(salt), iter: PIN_ITER, len: pin.length, bio: db.journalSec ? !!db.journalSec.bio : false };
+      journalOpen = false; save(); closeSheet(); toast("Journal lock is on"); rerender();
+    } });
+    el.querySelector('[data-ps="len"]').addEventListener("click", e => { len = len === 4 ? 6 : 4; kp.setLen(len); e.target.textContent = len === 4 ? "Use a 6-digit PIN" : "Use a 4-digit PIN"; });
+  });
+}
+
 /* lock screen */
 let locked = false, lockEl = null, pausedAt = 0, externalOpen = false;
 function showLock() {
@@ -2320,7 +2403,7 @@ async function makeBackup() {
   toast("Locking your backup…");
   const salt = randBytes(16), iv = randBytes(12);
   const key = await aesKey(pw, salt, BACKUP_ITER);
-  const { security, ...data } = db;
+  const { security, journalSec, ...data } = db;
   const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(data)));
   const file = { format: "habits-backup", encrypted: true, v: 1, kdf: "PBKDF2-SHA256", iter: BACKUP_ITER, salt: toB64(salt), iv: toB64(iv), data: toB64(ct), created: new Date().toISOString() };
   externalOpen = true;
@@ -2328,7 +2411,7 @@ async function makeBackup() {
 }
 function applyRestore(d) {
   if (!d || !Array.isArray(d.habits) || typeof d.log !== "object") throw new Error("bad");
-  db = { habits: d.habits, log: d.log, journal: Array.isArray(d.journal) ? d.journal : [], settings: Object.assign({ theme: "system", weekStart: 1 }, d.settings || {}), security: db.security, money: d.money ? fixMoney(d.money) : db.money };
+  db = { habits: d.habits, log: d.log, journal: Array.isArray(d.journal) ? d.journal : [], settings: Object.assign({ theme: "system", weekStart: 1 }, d.settings || {}), security: db.security, journalSec: db.journalSec, money: d.money ? fixMoney(d.money) : db.money };
   moneyChanged(); save(); applyTheme(); toast(`Restored ${db.habits.length} habits, ${db.journal.length} journal entries${d.money ? ` and ${allExpenses().length} spends` : ""}`); render();
 }
 window.onFileOpened = async text => {
@@ -2350,7 +2433,7 @@ window.onFileOpened = async text => {
 };
 
 /* lifecycle: lock again after 30s away (not when we sent the person to the file picker) */
-window.onAppPause = () => { pausedAt = Date.now(); };
+window.onAppPause = () => { pausedAt = Date.now(); if (journalLockOn() && journalOpen && !externalOpen) { journalOpen = false; closeWriter(true); if (!locked) rerender(); } };
 function maybeRelock() {
   if (!lockOn() || locked) return;
   if (externalOpen) { externalOpen = false; return; }

@@ -106,6 +106,29 @@
                 android:resource="@xml/w_journal" />
         </receiver>
 
+        <receiver
+            android:name=".widget.Providers$Money"
+            android:exported="false"
+            android:label="@string/w_name_money">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/w_money" />
+        </receiver>
+        <receiver
+            android:name=".widget.Providers$Day"
+            android:exported="false"
+            android:label="@string/w_name_day">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/w_day" />
+        </receiver>
+
         <activity
             android:name=".widget.WidgetConfigActivity"
             android:exported="true"
