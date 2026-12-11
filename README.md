@@ -4,6 +4,8 @@ A personal habit tracker for Android, built like the Excel sheet it replaces: ha
 
 ## Download
 
+**Habits Sync (test app with Wi-Fi mode and website sync): [⬇ Download Habits-Sync.apk](https://github.com/manozjinagal/HT/releases/download/sync-preview/Habits-Sync.apk)** ([release page](https://github.com/manozjinagal/HT/releases/tag/sync-preview)). It installs next to Habits and doesn't replace it. Built from the `claude/project-thread-bcms8m` branch.
+
 **[⬇ Download the latest APK](https://github.com/manozjinagal/HT/releases/latest/download/Habits.apk)**
 
 Open the link on your Android phone, then tap the downloaded file to install. If Android asks, allow your browser to install apps.
