@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, claude/project-thread-it59ok]
   pull_request:
   workflow_dispatch:
 
@@ -61,3 +61,19 @@ jobs:
             --prerelease \
             --title "Habits preview (build 1.0.${{ github.run_number }})" \
             --notes "Test build from the open pull request. Tap Habits-preview.apk below to download and install."
+
+      # The habits + money branch publishes its own test build with a separate link,
+      # so the "preview" download above stays as it is.
+      - name: Publish habits + money test build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/claude/project-thread-it59ok'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp out/Habits-1.0.${{ github.run_number }}.apk out/Habits-money-preview.apk
+          gh release delete money-preview --cleanup-tag --yes --repo "${{ github.repository }}" || true
+          gh release create money-preview out/Habits-money-preview.apk \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --prerelease \
+            --title "Habits + Money test build (1.0.${{ github.run_number }})" \
+            --notes "Habits with the Money tab from Wealfy. Open this page on your phone, tap Habits-money-preview.apk and install. It updates over Habits and keeps your habits and journal."

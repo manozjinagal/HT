@@ -111,13 +111,19 @@ public final class WidgetStore {
         public final int weekStart;
         public final List<String> journalDates = new ArrayList<>();
         public final String lastTitle, lastDate;
+        public final boolean journalLocked;
+        /** This month's money, from the Money tab. Null before the app has sent any. */
+        public final Money money;
 
         Snapshot(JSONObject o) throws Exception {
             hide = o.optBoolean("hide", false);
             weekStart = o.optInt("weekStart", 1);
             JSONArray hs = o.optJSONArray("habits");
             if (hs != null) for (int i = 0; i < hs.length(); i++) habits.add(new Habit(hs.getJSONObject(i)));
+            JSONObject mo = o.optJSONObject("money");
+            money = mo == null ? null : new Money(mo);
             JSONObject j = o.optJSONObject("journal");
+            journalLocked = j != null && j.optBoolean("locked", false);
             if (j != null) {
                 JSONArray d = j.optJSONArray("dates");
                 if (d != null) for (int i = 0; i < d.length(); i++) journalDates.add(d.getString(i));
@@ -153,6 +159,36 @@ public final class WidgetStore {
         }
     }
 
+    public static final class Money {
+        public final String name;
+        public final long spent, paid, card, income, left, today, perDay;
+        public final int todayN;
+        public final boolean any;
+        public final List<Cat> cats = new ArrayList<>();
+
+        Money(JSONObject o) throws Exception {
+            name = o.optString("name", "");
+            spent = o.optLong("spent"); paid = o.optLong("paid"); card = o.optLong("card"); income = o.optLong("income");
+            left = o.optLong("left"); today = o.optLong("today"); perDay = o.optLong("perDay");
+            todayN = o.optInt("todayN"); any = o.optBoolean("any", false);
+            JSONArray cs = o.optJSONArray("cats");
+            if (cs != null) for (int i = 0; i < cs.length(); i++) cats.add(new Cat(cs.getJSONObject(i)));
+        }
+    }
+
+    public static final class Cat {
+        public final String name, emoji;
+        public final long value;
+        public final int color, colorDark;
+
+        Cat(JSONObject o) {
+            name = o.optString("n"); emoji = o.optString("e", "");
+            value = o.optLong("v");
+            color = Habit.parse(o.optString("c", "#257de0"));
+            colorDark = Habit.parse(o.optString("cd", "#338ced"));
+        }
+    }
+
     public static final class Habit {
         public final String id, name, emoji, start, end;
         public final int color, colorDark;
@@ -170,7 +206,7 @@ public final class WidgetStore {
             log = l == null ? new JSONObject() : l;
         }
 
-        private static int parse(String hex) {
+        static int parse(String hex) {
             try {
                 return android.graphics.Color.parseColor(hex);
             } catch (Exception e) {

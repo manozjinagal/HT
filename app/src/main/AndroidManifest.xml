@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Money: optional Google Sheet sync (only script.google.com is contacted) -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:allowBackup="true"
@@ -102,6 +104,40 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/w_journal" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.Providers$Money"
+            android:exported="false"
+            android:label="@string/w_name_money">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/w_money" />
+        </receiver>
+        <receiver
+            android:name=".widget.Providers$Day"
+            android:exported="false"
+            android:label="@string/w_name_day">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/w_day" />
+        </receiver>
+        <receiver
+            android:name=".widget.Providers$Spend"
+            android:exported="false"
+            android:label="@string/w_name_spend">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/w_spend" />
         </receiver>
 
         <activity

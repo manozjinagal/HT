@@ -49,4 +49,7 @@ public final class Providers {
     public static class Week extends Base { @Override String type() { return Widgets.TYPE_WEEK; } }
     public static class Month extends Base { @Override String type() { return Widgets.TYPE_MONTH; } }
     public static class Journal extends Base { @Override String type() { return Widgets.TYPE_JOURNAL; } }
+    public static class Money extends Base { @Override String type() { return Widgets.TYPE_MONEY; } }
+    public static class Day extends Base { @Override String type() { return Widgets.TYPE_DAY; } }
+    public static class Spend extends Base { @Override String type() { return Widgets.TYPE_SPEND; } }
 }

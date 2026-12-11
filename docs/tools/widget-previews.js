@@ -49,6 +49,7 @@ function chip(x,cx,cy,r,color,g){
 }
 function centerMark(x,cx,cy,dia){x.strokeStyle='rgba(255,255,255,.25)';x.lineWidth=dia*.055;x.lineCap='round';x.lineJoin='round';const s=dia*.34,X=cx-s/2,Y=cy-s/2;x.beginPath();x.moveTo(X+s*.12,Y+s*.52);x.quadraticCurveTo(X+s*.26,Y+s*.62,X+s*.4,Y+s*.82);x.quadraticCurveTo(X+s*.58,Y+s*.42,X+s*.9,Y+s*.16);x.stroke()}
 function font(px,bold){return (bold?'700 ':'400 ')+px+'px '+FONT}
+function rupee(x,cx,cy,r){x.fillStyle=GREEN;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();x.fillStyle='#fff';x.font=font(r*1.25,1);x.textAlign='center';x.fillText('₹',cx,cy+r*.44);x.textAlign='left'}
 function card(x,w,h,r){x.fillStyle=CARD;x.beginPath();x.roundRect(0,0,w,h,r);x.fill()}
 const vals=['3','12','78%'],units=[' /6 done',' day streak',' this week'],chips=[GREEN,ORANGE,BLUE],short=['3/6','12','78%'];
 
@@ -100,6 +101,26 @@ const DRAW={
      const nf=Math.min(11.5,dia*.36);x.font=font(nf,today);x.fillStyle=fut?'rgba(255,255,255,.35)':LIGHT;x.fillText(String(i+1),cx,cy+nf*.36);
      if(today){x.strokeStyle=LIGHT;x.lineWidth=1.5;x.beginPath();x.arc(cx,cy,dia/2+2,0,7);x.stroke()}
      if([2,5,6,9].includes(i+1)){x.fillStyle=HL;x.beginPath();x.arc(cx+dia*.4,cy-dia*.4,2.6,0,7);x.fill()}}},
+ money(x,W,Hh){card(x,W,Hh,24);const pad=14;rupee(x,pad+11,pad+11,11);x.font=font(15,1);x.fillStyle=LIGHT;x.fillText('Money',pad+30,pad+16);x.font=font(13,0);x.fillStyle=LIGHT2;x.textAlign='right';x.fillText('December',W-pad,pad+16);x.textAlign='left';
+   let y=pad+32;const colW=W*.52-pad;x.font=font(30,1);x.fillStyle=LIGHT;x.fillText('₹34,526',pad,y+27);y+=27;x.font=font(12.5,0);x.fillStyle=LIGHT2;y+=17;x.fillText('spent, ₹3.4k on card',pad,y);y+=9;
+   x.fillStyle='rgba(255,255,255,.12)';x.beginPath();x.roundRect(pad,y,colW,6,3);x.fill();x.fillStyle=BLUE;x.beginPath();x.roundRect(pad,y,colW*.37,6,3);x.fill();y+=12;
+   x.font=font(15,1);x.fillStyle=GREEN;x.fillText('₹54k left',pad,y+15);x.fillStyle=LIGHT;x.textAlign='right';x.fillText('₹960 today',pad+colW,y+15);x.textAlign='left';
+   const cats=[['🏦','Home loan',12500,'#338ced'],['🛒','Groceries',5398,'#e76624'],['💰','Savings',5000,'#00a888'],['👪','Family support',5000,'#d28e05']];
+   const x0=W*.52+8,x1=W-pad,top=pad+32,rowH=(Hh-top-pad)/4;cats.forEach((c,i)=>{const ry=top+rowH*i;x.font=font(13,0);x.fillStyle=LIGHT;x.fillText(c[0]+' '+c[1],x0,ry+rowH*.45);x.font=font(13,1);x.textAlign='right';x.fillText('₹'+(c[2]/1000).toFixed(1).replace('.0','')+'k',x1,ry+rowH*.45);x.textAlign='left';
+     const by=ry+rowH*.64;x.fillStyle='rgba(255,255,255,.1)';x.beginPath();x.roundRect(x0,by,x1-x0,3.5,1.75);x.fill();x.fillStyle=c[3];x.beginPath();x.roundRect(x0,by,(x1-x0)*c[2]/12500,3.5,1.75);x.fill()})},
+ day(x,W,Hh){card(x,W,Hh,24);const pad=14,hw=(W-pad*2)/2,hh=Hh-pad*2,dia=Math.min(hh,hw*.42),cx=pad+dia/2,cy=pad+hh/2;wheel(x,cx,cy,dia/2,dia*.15,TODAY);
+   const vf=Math.min(24,hh*.36,(hw-dia-10)/4.2),tx=cx+dia/2+10;x.font=font(12.5,0);x.fillStyle=LIGHT2;x.fillText('Habits',tx,cy-vf*.25);x.font=font(vf,1);x.fillStyle=LIGHT;x.fillText('3 of 6',tx,cy+vf*.85);
+   x.fillStyle='rgba(255,255,255,.12)';x.fillRect(pad+hw-.5,pad+6,1,Hh-pad*2-12);const mx=pad+hw+10,cr=Math.min(dia*.3,14);rupee(x,mx+cr,cy,cr);const mt=mx+cr*2+10;
+   x.font=font(12.5,0);x.fillStyle=LIGHT2;x.fillText('Spent today',mt,cy-vf*.25);x.font=font(vf,1);x.fillStyle=LIGHT;x.fillText('₹960',mt,cy+vf*.85)},
+ spend(x,W,Hh){const r=Math.min(Hh/2,40);x.fillStyle='rgba(22,26,38,.44)';x.beginPath();x.roundRect(1,1,W-2,Hh-2,r);x.fill();
+   const g=x.createLinearGradient(0,0,0,Hh);g.addColorStop(0,'rgba(255,255,255,.19)');g.addColorStop(1,'rgba(255,255,255,.03)');x.fillStyle=g;x.fill();x.strokeStyle='rgba(255,255,255,.31)';x.lineWidth=1;x.stroke();
+   const inset=Math.max(10,(Hh-Math.min(Hh*.66,64))/2);let px=Math.max(inset,r*.45);const dia=Hh-inset*2,cx=px+dia/2,cy=Hh/2,sw=dia*.11,rr=dia/2-sw/2;
+   x.lineWidth=sw;x.strokeStyle='rgba(255,255,255,.22)';x.beginPath();x.arc(cx,cy,rr,0,7);x.stroke();x.strokeStyle='#fff';x.lineCap='round';arc(x,cx,cy,rr,-90,360*.39);
+   x.fillStyle='rgba(47,54,80,.9)';x.beginPath();x.arc(cx,cy,dia/2-sw*1.6,0,7);x.fill();x.font=font(dia*.26,1);x.fillStyle='#fff';x.textAlign='center';x.fillText('₹',cx,cy+dia*.26*.36);
+   px+=dia+14;const right=W-Math.max(inset,r*.6);x.textAlign='right';const tl=Math.min(12.5,Hh*.14),tv=Math.min(22,Hh*.25),blk=tl+4+tv,ty=(Hh-blk)/2;
+   x.font=font(tl,0);x.fillStyle='rgba(230,234,245,.8)';x.fillText('Today',right,ty+tl);x.font=font(tv,1);x.fillStyle='#fff';x.fillText('₹960',right,ty+blk);const tw=x.measureText('₹960').width;x.textAlign='left';
+   const colW=right-tw-12-px,bf=Math.min(28,Hh*.3,colW/4.6),lf=Math.min(13,Hh*.145),sb=bf*.92+6+lf,sy=(Hh-sb)/2;
+   x.font=font(bf,1);x.fillStyle='#fff';x.fillText('₹34,526',px,sy+bf*.92);x.font=font(lf,0);x.fillStyle='rgba(230,234,245,.8)';x.fillText('₹53,920 left this month',px,sy+sb)},
  journal(x,W,Hh){card(x,W,Hh,24);const p=16;x.font=font(16,1);x.fillStyle=LIGHT;x.fillText('Journal',p,p+20);x.font=font(13,0);x.fillStyle=LIGHT2;x.textAlign='right';x.fillText('4 days this month',W-14,p+20);x.textAlign='left';
    x.font=font(15,0);x.fillStyle=LIGHT;x.fillText('Last: Slow morning, good run',p,p+50);x.fillStyle=HL;x.beginPath();x.roundRect(p,p+66,78,36,18);x.fill();x.font=font(14,1);x.fillStyle='#1B2559';x.textAlign='center';x.fillText('Write',p+39,p+89);x.textAlign='left'},
 };
@@ -109,6 +130,7 @@ window.render=(name,w,h,scale)=>{const c=document.getElementById('c');c.width=w*
 const SIZES = {
   wheel_2x1: [180, 84], wheel_2x2: [170, 170], wheel_4x2: [340, 180],
   list: [340, 260], streak: [170, 170], month: [250, 250], journal: [340, 140],
+  money: [340, 180], day: [340, 110], spend: [340, 96],
 };
 
 (async () => {
