@@ -62,6 +62,25 @@ const SCREENS = [
       await p.evaluate(() => { db.journalSec = { hash: "x", salt: "x", iter: 1, len: 4 }; journalOpen = false; });
       await p.click('[data-act=tab][data-v=today]'); await p.click('[data-act=tab][data-v=journal]'); },
     spots: [[".jlock-ic", "journal-lock-screen"], [".jlock .btn", "sec-journal"]] },
+  { id: "wifi", label: "Wi-Fi mode (phone)", prep: async p => {
+      await p.evaluate(() => { Android.lanStatus = () => JSON.stringify({ running: true, port: 8080, code: "482913", urls: ["http://192.168.1.5:8080"], paired: 1, active: 1 });
+        Android.batteryUnrestricted = () => false; ui.tab = "settings"; render(); });
+      await p.evaluate(() => document.getElementById("lan-settings").scrollIntoView()); },
+    spots: [["#lan-settings", "wifi-settings"], ["[data-act=lan-stop]", "wifi-start"], ["[data-act=lan-battery]", "wifi-battery"]],
+    after: async p => { await p.evaluate(() => { delete Android.lanStatus; delete Android.batteryUnrestricted; ui.tab = "today"; render(); }); } },
+  { id: "laptop-today", label: "Laptop: Today", wide: true, prep: async p => { await p.click('[data-act=tab][data-v=today]'); },
+    spots: [["nav.tabs", "web-sidebar"], [".t-main", "web-today"], [".t-side", "web-today"], ["header.top", "web-sizes"]] },
+  { id: "laptop-month", label: "Laptop: Month", wide: true, prep: async p => { await p.click('[data-act=tab][data-v=month]'); await p.click('[data-act=month-view][data-v=grid]'); },
+    spots: [["nav.tabs .on", "web-sidebar"], [".sheet tbody .hname", "sheet-name"], [".seg", "month-view"]] },
+  { id: "laptop-writer", label: "Laptop: journal writer", wide: true, prep: async p => { await p.evaluate(() => { delete db.journalSec; journalOpen = true; const e = db.journal[db.journal.length - 1]; ui.tab = "journal"; render(); openWriter(e ? e.id : null, todayKey()); }); await p.waitForTimeout(450); await p.evaluate(() => document.activeElement.blur()); },
+    spots: [[".w-scroll", "web-writer"], [".w-title", "journal-title"]],
+    after: async p => { await p.click('[data-w=done]'); await p.waitForTimeout(300); } },
+  { id: "laptop-dialog", label: "Laptop: a dialog", wide: true, prep: async p => { await p.click('nav [data-act=new-habit]'); await p.waitForTimeout(450); await p.evaluate(() => document.activeElement.blur()); },
+    spots: [[".sheet-modal", "web-dialogs"]],
+    after: async p => { await p.evaluate(() => closeSheet(true)); await p.waitForTimeout(200); } },
+  { id: "laptop-pair", label: "Laptop: pairing with the phone", wide: true, prep: async p => { await p.evaluate(() => showPair()); await p.waitForTimeout(200); },
+    spots: [["#pairCode", "wifi-pair"], [".lock-brand", "wifi-pair-page"]],
+    after: async p => { await p.evaluate(() => { signEl.remove(); signEl = null; locked = false; document.querySelector("nav.tabs").style.visibility = ""; render(); }); } },
 ];
 async function markSome(p) {
   await p.locator('[data-act=mark][data-v="1"]').nth(0).click();
@@ -76,15 +95,17 @@ async function shoot() {
   for (const theme of ["light", "dark"]) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: theme });
     const p = await ctx.newPage();
+    await p.addInitScript(() => { window.Android = {}; });   // run as the phone app, not the website
     await p.goto(APP_URL);
     await p.click("[data-act=demo]");
     await p.waitForTimeout(2000); // let the toast fade
     for (const s of SCREENS) {
-      await p.setViewportSize({ width: 390, height: 844 });
+      await p.setViewportSize(s.wide ? { width: 1440, height: 900 } : { width: 390, height: 844 });
+      await p.evaluate(w => { document.documentElement.classList.toggle("web", w); renderTabs(); }, !!s.wide);
       await s.prep(p);
       await p.evaluate(() => window.scrollTo(0, 0));
       const h = await p.evaluate(() => Math.max(844, document.documentElement.scrollHeight));
-      await p.setViewportSize({ width: 390, height: Math.min(h, 2400) });
+      if (!s.wide) await p.setViewportSize({ width: 390, height: Math.min(h, 2400) });
       await p.waitForTimeout(250);
       const spots = [];
       for (const [sel, id] of s.spots) {
@@ -95,7 +116,7 @@ async function shoot() {
       }
       const img = (await p.screenshot({ type: "jpeg", quality: 78 })).toString("base64");
       const vh = await p.evaluate(() => window.innerHeight);
-      out[s.id] ||= { label: s.label, spots, h: vh };
+      out[s.id] ||= { label: s.label, spots, h: vh, w: s.wide ? 1440 : 390 };
       out[s.id][theme] = "data:image/jpeg;base64," + img;
       if (s.after) await s.after(p);
     }
