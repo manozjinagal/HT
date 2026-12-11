@@ -707,6 +707,23 @@ h2.sec-row small { margin-left: 0; }
   html.web .t-side { position: sticky; top: 24px; }
   html.web .toast { bottom: 32px; left: calc(50% + var(--side) / 2); }
 
+
+  /* journal writer: a page on the desk, with the sidebar still beside it */
+  html.web .writer { left: var(--side); background-color: var(--paper); background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 24px 24px; padding: 26px 48px 28px; }
+  html.web .w-bar { max-width: 860px; padding: 0 0 16px; }
+  html.web .w-bar .w-date { font-size: 22px; font-weight: 800; font-stretch: 80%; color: var(--ink); }
+  html.web .w-bar button { font-size: 14px; min-width: 0; padding: 8px 16px; border-radius: 20px; text-align: center; }
+  html.web .w-bar button:hover { background: rgba(127,127,127,.08); }
+  html.web .w-bar button.strong { background: var(--ink); color: var(--paper); font-weight: 600; }
+  html.web .w-bar button.strong:hover { opacity: .9; background: var(--ink); }
+  html.web .w-scroll { max-width: 860px; width: 100%; margin: 0 auto; background: var(--sheet); border: 1px solid var(--rule); border-bottom: 0;
+    border-radius: 14px 14px 0 0; box-shadow: 0 18px 50px rgba(10,16,40,.08); }
+  html.web .w-page { max-width: none; padding: 48px 72px 40px; }
+  html.web .w-title { font-size: 42px; padding-bottom: 14px; }
+  html.web .w-body { font-size: 18px; line-height: 34px; background: repeating-linear-gradient(transparent 0 33px, var(--rule) 33px 34px); background-attachment: local; min-height: 52vh; }
+  html.web .prompts button:hover { background: var(--hi-soft); }
+  html.web .w-foot { max-width: 860px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 0 0 14px 14px; padding: 12px 72px; }
   /* sheets open as centred dialogs instead of sliding up from the bottom */
   html.web .sheet-modal { left: var(--side); right: 0; top: 50%; bottom: auto; width: min(560px, calc(100vw - var(--side) - 48px)); max-height: 86vh;
     border-radius: 14px; transform: translateY(-46%); opacity: 0; transition: transform .2s, opacity .2s; box-shadow: 0 24px 60px rgba(10,16,40,.25); }
@@ -2415,8 +2432,8 @@ document.addEventListener("click", e => {
   const a = b.dataset.act, v = b.dataset.v;
   const h = b.dataset.h && db.habits.find(x => x.id === b.dataset.h);
   switch (a) {
-    case "tab": ui.tab = v; window.scrollTo(0, 0); render(); break;
-    case "settings": if (ui.tab !== "settings") ui.back = ui.tab; ui.tab = "settings"; window.scrollTo(0, 0); render();
+    case "tab": closeWriter(true); ui.tab = v; window.scrollTo(0, 0); render(); break;
+    case "settings": closeWriter(true); if (ui.tab !== "settings") ui.back = ui.tab; ui.tab = "settings"; window.scrollTo(0, 0); render();
       if (v === "money") setTimeout(() => { const el = document.getElementById("money-settings"); el && el.scrollIntoView(); }, 30); break;
     case "settings-back": ui.tab = ui.back || "today"; window.scrollTo(0, 0); render(); break;
     case "msub": ui.msub = v; window.scrollTo(0, 0); render(); break;
@@ -2590,7 +2607,7 @@ function openWriter(id, dateK) {
   writerEl = document.createElement("div");
   writerEl.className = "writer";
   writerEl.innerHTML = `<div class="w-bar"><button data-w="del" class="w-del" ${isNew ? 'style="visibility:hidden"' : ""}>Delete</button>
-      <span class="w-date">${WD_FULL[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}</span><button class="strong" data-w="done">Done</button></div>
+      <span class="w-date">${WD_FULL[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}${isWeb ? ` ${d.getFullYear()}` : ""}</span><button class="strong" data-w="done">Done</button></div>
     <div class="w-scroll"><div class="w-page">
       <input class="w-title" id="w-title" placeholder="Give it a heading" maxlength="120" value="${esc(draft.title)}" enterkeyhint="next" autocomplete="off">
       <div class="prompts" id="w-prompts" ${draft.title || draft.body ? "hidden" : ""}>${PROMPTS.map(p => `<button data-w="prompt">${esc(p)}</button>`).join("")}</div>
@@ -2924,6 +2941,7 @@ function maybeRelock() {
   if (externalOpen) { externalOpen = false; return; }
   if (pausedAt && Date.now() - pausedAt > 30000) showLock();
 }
+document.addEventListener("keydown", e => { if (e.key === "Escape" && writerEl && !sheetEl) closeWriter(); });   // laptop: Esc closes the writer, like Done
 document.addEventListener("visibilitychange", () => { if (document.hidden) { window.onAppPause(); if (cloud.pending) cloudSync(); } else { maybeRelock(); cloudSoon(300); } });
 
 /* ---------- Android hooks ---------- */
