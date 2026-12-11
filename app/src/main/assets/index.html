@@ -317,8 +317,20 @@ table.sheet { border-collapse: separate; border-spacing: 0; }
 .year { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 12px); grid-auto-columns: 12px; gap: 3px; }
 .year i { display: block; width: 12px; height: 12px; border-radius: 2px; background: var(--empty); }
 .year i.f { background: transparent; }
-.year i.l1 { background: var(--seq1); } .year i.l2 { background: var(--seq2); } .year i.l3 { background: var(--seq3); }
-.year i.l4 { background: var(--seq4); } .year i.l5 { background: var(--seq5); }
+:root { --gh1: #c6efce; --gh2: #9be9a8; --gh3: #40c463; --gh4: #30a14e; --gh5: #216e39; }
+:root[data-theme="dark"] { --gh1: #0e4429; --gh2: #006d32; --gh3: #26a641; --gh4: #39d353; --gh5: #7ee787; }
+.year i.l1 { background: var(--gh1); } .year i.l2 { background: var(--gh2); } .year i.l3 { background: var(--gh3); }
+.year i.l4 { background: var(--gh4); } .year i.l5 { background: var(--gh5); }
+.cal-pick { margin: 0 0 6px; }
+.cal-pick select.pill { font-size: 17px; font-weight: 700; color: var(--ink); padding: 8px 32px 8px 14px; max-width: 100%; }
+.heat-sum { display: flex; gap: 18px; margin: 0 0 12px; }
+.heat-sum div { font-size: 13px; color: var(--ink2); }
+.heat-sum b { display: block; font-size: 22px; line-height: 1.1; color: var(--ink); font-weight: 800; }
+.cal .day.x { background: transparent; color: var(--ink3); }
+.cal .day.hd { background: var(--hc); color: #fff; }
+.cal .day.hm { background: transparent; box-shadow: inset 0 0 0 1px var(--rule); color: var(--ink3); overflow: hidden; }
+.cal .day.hm::before { content: ""; position: absolute; left: 18%; right: 18%; top: 50%; height: 2px; background: var(--red); transform: rotate(-40deg); border-radius: 1px; opacity: .8; }
+.cal .day.hm.t { box-shadow: 0 0 0 3px var(--hi), inset 0 0 0 1px var(--rule); }
 .year i.t { box-shadow: 0 0 0 2px var(--hi); }
 .year-months { display: grid; grid-auto-flow: column; grid-auto-columns: 12px; gap: 3px; font-size: 11px; color: var(--ink2); height: 15px; margin-bottom: 4px; }
 .year-months span { white-space: nowrap; }
@@ -639,7 +651,7 @@ h2.sec-row small { margin-left: 0; }
 .field select { appearance: none; -webkit-appearance: none; color: var(--ink); font-weight: 600; }
 .field select option { background: var(--sheet); color: var(--ink); }
 
-.seg.five button { font-size: 14px; padding-left: 2px; padding-right: 2px; }
+.seg.five button, .seg.four button { font-size: 14px; padding-left: 2px; padding-right: 2px; }
 .range-pick { padding: 3px; margin: 0 0 14px; }
 .range-pick .seg button { font-size: 13.5px; }
 .yp-sub { display: block; font-size: 13px; color: var(--ink2); font-weight: 600; }
@@ -1439,12 +1451,11 @@ function viewToday() {
   const tiles = tileStyle();
   html += `<div class="card mt tiles-${tiles}">`;
   for (const h of hs) {
-    const s = status(h, k), st = tiles === "detailed" ? streaks(h) : null;
+    const s = status(h, k);
     let dots = "";
     for (let i = 6; i >= 0; i--) { const kk = key(addDays(d, -i)); const v = active(h, kk) ? status(h, kk) : undefined; dots += `<i class="${v === 1 ? "d" : v === 0 ? "m" : ""}" title="${kk}"></i>`; }
     html += `<div class="habit-card" style="--hc:${hcolor(h)}">
       <div class="grow"><button class="name name-btn" data-act="edit-habit" data-h="${esc(h.id)}" aria-label="Edit ${esc(h.name)}">${esc(h.emoji || "")} ${esc(h.name)}</button>
-      ${st ? `<div class="streak">${st.cur ? ICON.flame + ` ${st.cur}-day streak` : "No streak yet"}${st.best ? `, best ${st.best}` : ""}</div>` : ""}
       ${h.link && tiles !== "minimal" ? `<div class="linked">${ICON.link}${tiles === "detailed" ? `Marks itself from ${esc(h.link)} spends` : esc(h.link)}</div>` : ""}
       ${tiles === "minimal" ? "" : `<div class="week-dots">${dots}</div>`}</div>
       <div class="mark-btns">
@@ -1465,12 +1476,12 @@ function tilePicker() {
   const cur = tileStyle();
   const mock = {
     compact: '<i style="width:70%"></i><u></u>',
-    detailed: '<i style="width:70%"></i><i class="s" style="width:50%"></i><u></u>',
+    detailed: '<i style="width:70%"></i><i class="s" style="width:40%"></i><u></u>',
     minimal: '<i style="width:70%"></i>',
   };
   return `<div class="tile-pick">${TILE_STYLES.map(([v, l]) => `<button class="tile-opt ${cur === v ? "on" : ""}" data-act="tiles" data-v="${v}">
     <div class="tmock t-${v}">${[0, 1].map(() => `<div class="tm-row"><div class="tm-l">${mock[v]}</div><b></b></div>`).join("")}</div>${l}</button>`).join("")}</div>
-    <div class="hint">How habits look on Today. Detailed adds the streak line.</div>`;
+    <div class="hint">How habits look on Today. Detailed spells out habits that mark themselves from spends.</div>`;
 }
 
 function entryCard(e) {
@@ -1530,11 +1541,10 @@ function entryWords(e) { let n = _wordCache.get(e); if (n == null) { n = wordCou
 
 /* ----- Month ----- */
 function monthHeader(title) {
-  const yr = ui.monthView === "year";
   return `<header class="top"><div class="title-row"><div><h1>${title}</h1></div>
-    <div class="month-nav"><button class="icon-btn plain" data-act="month" data-v="${yr ? -12 : -1}" aria-label="Previous ${yr ? "year" : "month"}">${ICON.left}</button>
-    <button class="label pick" data-act="pick-month" aria-label="Choose month and year">${yr ? ui.y : `${MONTHS[ui.m]} ${ui.y}`}${ICON.down}</button>
-    <button class="icon-btn plain" data-act="month" data-v="${yr ? 12 : 1}" aria-label="Next ${yr ? "year" : "month"}">${ICON.right}</button></div></div></header>`;
+    <div class="month-nav"><button class="icon-btn plain" data-act="month" data-v="-1" aria-label="Previous month">${ICON.left}</button>
+    <button class="label pick" data-act="pick-month" aria-label="Choose month and year">${MONTHS[ui.m]} ${ui.y}${ICON.down}</button>
+    <button class="icon-btn plain" data-act="month" data-v="1" aria-label="Next month">${ICON.right}</button></div></div></header>`;
 }
 // Overall completion for a month: done / active habit-days (up to today), or null if nothing to count.
 function monthRate(y, m) {
@@ -1553,7 +1563,7 @@ function monthPicker() {
         const r = monthRate(py, i), fut = py > cy || (py === cy && i > cm);
         return `<button class="mp ${py === ui.y && i === ui.m ? "sel" : ""} ${py === cy && i === cm ? "now" : ""} ${fut ? "fut" : ""}" data-sact="pick" data-v="${i}"><b>${mn}</b><span class="num">${r == null ? (fut ? "" : "–") : Math.round(r * 100) + "%"}</span><i style="width:${(r || 0) * 100}%"></i></button>`;
       }).join("")}</div>
-      <div class="mt row-btns"><button class="btn secondary" data-sact="this">This month</button><button class="btn secondary" data-sact="year">Whole ${py}</button></div>`;
+      <div class="mt row-btns"><button class="btn secondary" data-sact="this">This month</button></div>`;
   };
   openSheet(`<div class="sheet-bar"><span style="min-width:60px"></span><h3>Jump to</h3><button class="strong" data-sact="close">Done</button></div><div id="mp-body">${body()}</div>`, el => {
     el.addEventListener("click", e => {
@@ -1561,36 +1571,18 @@ function monthPicker() {
       const a = b.dataset.sact;
       if (a === "close") return closeSheet();
       if (a === "py") { py += +b.dataset.v; el.querySelector("#mp-body").innerHTML = body(); return; }
-      if (a === "pick") { ui.y = py; ui.m = +b.dataset.v; if (ui.monthView === "year") ui.monthView = "grid"; }
-      if (a === "this") { const n = new Date(); ui.y = n.getFullYear(); ui.m = n.getMonth(); if (ui.monthView === "year") ui.monthView = "grid"; }
-      if (a === "year") { ui.y = py; if (ui.tab === "month") ui.monthView = "year"; else { ui.tab = "month"; ui.monthView = "year"; } }
+      if (a === "pick") { ui.y = py; ui.m = +b.dataset.v; }
+      if (a === "this") { const n = new Date(); ui.y = n.getFullYear(); ui.m = n.getMonth(); }
       closeSheet(); render();
     });
   });
 }
-function yearView() {
-  const y = ui.y, t = todayKey();
-  let html = `<div class="year-months-grid">`;
-  for (let m = 0; m < 12; m++) {
-    const n = daysInMonth(y, m), r = monthRate(y, m);
-    let c = calHead() + "<div></div>".repeat(calLead(y, m));
-    for (let i = 1; i <= n; i++) {
-      const k = key(new Date(y, m, i));
-      if (k > t) { c += `<div class="day f"></div>`; continue; }
-      const dr = dayRate(k), j = hasEntry(k);
-      c += `<div class="day l${level(dr)} ${k === t ? "t" : ""} ${j ? "j" : ""}"></div>`;
-    }
-    html += `<button class="card ym ${y === new Date().getFullYear() && m === new Date().getMonth() ? "now" : ""}" data-act="open-month" data-v="${m}">
-      <div class="mini-head"><span>${MONTHS[m]}</span><span class="p num">${r == null ? "" : Math.round(r * 100) + "%"}</span></div><div class="cal mini yr">${c}</div></button>`;
-  }
-  return html + `</div><div class="legend">Darker means more habits done, a yellow dot means a journal entry. Tap a month to open it.</div>`;
-}
 function viewMonth() {
   let html = monthHeader("Month");
-  html += `<div class="seg five" style="margin:6px 0 14px">${[["grid", "Sheet"], ["calendar", "Calendar"], ["timeline", "Timeline"], ["year", "Year"], ["insights", "Insights"]].map(([v, l]) =>
+  if (ui.monthView === "year") ui.monthView = "calendar";
+  html += `<div class="seg four" style="margin:6px 0 14px">${[["grid", "Sheet"], ["calendar", "Calendar"], ["timeline", "Timeline"], ["insights", "Insights"]].map(([v, l]) =>
     `<button class="${ui.monthView === v ? "on" : ""}" data-act="month-view" data-v="${v}">${l}</button>`).join("")}</div>`;
   if (!db.habits.length) return html + emptyState("Add habits, then mark each day done or missed, just like your spreadsheet.");
-  if (ui.monthView === "year") return html + yearView();
   if (ui.monthView === "insights") return html + insightsBody();
   const hs = habitsInMonth(ui.y, ui.m);
   if (!hs.length) return html + `<div class="card pad empty-state">No habits were active in ${MONTHS[ui.m]}.<div class="mt"><button class="btn" data-act="new-habit">${ICON.plus} Add a habit</button></div></div>`;
@@ -1655,34 +1647,51 @@ function calHead() {
 }
 function calLead(y, m) { const ws = db.settings.weekStart; return (new Date(y, m, 1).getDay() - ws + 7) % 7; }
 
+// The habit chosen in the Calendar dropdown (also drives the 12-month heatmaps), or null for all habits.
+function pickedHabit() {
+  const h = ui.yearHabit === "all" ? null : db.habits.find(x => x.id === ui.yearHabit);
+  if (!h) ui.yearHabit = "all";
+  return h || null;
+}
+function habitSelect() {
+  return `<select class="pill" data-act="year-habit" aria-label="Show all habits or one habit"><option value="all">All habits</option>${db.habits.map(h => `<option value="${esc(h.id)}" ${ui.yearHabit === h.id ? "selected" : ""}>${esc(h.emoji || "")} ${esc(h.name)}</option>`).join("")}</select>`;
+}
+
 function monthCalendar(hs) {
-  const { y, m } = ui, n = daysInMonth(y, m), t = todayKey();
+  const { y, m } = ui, n = daysInMonth(y, m), t = todayKey(), h = pickedHabit();
   let cells = calHead() + "<div></div>".repeat(calLead(y, m));
   for (let i = 1; i <= n; i++) {
     const k = key(new Date(y, m, i));
-    const fut = k > t;
-    const act = hs.filter(h => active(h, k));
-    const r = fut || !act.length ? null : act.filter(h => status(h, k) === 1).length / act.length;
-    const tip = fut ? "" : `${fmtLong(k)}: ${act.filter(h => status(h, k) === 1).length} of ${act.length} done`;
-    const j = !fut && hasEntry(k);
-    cells += `<button class="day num ${fut ? "f" : "l" + level(r)} ${k === t ? "t" : ""} ${j ? "j" : ""}" ${fut ? "disabled" : `data-act="day-sheet" data-k="${k}" data-tip="${esc(tip + (j ? ", journal entry" : ""))}"`}>${i}</button>`;
-  }
-  let html = `<div class="card pad"><div class="card-head"><div><div class="card-title">All habits</div><div class="card-sub">Darker means more habits done. A yellow dot means you wrote in your journal. Tap a day to see it.</div></div></div>
-    <div class="cal">${cells}</div>
-    <div class="scale" style="margin-top:12px;justify-content:flex-end"><i style="background:var(--hi);border-radius:4px;width:8px;height:8px"></i> Journal&nbsp;&nbsp;&nbsp;Less <i style="background:var(--empty)"></i><i style="background:var(--seq1)"></i><i style="background:var(--seq2)"></i><i style="background:var(--seq3)"></i><i style="background:var(--seq4)"></i><i style="background:var(--seq5)"></i> All done</div></div>`;
-  html += `<h2 class="section">Each habit</h2><div class="mini-grid">`;
-  for (const h of hs) {
-    let c = calHead() + "<div></div>".repeat(calLead(y, m));
-    for (let i = 1; i <= n; i++) {
-      const k = key(new Date(y, m, i));
-      if (!active(h, k)) { c += `<div class="day" style="background:transparent"></div>`; continue; }
-      const s = status(h, k), fut = k > t;
-      c += `<div class="day ${s === 1 ? "d" : s === 0 ? "m" : fut ? "f" : ""}" data-tip="${esc(`${h.name}, ${fmtLong(k)}: ${s === 1 ? "done" : s === 0 ? "missed" : fut ? "upcoming" : "not marked"}`)}"></div>`;
+    const fut = k > t, j = !fut && hasEntry(k), jt = j ? ", journal entry" : "";
+    if (fut) { cells += `<button class="day num f ${k === t ? "t" : ""}" disabled>${i}</button>`; continue; }
+    if (h) {
+      const on = active(h, k), s = on ? status(h, k) : undefined;
+      const cls = !on ? "x" : s === 1 ? "hd" : s === 0 ? "hm" : "";
+      const tip = `${h.name}, ${fmtLong(k)}: ${!on ? "not tracked" : s === 1 ? "done" : s === 0 ? "missed" : "not marked"}`;
+      cells += `<button class="day num ${cls} ${k === t ? "t" : ""} ${j ? "j" : ""}" data-act="day-sheet" data-k="${k}" data-tip="${esc(tip + jt)}">${i}</button>`;
+      continue;
     }
-    const st = habitStats(h, monthStartKey(y, m), monthEndKey(y, m));
-    html += `<div class="card pad" style="--hc:${hcolor(h)};padding:12px"><div class="mini-head"><span>${esc(h.emoji || "")}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(h.name)}</span><span class="p num">${pct(st.rate)}</span></div><div class="cal mini">${c}</div></div>`;
+    const act = hs.filter(x => active(x, k));
+    const r = !act.length ? null : act.filter(x => status(x, k) === 1).length / act.length;
+    const tip = `${fmtLong(k)}: ${act.filter(x => status(x, k) === 1).length} of ${act.length} done`;
+    cells += `<button class="day num l${level(r)} ${k === t ? "t" : ""} ${j ? "j" : ""}" data-act="day-sheet" data-k="${k}" data-tip="${esc(tip + jt)}">${i}</button>`;
   }
-  return html + `</div>`;
+  const jl = `<i style="background:var(--hi);border-radius:4px;width:8px;height:8px"></i> Journal&nbsp;&nbsp;&nbsp;`;
+  let sub, scale;
+  if (h) {
+    const st = habitStats(h, monthStartKey(y, m), monthEndKey(y, m));
+    sub = st.days ? `${st.done} done, ${st.missed} missed in ${MONTHS[m]}, ${pct(st.rate)}. Tap a day to change it.` : `Not tracked in ${MONTHS[m]}.`;
+    scale = `${jl}<i style="background:var(--hc)"></i> Done <i style="background:transparent;box-shadow:inset 0 0 0 1px var(--rule);margin-left:8px"></i> Missed <i style="background:var(--empty);margin-left:8px"></i> Not marked`;
+  } else {
+    sub = "Darker means more habits done. A yellow dot means you wrote in your journal. Tap a day to see it.";
+    scale = `${jl}Less <i style="background:var(--empty)"></i><i style="background:var(--seq1)"></i><i style="background:var(--seq2)"></i><i style="background:var(--seq3)"></i><i style="background:var(--seq4)"></i><i style="background:var(--seq5)"></i> All done`;
+  }
+  let html = `<div class="card pad" ${h ? `style="--hc:${hcolor(h)}"` : ""}><div class="cal-pick">${habitSelect()}</div><div class="card-sub" style="margin-bottom:12px">${sub}</div>
+    <div class="cal">${cells}</div>
+    <div class="scale" style="margin-top:12px;justify-content:flex-end;flex-wrap:wrap">${scale}</div></div>`;
+  html += `<div class="card pad mt"><div class="card-title">Last 12 months</div><div class="card-sub">${h ? `${esc(h.emoji || "")} ${esc(h.name)}, one square per day` : "All habits, one square per day. Greener means more habits done."}</div>
+    ${yearHeat(true)}</div>`;
+  return html;
 }
 
 function monthTimeline(hs) {
@@ -1754,7 +1763,7 @@ function insightsBody() {
 
   // year heatmap
   html += `<div class="card pad mt"><div class="card-head"><div><div class="card-title">Year at a glance</div><div class="card-sub">Last 12 months, one square per day</div></div>
-    <select class="pill" data-act="year-habit"><option value="all">All habits</option>${db.habits.map(h => `<option value="${esc(h.id)}" ${ui.yearHabit === h.id ? "selected" : ""}>${esc(h.emoji || "")} ${esc(h.name)}</option>`).join("")}</select></div>
+    ${habitSelect()}</div>
     ${yearHeat()}</div>`;
   return html;
 }
@@ -1825,12 +1834,13 @@ function weekdayChart(a, b, hs) {
   return `<svg class="chart" viewBox="0 0 ${W} ${H}"><line x1="0" x2="${W}" y1="${T + ih}" y2="${T + ih}" stroke="var(--sep)"/>${bars}</svg>`;
 }
 
-function yearHeat() {
-  const t = todayKey(), ws = db.settings.weekStart;
+function yearHeat(totals) {
+  const t = todayKey(), ws = db.settings.weekStart, from = key(addDays(parse(t), -364));
   let start = addDays(parse(t), -364);
   start = addDays(start, -((start.getDay() - ws + 7) % 7));
-  const h = ui.yearHabit === "all" ? null : db.habits.find(x => x.id === ui.yearHabit);
+  const h = pickedHabit();
   let cells = "", months = "", col = 0, lastM = -1;
+  let nDone = 0, nFull = 0, run = 0, best = 0;
   for (let d = start; key(d) <= t || (d.getDay() - ws + 7) % 7 !== 0; d = addDays(d, 1)) {
     const k = key(d), row = (d.getDay() - ws + 7) % 7;
     if (row === 0) {
@@ -1843,14 +1853,19 @@ function yearHeat() {
     let lv, tip;
     if (h) {
       const s = active(h, k) ? status(h, k) : undefined;
-      lv = s === 1 ? 5 : 0; tip = `${fmtLong(k)}: ${!active(h, k) ? "not tracked" : s === 1 ? "done" : s === 0 ? "missed" : "not marked"}`;
+      lv = s === 1 ? 4 : 0; tip = `${fmtLong(k)}: ${!active(h, k) ? "not tracked" : s === 1 ? "done" : s === 0 ? "missed" : "not marked"}`;
+      if (k >= from) { if (s === 1) { nDone++; run++; best = Math.max(best, run); } else if (active(h, k) && k !== t) run = 0; }
     } else {
       const r = dayRate(k); lv = level(r); tip = r == null ? `${fmtLong(k)}: no habits` : `${fmtLong(k)}: ${Math.round(r * 100)}% done`;
+      if (k >= from && r != null) { const a = habitsOn(k); nDone += a.filter(x => status(x, k) === 1).length; if (r === 1) nFull++; }
     }
     cells += `<i class="${lv ? "l" + lv : ""} ${k === t ? "t" : ""}" data-tip="${esc(tip)}"></i>`;
   }
-  return `<div class="year-wrap"><div class="year-months">${months}</div><div class="year">${cells}</div></div>
-    <div class="scale" style="margin-top:10px;justify-content:flex-end">${h ? `<i style="background:var(--empty)"></i> Not done <i style="background:var(--seq5);margin-left:8px"></i> Done` : `Less <i style="background:var(--empty)"></i><i style="background:var(--seq1)"></i><i style="background:var(--seq2)"></i><i style="background:var(--seq3)"></i><i style="background:var(--seq4)"></i><i style="background:var(--seq5)"></i> More`}</div>`;
+  const sum = !totals ? "" : h
+    ? `<div class="heat-sum"><div><b class="num">${nDone}</b>days done</div><div><b class="num">${best}</b>longest run</div></div>`
+    : `<div class="heat-sum"><div><b class="num">${nDone}</b>habits ticked</div><div><b class="num">${nFull}</b>days all done</div></div>`;
+  return `${sum}<div class="year-wrap"><div class="year-months">${months}</div><div class="year">${cells}</div></div>
+    <div class="scale" style="margin-top:10px;justify-content:flex-end">${h ? `<i style="background:var(--empty)"></i> Not done <i style="background:var(--gh4);margin-left:8px"></i> Done` : `Less <i style="background:var(--empty)"></i><i style="background:var(--gh1)"></i><i style="background:var(--gh2)"></i><i style="background:var(--gh3)"></i><i style="background:var(--gh4)"></i><i style="background:var(--gh5)"></i> More`}</div>`;
 }
 
 /* ----- Habits & settings ----- */
@@ -2030,7 +2045,6 @@ document.addEventListener("click", e => {
     case "mark": { const k = b.dataset.k, nv = +v; setStatus(h, k, status(h, k) === nv ? undefined : nv); haptic(); rerender(); break; }
     case "cycle": { const k = b.dataset.k, s = status(h, k); setStatus(h, k, s === undefined ? 1 : s === 1 ? 0 : undefined); haptic(); rerender(); break; }
     case "pick-month": monthPicker(); break;
-    case "open-month": ui.m = +v; ui.monthView = "grid"; window.scrollTo(0, 0); render(); break;
     case "month": { const d = new Date(ui.y, ui.m + +v, 1); ui.y = d.getFullYear(); ui.m = d.getMonth(); render(); break; }
     case "month-view": ui.monthView = v; render(); break;
     case "range": ui.range = v; rerender(); break;
