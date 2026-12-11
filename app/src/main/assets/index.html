@@ -769,10 +769,23 @@ function fixMoney(m) {
     m.expenses = m.expenses.concat(list.map(e => ({ ...e, id: uid(), pending: undefined, amount: Number(e.amount) || 0 })));
     m.sync = null; m.queue = []; m.sheetTx = [];
   }
+  // checked like the rest of the data: ids, dates and amounts in the shapes the screens expect
+  const ids = new Set();
+  m.expenses = m.expenses.filter(e => e && typeof e === "object").map(e => {
+    let id = e.id != null && /^[A-Za-z0-9_-]{1,64}$/.test(String(e.id)) ? String(e.id) : uid(); while (ids.has(id)) id = uid(); ids.add(id);
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(e.date) ? e.date : "", month = date ? date.slice(0, 7) : /^\d{4}-\d{2}$/.test(e.month) ? e.month : "";
+    return { ...e, id, date, month, desc: String(e.desc ?? "").slice(0, 500), category: String(e.category ?? "Other").slice(0, 200) || "Other",
+      paidBy: e.paidBy === CARD ? CARD : BANK, amount: Number(e.amount) || 0 };
+  }).filter(e => e.month);
+  m.categories = (Array.isArray(m.categories) ? m.categories : DEFAULT_CATEGORIES).filter(c => c && c.name != null).map(c => ({ name: String(c.name).slice(0, 200), counted: c.counted !== false }));
+  if (!m.categories.length) m.categories = DEFAULT_CATEGORIES;
+  const inc = {}; for (const k in m.incomeByMonth) if (/^\d{4}-\d{2}$/.test(k) && Number(m.incomeByMonth[k]) >= 0) inc[k] = Number(m.incomeByMonth[k]); m.incomeByMonth = inc;
+  if (!["a", "b", "c"].includes(m.density)) m.density = "a";
   return m;
 }
 const M = () => db.money;
-const inr = n => Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+const INR_FMT = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
+const inr = n => INR_FMT.format(Number(n || 0));
 const inrShort = n => { const a = Math.abs(n); if (a >= 100000) return (n / 100000).toFixed(a >= 1000000 ? 0 : 1).replace(/\.0$/, "") + "L"; if (a >= 1000) return (n / 1000).toFixed(a >= 10000 ? 0 : 1).replace(/\.0$/, "") + "k"; return String(Math.round(n)); };
 const mKey = (y, m0) => `${y}-${pad(m0 + 1)}`;
 const curMonth = () => { const n = new Date(); return mKey(n.getFullYear(), n.getMonth()); };
@@ -790,7 +803,7 @@ function incomeFor(month) {
 const isCounted = c => { const x = M().categories.find(y => y.name === c); return x ? x.counted : true; };
 // Same arithmetic as Wealfy and the sheet's "Month by month" tab
 function monthStats(month) {
-  const items = allExpenses().filter(e => e.month === month);
+  const items = monthItems(month);
   let paidBank = 0, card = 0, spent = 0;
   items.forEach(e => { const a = Number(e.amount) || 0; if (e.paidBy === CARD) card += a; else paidBank += a; if (isCounted(e.category)) spent += a; });
   const income = incomeFor(month);
@@ -816,8 +829,19 @@ const catColor = c => COLORS[catColorIndex(c)][isDark() ? "dark" : "light"];
 // spends by "date|category" for habits that follow a category
 let _spendIdx = null;
 function spendIndex() { if (!_spendIdx) { _spendIdx = new Set(); allExpenses().forEach(e => e.date && _spendIdx.add(e.date + "|" + e.category)); } return _spendIdx; }
-function moneyChanged() { _catColors = null; _spendIdx = null; }
-const spentOn = k => allExpenses().filter(e => e.date === k);
+// spends grouped by day and by month, built once and dropped whenever spends change
+let _byDate = null, _byMonth = null;
+function spendMaps() {
+  if (!_byDate) { _byDate = new Map(); _byMonth = new Map();
+    for (const e of allExpenses()) {
+      if (e.date) { let a = _byDate.get(e.date); if (!a) _byDate.set(e.date, a = []); a.push(e); }
+      let b = _byMonth.get(e.month); if (!b) _byMonth.set(e.month, b = []); b.push(e);
+    } }
+  return _byDate;
+}
+function moneyChanged() { _catColors = null; _spendIdx = null; _byDate = null; _byMonth = null; }
+const spentOn = k => (spendMaps().get(k) || []).slice();
+const monthItems = k => { spendMaps(); return (_byMonth.get(k) || []).slice(); };
 
 /* ---------- Today: the till slip ---------- */
 function spentSection(k) {
@@ -1076,10 +1100,10 @@ function moneySnap() {
 }
 function exportExpensesCSV() {
   const rows = [["Date", "Month", "What for", "Category", "Paid by", "Amount", "Counted"]];
-  allExpenses().slice().sort((a, b) => (a.date || a.month).localeCompare(b.date || b.month)).forEach(e => rows.push([e.date || "", e.month, e.desc, e.category, e.paidBy, e.amount, isCounted(e.category) ? "Yes" : "No"]));
+  allExpenses().slice().sort((a, b) => (a.date || a.month).localeCompare(b.date || b.month)).forEach(e => rows.push([e.date || "", e.month, e.desc, e.category, e.paidBy, Number(e.amount), isCounted(e.category) ? "Yes" : "No"]));
   rows.push([]); rows.push(["Month", "Income"]);
   Object.keys(M().incomeByMonth).sort().forEach(k => rows.push([k, M().incomeByMonth[k]]));
-  saveFile(`expenses-${todayKey()}.csv`, "text/csv", "﻿" + rows.map(r => r.map(c => csvCell(c == null ? "" : String(c))).join(",")).join("\r\n"));
+  saveFile(`expenses-${todayKey()}.csv`, "text/csv", "﻿" + rows.map(r => r.map(c => csvCell(c == null ? "" : c)).join(",")).join("\r\n"));
 }
 
 /* ---------- sample money: 14 months of an Indian household budget ---------- */
@@ -1136,6 +1160,93 @@ function moneySettings() {
   return html;
 }
 
+/* ---------- storage ----------
+   On the phone the data lives in a file in the app's private storage (Android.loadData/saveData).
+   localStorage caps out near 5 million characters, which years of journal entries and spends
+   fill up; older versions kept everything there, so it is moved over on first start.
+   In a browser (the web preview) localStorage is still used. */
+const nativeStore = () => !!(window.Android && Android.loadData && Android.saveData);
+function readStore() {
+  if (!nativeStore()) return localStorage.getItem(STORE);
+  const s = Android.loadData();
+  if (s === "!error") throw new Error("unreadable");
+  if (s) return s;
+  const old = localStorage.getItem(STORE);
+  if (old) {
+    Android.saveData(old);
+    if (Android.flushData()) localStorage.removeItem(STORE);
+  }
+  return old;
+}
+function load() {
+  let raw = null;
+  try {
+    raw = readStore();
+    const d = raw && JSON.parse(raw);
+    if (d && Array.isArray(d.habits)) return cleanDb(d);
+  } catch (e) {
+    // Never write over data we couldn't read: keep a copy aside first, then start fresh.
+    if (raw || nativeStore()) {
+      try { if (nativeStore() && Android.setAsideData) Android.setAsideData(); else if (raw) localStorage.setItem(STORE + ".unreadable", raw); } catch (e2) {}
+      setTimeout(() => toast("Your saved data couldn't be read. A copy was kept. Restore a backup to get it back."), 800);
+    }
+  }
+  return { habits: [], log: {}, journal: [], settings: { theme: "system", weekStart: 1 }, money: emptyMoney(), fresh: true };
+}
+// Saving writes everything, so it waits a moment: several taps in a row become one write and
+// the screen updates first. Pending changes are written straight away when the app is left.
+let saveTimer = 0, saveWarned = false;
+let dataVersion = 0;
+function save() { dataVersion++; delete db.fresh; clearTimeout(saveTimer); saveTimer = setTimeout(flushSave, 150); pushWidgets(); syncPrivacy(); }
+// With a lock on, Android is asked to keep the app's screen out of the recent-apps preview.
+function syncPrivacy() {
+  const on = !!(db.security && db.security.hash) || !!(db.journalSec && db.journalSec.hash);
+  if (syncPrivacy.on !== on && window.Android && Android.setSecureScreen) { syncPrivacy.on = on; try { Android.setSecureScreen(on); } catch (e) {} }
+}
+function flushSave() {
+  if (!saveTimer) return true;
+  clearTimeout(saveTimer); saveTimer = 0;
+  try {
+    const s = JSON.stringify(db);
+    if (nativeStore()) Android.saveData(s); else localStorage.setItem(STORE, s);
+    saveWarned = false;
+    return true;
+  } catch (e) {
+    if (!saveWarned) { saveWarned = true; toast("Couldn't save your changes. The phone may be out of space."); }
+    saveTimer = setTimeout(flushSave, 5000);
+    return false;
+  }
+}
+window.addEventListener("pagehide", () => flushSave());
+
+/* Data from a backup file or an older version is checked before use, so a damaged or
+   hand-made file can't put markup into the page or break the screens. */
+const ID_RE = /^[A-Za-z0-9_-]{1,64}$/, DATE_RE = /^\d{4}-\d{2}-\d{2}$/, MONTH_RE = /^\d{4}-\d{2}$/;
+const str = (v, max) => typeof v === "string" ? v.slice(0, max || 100000) : v == null ? "" : String(v).slice(0, max || 100000);
+function cleanDb(d) {
+  const ids = new Set(), freshId = v => { let id = v != null && ID_RE.test(String(v)) ? String(v) : uid(); while (ids.has(id)) id = uid(); ids.add(id); return id; };
+  const log = {}, srcLog = d.log && typeof d.log === "object" ? d.log : {};
+  const habits = (Array.isArray(d.habits) ? d.habits : []).filter(h => h && typeof h === "object").map(h => {
+    const id = freshId(h.id), l = {}, src = srcLog[h.id] && typeof srcLog[h.id] === "object" ? srcLog[h.id] : {};
+    for (const k in src) if (DATE_RE.test(k) && (src[k] === 1 || src[k] === 0)) l[k] = src[k];
+    log[id] = l;
+    const out = { ...h, id, name: str(h.name, 200), emoji: str(h.emoji, 16), color: Number.isInteger(h.color) && h.color >= 0 && h.color < COLORS.length ? h.color : 0,
+      start: DATE_RE.test(h.start) ? h.start : (Object.keys(l).sort()[0] || todayKey()), end: DATE_RE.test(h.end) ? h.end : null };
+    if (h.link != null) out.link = str(h.link, 200); else delete out.link;
+    return out;
+  });
+  ids.clear();
+  const journal = (Array.isArray(d.journal) ? d.journal : []).filter(e => e && typeof e === "object" && DATE_RE.test(e.date)).map(e => ({
+    ...e, id: freshId(e.id), title: str(e.title, 1000), body: str(e.body, 2000000), created: Number(e.created) || 0, updated: Number(e.updated) || Number(e.created) || 0 }));
+  const s = Object.assign({ theme: "system", weekStart: 1 }, d.settings && typeof d.settings === "object" ? d.settings : {});
+  if (!["system", "light", "dark"].includes(s.theme)) s.theme = "system";
+  s.weekStart = s.weekStart === 0 ? 0 : 1;
+  s.widgetPrivate = !!s.widgetPrivate;
+  const out = { ...d, habits, log, journal, settings: s, money: fixMoney(d.money) };
+  delete out.fresh;
+  return out;
+}
+
 /* ---------- state ---------- */
 let db = load();
 const now = new Date();
@@ -1149,21 +1260,6 @@ const ui = {
   sheet: null,
   mMonth: null, msub: "spends", donutSel: null, barSel: null, showTable: false, back: "today",
 };
-
-function load() {
-  try {
-    const d = JSON.parse(localStorage.getItem(STORE));
-    if (d && Array.isArray(d.habits)) {
-      d.log = d.log || {};
-      d.journal = Array.isArray(d.journal) ? d.journal : [];
-      d.settings = Object.assign({ theme: "system", weekStart: 1 }, d.settings || {});
-      d.money = fixMoney(d.money);
-      return d;
-    }
-  } catch (e) { /* fall through */ }
-  return { habits: [], log: {}, journal: [], settings: { theme: "system", weekStart: 1 }, money: emptyMoney(), fresh: true };
-}
-function save() { delete db.fresh; localStorage.setItem(STORE, JSON.stringify(db)); pushWidgets(); }
 
 /* ---------- home screen widgets (Android) ---------- */
 // The app sends the widgets a small snapshot: habits with ~400 days of marks, journal dates.
@@ -1203,7 +1299,7 @@ function applyWidgetMarks() {
     if (m.v === 1 || m.v === 0) l[m.k] = m.v; else delete l[m.k];
     n++;
   }
-  if (n) localStorage.setItem(STORE, JSON.stringify(db));
+  if (n) save();
   return n > 0;
 }
 window.openFromWidget = target => {
@@ -1211,7 +1307,7 @@ window.openFromWidget = target => {
   closeWriter(true); closeSheet(true);
   const now = new Date(); ui.y = now.getFullYear(); ui.m = now.getMonth(); ui.day = todayKey();
   if (target === "journal") ui.tab = "journal";
-  else if (target === "write") { ui.tab = "today"; render(); return openWriter(null, todayKey()); }
+  else if (target === "write") { ui.tab = "today"; render(); return journalLocked() ? unlockJournal().then(ok => ok && openWriter(null, todayKey())) : openWriter(null, todayKey()); }
   else if (target === "money") { ui.tab = "money"; ui.msub = "spends"; ui.mMonth = curMonth(); }
   else if (target === "add-spend") { ui.tab = "money"; ui.msub = "spends"; ui.mMonth = curMonth(); render(); return spendSheet(null, todayKey()); }
   else if (target === "month") { ui.tab = "month"; ui.monthView = "grid"; }
@@ -1253,7 +1349,14 @@ function dayRate(k) {
   const hs = habitsOn(k); if (!hs.length) return null;
   return hs.filter(h => status(h, k) === 1).length / hs.length;
 }
+// Streaks walk every day since a habit started, so they're remembered until the data changes.
+const _streakCache = new WeakMap();
 function streaks(h) {
+  const stamp = dataVersion + "|" + todayKey() + "|" + h.start + "|" + h.end, c = _streakCache.get(h);
+  if (c && c.stamp === stamp) return c.v;
+  const v = streaksNow(h); _streakCache.set(h, { stamp, v }); return v;
+}
+function streaksNow(h) {
   const t = todayKey();
   let cur = 0, d = parse(t);
   if (status(h, t) !== 1) d = addDays(d, -1); // today still open: count from yesterday
@@ -1340,13 +1443,13 @@ function viewToday() {
     let dots = "";
     for (let i = 6; i >= 0; i--) { const kk = key(addDays(d, -i)); const v = active(h, kk) ? status(h, kk) : undefined; dots += `<i class="${v === 1 ? "d" : v === 0 ? "m" : ""}" title="${kk}"></i>`; }
     html += `<div class="habit-card" style="--hc:${hcolor(h)}">
-      <div class="grow"><button class="name name-btn" data-act="edit-habit" data-h="${h.id}" aria-label="Edit ${esc(h.name)}">${esc(h.emoji || "")} ${esc(h.name)}</button>
+      <div class="grow"><button class="name name-btn" data-act="edit-habit" data-h="${esc(h.id)}" aria-label="Edit ${esc(h.name)}">${esc(h.emoji || "")} ${esc(h.name)}</button>
       ${st ? `<div class="streak">${st.cur ? ICON.flame + ` ${st.cur}-day streak` : "No streak yet"}${st.best ? `, best ${st.best}` : ""}</div>` : ""}
       ${h.link && tiles !== "minimal" ? `<div class="linked">${ICON.link}${tiles === "detailed" ? `Marks itself from ${esc(h.link)} spends` : esc(h.link)}</div>` : ""}
       ${tiles === "minimal" ? "" : `<div class="week-dots">${dots}</div>`}</div>
       <div class="mark-btns">
-        <button class="mark miss ${s === 0 ? "on" : ""} ${h.link ? "auto" : ""}" data-act="mark" data-h="${h.id}" data-k="${k}" data-v="0" aria-label="Missed">${ICON.x}</button>
-        <button class="mark done ${s === 1 ? "on" : ""} ${h.link ? "auto" : ""}" data-act="mark" data-h="${h.id}" data-k="${k}" data-v="1" aria-label="Done">${ICON.check}</button>
+        <button class="mark miss ${s === 0 ? "on" : ""} ${h.link ? "auto" : ""}" data-act="mark" data-h="${esc(h.id)}" data-k="${k}" data-v="0" aria-label="Missed">${ICON.x}</button>
+        <button class="mark done ${s === 1 ? "on" : ""} ${h.link ? "auto" : ""}" data-act="mark" data-h="${esc(h.id)}" data-k="${k}" data-v="1" aria-label="Done">${ICON.check}</button>
       </div></div>`;
   }
   return html + `</div>` + spentSection(k) + thoughtsSection(k);
@@ -1372,7 +1475,7 @@ function tilePicker() {
 
 function entryCard(e) {
   const ed = new Date(e.updated || e.created);
-  return `<button class="jcard" data-act="open-entry" data-id="${e.id}"><div class="jt ${e.title ? "" : "untitled"}">${esc(e.title || "Untitled")}</div>
+  return `<button class="jcard" data-act="open-entry" data-id="${esc(e.id)}"><div class="jt ${e.title ? "" : "untitled"}">${esc(e.title || "Untitled")}</div>
     ${e.body ? `<div class="jp">${esc(e.body)}</div>` : ""}<div class="jm num">${wordCount(e.body)} words, ${pad(ed.getHours())}:${pad(ed.getMinutes())}</div></button>`;
 }
 function lockedInvite(act) {
@@ -1397,26 +1500,33 @@ function viewJournal() {
   const all = db.journal.slice().sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
   const now = new Date(), ms = monthStartKey(now.getFullYear(), now.getMonth());
   const daysThisMonth = new Set(all.filter(e => e.date >= ms).map(e => e.date)).size;
-  const words = all.reduce((n, e) => n + wordCount(e.body) + wordCount(e.title), 0);
+  const words = all.reduce((n, e) => n + entryWords(e), 0);
   let html = `<header class="top"><div class="title-row"><div><h1>Journal</h1></div>
     <div class="hbtns"><button class="icon-btn plain gear" data-act="settings" aria-label="Settings">${ICON.gear}</button><button class="icon-btn" data-act="write" data-k="${t}" aria-label="Write today">${ICON.pen}</button></div></div></header>`;
   if (!all.length) return html + `<div class="mt"></div><button class="invite" data-act="write" data-k="${t}"><span class="pen">${ICON.pen}</span><span><b>Start your first entry</b><span>Give it a heading, then write whatever's on your mind. Everything stays on this phone.</span></span></button>`;
   html += `<div class="jstats"><span><b class="num">${all.length}</b> entr${all.length === 1 ? "y" : "ies"}</span><span><b class="num">${daysThisMonth}</b> day${daysThisMonth === 1 ? "" : "s"} written this month</span><span><b class="num">${words.toLocaleString()}</b> words</span></div>`;
   html += `<label class="search">${ICON.search}<input type="search" id="jsearch" placeholder="Search your entries" value="${esc(ui.jq || "")}"></label>`;
   const hit = e => !q || (e.title + "\n" + e.body).toLowerCase().includes(q);
-  const shown = all.filter(hit);
-  if (!shown.length) return html + `<div class="card pad empty-state mt">No entries match "${esc(ui.jq)}".</div>`;
+  const matches = all.filter(hit), limit = ui.jlimit || JOURNAL_PAGE, shown = matches.slice(0, limit);
+  if (!matches.length) return html + `<div class="card pad empty-state mt">No entries match "${esc(ui.jq)}".</div>`;
   const hl = s => { const x = esc(s); if (!q) return x; const i = x.toLowerCase().indexOf(esc(q)); return i < 0 ? x : x.slice(0, i) + "<mark>" + x.slice(i, i + esc(q).length) + "</mark>" + x.slice(i + esc(q).length); };
   const snippet = b => { if (!q) return b; const i = b.toLowerCase().indexOf(q); return i > 60 ? "…" + b.slice(i - 40) : b; };
   let cur = "";
+  const byDate = spendMaps();
   for (const e of shown) {
     const d = parse(e.date), mk = `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
     if (mk !== cur) { html += `${cur ? "</div>" : ""}<h2 class="section">${mk}</h2><div class="card">`; cur = mk; }
-    html += `<button class="jrow" data-act="open-entry" data-id="${e.id}"><div class="jd"><b class="num">${d.getDate()}</b><span>${WD[d.getDay()]}</span></div>
-      <div class="jx"><div class="jt ${e.title ? "" : "untitled"}">${e.title ? hl(e.title) : "Untitled"}</div>${e.body ? `<div class="jp">${hl(snippet(e.body).replace(/\s+/g, " "))}</div>` : ""}${(() => { const sp = spentOn(e.date).reduce((a, x) => a + Number(x.amount), 0); return sp ? `<div class="jm num">₹${inr(sp)} spent that day</div>` : ""; })()}</div></button>`;
+    html += `<button class="jrow" data-act="open-entry" data-id="${esc(e.id)}"><div class="jd"><b class="num">${d.getDate()}</b><span>${WD[d.getDay()]}</span></div>
+      <div class="jx"><div class="jt ${e.title ? "" : "untitled"}">${e.title ? hl(e.title) : "Untitled"}</div>${e.body ? `<div class="jp">${hl(snippet(e.body).replace(/\s+/g, " "))}</div>` : ""}${(() => { const sp = (byDate.get(e.date) || []).reduce((a, x) => a + Number(x.amount), 0); return sp ? `<div class="jm num">₹${inr(sp)} spent that day</div>` : ""; })()}</div></button>`;
   }
-  return html + `</div>`;
+  html += `</div>`;
+  // Long journals are shown a page at a time, so years of entries don't slow the tab down.
+  if (matches.length > shown.length) html += `<button class="btn secondary block mt" data-act="jmore">Show older entries (${(matches.length - shown.length).toLocaleString()} more)</button>`;
+  return html;
 }
+const JOURNAL_PAGE = 60;
+const _wordCache = new WeakMap();
+function entryWords(e) { let n = _wordCache.get(e); if (n == null) { n = wordCount(e.body || "") + wordCount(e.title || ""); _wordCache.set(e, n); } return n; }
 
 /* ----- Month ----- */
 function monthHeader(title) {
@@ -1501,13 +1611,13 @@ function monthGrid(hs) {
   head += `<th class="pct">%</th></tr>`;
   let body = "";
   for (const h of hs) {
-    body += `<tr style="--hc:${hcolor(h)}"><td class="hname"><button class="n" data-act="edit-habit" data-h="${h.id}" aria-label="Edit ${esc(h.name)}"><span>${esc(h.emoji || "")}</span><span>${esc(h.name)}</span></button></td>`;
+    body += `<tr style="--hc:${hcolor(h)}"><td class="hname"><button class="n" data-act="edit-habit" data-h="${esc(h.id)}" aria-label="Edit ${esc(h.name)}"><span>${esc(h.emoji || "")}</span><span>${esc(h.name)}</span></button></td>`;
     for (let i = 1; i <= n; i++) {
       const k = key(new Date(y, m, i));
       if (!active(h, k)) { body += `<td class="c ${k === t ? "tc" : ""}"><div class="cell x"></div></td>`; continue; }
       const s = status(h, k), fut = k > t;
       const cls = s === 1 ? "d" : s === 0 ? "m" : fut ? "f" : "";
-      body += `<td class="c ${k === t ? "tc" : ""}"><button class="cell ${cls}" ${fut ? "disabled" : `data-act="cycle" data-h="${h.id}" data-k="${k}"`} aria-label="${esc(h.name)} ${k}">${s === 1 ? ICON.check : s === 0 ? ICON.x : ""}</button></td>`;
+      body += `<td class="c ${k === t ? "tc" : ""}"><button class="cell ${cls}" ${fut ? "disabled" : `data-act="cycle" data-h="${esc(h.id)}" data-k="${k}"`} aria-label="${esc(h.name)} ${k}">${s === 1 ? ICON.check : s === 0 ? ICON.x : ""}</button></td>`;
     }
     const st = habitStats(h, a, b);
     body += `<td class="pct num">${pct(st.rate)}</td></tr>`;
@@ -1644,7 +1754,7 @@ function insightsBody() {
 
   // year heatmap
   html += `<div class="card pad mt"><div class="card-head"><div><div class="card-title">Year at a glance</div><div class="card-sub">Last 12 months, one square per day</div></div>
-    <select class="pill" data-act="year-habit"><option value="all">All habits</option>${db.habits.map(h => `<option value="${h.id}" ${ui.yearHabit === h.id ? "selected" : ""}>${esc(h.emoji || "")} ${esc(h.name)}</option>`).join("")}</select></div>
+    <select class="pill" data-act="year-habit"><option value="all">All habits</option>${db.habits.map(h => `<option value="${esc(h.id)}" ${ui.yearHabit === h.id ? "selected" : ""}>${esc(h.emoji || "")} ${esc(h.name)}</option>`).join("")}</select></div>
     ${yearHeat()}</div>`;
   return html;
 }
@@ -1752,11 +1862,11 @@ function viewSettings() {
     const t = todayKey();
     if (ui.fold_habits) html += `<div class="list mt fold-body">` + db.habits.map((h, i) => {
       const ended = h.end && h.end < t;
-      return `<div class="row"><div class="reorder"><button data-act="move" data-h="${h.id}" data-v="-1" ${i === 0 ? 'style="visibility:hidden"' : ""} aria-label="Move up">${ICON.up}</button>
-        <button data-act="move" data-h="${h.id}" data-v="1" ${i === db.habits.length - 1 ? 'style="visibility:hidden"' : ""} aria-label="Move down">${ICON.down}</button></div>
-        <div class="edit-hit" data-act="edit-habit" data-h="${h.id}">${emojiBox(h)}<div class="grow"><div class="name">${esc(h.name)}${ended ? '<span class="badge">Ended</span>' : ""}</div>
+      return `<div class="row"><div class="reorder"><button data-act="move" data-h="${esc(h.id)}" data-v="-1" ${i === 0 ? 'style="visibility:hidden"' : ""} aria-label="Move up">${ICON.up}</button>
+        <button data-act="move" data-h="${esc(h.id)}" data-v="1" ${i === db.habits.length - 1 ? 'style="visibility:hidden"' : ""} aria-label="Move down">${ICON.down}</button></div>
+        <div class="edit-hit" data-act="edit-habit" data-h="${esc(h.id)}">${emojiBox(h)}<div class="grow"><div class="name">${esc(h.name)}${ended ? '<span class="badge">Ended</span>' : ""}</div>
         <div class="meta">${h.link ? `Follows ${esc(h.link)}, ` : ""}from ${fmtShort(h.start)}${h.end ? " to " + fmtShort(h.end) : ""}</div></div>
-        </div><button class="edit-btn" data-act="edit-habit" data-h="${h.id}" aria-label="Edit ${esc(h.name)}">${ICON.pen}<span>Edit</span></button></div>`;
+        </div><button class="edit-btn" data-act="edit-habit" data-h="${esc(h.id)}" aria-label="Edit ${esc(h.name)}">${ICON.pen}<span>Edit</span></button></div>`;
     }).join("") + `</div>`;
   }
   if (!db.habits.length || ui.fold_habits) html += `<div class="mt"><button class="btn secondary block" data-act="new-habit">${ICON.plus}<span>Add a habit</span></button></div>`;
@@ -1828,8 +1938,8 @@ function habitSheet(h) {
     <h2 class="section">Mark it from Money</h2><div class="list"><div class="field"><label for="f-link">Follows</label><select id="f-link"><option value="">Nothing, I tick it myself</option>${M().categories.filter(c => c.counted).map(c => `<option value="${esc(c.name)}" ${draft.link === c.name ? "selected" : ""}>No ${esc(c.name.toLowerCase())}</option>`).join("")}</select></div></div>
     <div class="hint">Pick a spending category and the habit marks itself: done on days with no spend in it, missed on days with one. Good for "No eating out" or "No shopping".</div>
     <h2 class="section">When</h2><div class="list">
-      <div class="field"><label>Starts</label><input type="date" id="f-start" value="${draft.start}"></div>
-      <div class="field"><label>Ends</label><input type="date" id="f-end" value="${draft.end || ""}"></div></div>
+      <div class="field"><label>Starts</label><input type="date" id="f-start" value="${esc(draft.start)}"></div>
+      <div class="field"><label>Ends</label><input type="date" id="f-end" value="${esc(draft.end || "")}"></div></div>
     <div class="hint">Leave "Ends" empty to keep it going every month. Set an end date to track a habit just for one month.</div>
     ${isNew ? `<div class="mt"><button class="btn secondary block" data-sact="month-only">Just for ${MONTHS[ui.m]}</button></div>` :
       `<div class="mt2 row-btns"><button class="btn secondary" data-sact="end-today">${h.end ? "Resume" : "End today"}</button><button class="btn danger" data-sact="delete">Delete</button></div>`}`,
@@ -1869,8 +1979,8 @@ function daySheet(k) {
   const body = () => {
     const hs = habitsOn(k);
     return hs.map(h => { const s = status(h, k); return `<div class="habit-card" style="--hc:${hcolor(h)}"><div class="grow"><div class="name">${esc(h.emoji || "")} ${esc(h.name)}</div></div>
-      <div class="mark-btns"><button class="mark miss ${s === 0 ? "on" : ""}" data-sact="mark" data-h="${h.id}" data-v="0" aria-label="Missed">${ICON.x}</button>
-      <button class="mark done ${s === 1 ? "on" : ""}" data-sact="mark" data-h="${h.id}" data-v="1" aria-label="Done">${ICON.check}</button></div></div>`; }).join("")
+      <div class="mark-btns"><button class="mark miss ${s === 0 ? "on" : ""}" data-sact="mark" data-h="${esc(h.id)}" data-v="0" aria-label="Missed">${ICON.x}</button>
+      <button class="mark done ${s === 1 ? "on" : ""}" data-sact="mark" data-h="${esc(h.id)}" data-v="1" aria-label="Done">${ICON.check}</button></div></div>`; }).join("")
       || `<div class="empty-state">No habits on this day.</div>`;
   };
   const es = journalLocked() ? [] : entriesOn(k);
@@ -1896,7 +2006,8 @@ document.addEventListener("click", e => {
   const a = b.dataset.act, v = b.dataset.v;
   const h = b.dataset.h && db.habits.find(x => x.id === b.dataset.h);
   switch (a) {
-    case "tab": ui.tab = v; window.scrollTo(0, 0); render(); break;
+    case "tab": ui.tab = v; ui.jlimit = 0; window.scrollTo(0, 0); render(); break;
+    case "jmore": ui.jlimit = (ui.jlimit || JOURNAL_PAGE) + 200; rerender(); break;
     case "settings": if (ui.tab !== "settings") ui.back = ui.tab; ui.tab = "settings"; window.scrollTo(0, 0); render();
       if (v === "money") setTimeout(() => { const el = document.getElementById("money-settings"); el && el.scrollIntoView(); }, 30); break;
     case "settings-back": ui.tab = ui.back || "today"; window.scrollTo(0, 0); render(); break;
@@ -1912,8 +2023,8 @@ document.addEventListener("click", e => {
     case "toggle-table": ui.showTable = !ui.showTable; rerender(); break;
     case "density": M().density = v; save(); rerender(); toast({ a: "Comfortable rows", b: "Compact rows", c: "Ledger rows" }[v]); break;
     case "cat-count": { const c = M().categories.find(x => x.name === v); if (c) { c.counted = !c.counted; M().categories = M().categories.slice(); moneyChanged(); save(); rerender(); } break; }
-    case "import-expenses": csvImportNext = true; externalOpen = true; openFile(); break;
-    case "export-expenses": requirePin("to export your expenses").then(ok => { if (ok) { externalOpen = true; exportExpensesCSV(); } }); break;
+    case "import-expenses": csvImportNext = true; openFile(); break;
+    case "export-expenses": requirePin("to export your expenses").then(ok => { if (ok) { exportExpensesCSV(); } }); break;
     case "day": { const nk = key(addDays(parse(ui.day), +v)); if (nk <= todayKey()) { ui.day = nk; rerender(); } break; }
     case "goto-day": ui.day = v; rerender(); break;
     case "mark": { const k = b.dataset.k, nv = +v; setStatus(h, k, status(h, k) === nv ? undefined : nv); haptic(); rerender(); break; }
@@ -1934,7 +2045,7 @@ document.addEventListener("click", e => {
       if (db.journalSec.bio) { db.journalSec.bio = false; save(); rerender(); }
       else askBiometric(ok => { if (ok) { db.journalSec.bio = true; save(); toast("Fingerprint opens the journal"); rerender(); } });
       break;
-    case "export-journal": requirePin("to export your journal").then(ok => ok && unlockJournal("to export your journal", true)).then(ok => { if (ok) { externalOpen = true; exportJournal(); } }); break;
+    case "export-journal": requirePin("to export your journal").then(ok => ok && unlockJournal("to export your journal", true)).then(ok => { if (ok) { exportJournal(); } }); break;
     case "lock-on": pinSetup(); break;
     case "lock-off": requirePin("to turn off the app lock").then(ok => { if (ok) { delete db.security; save(); toast("App lock is off"); rerender(); } }); break;
     case "pin-change": requirePin("to change your PIN").then(ok => ok && pinSetup()); break;
@@ -1953,10 +2064,10 @@ document.addEventListener("click", e => {
     case "week-start": db.settings.weekStart = +v; save(); rerender(); break;
     case "fold": ui["fold_" + v] = !ui["fold_" + v]; rerender(); break;
     case "tiles": db.settings.tiles = v; save(); rerender(); toast(TILE_STYLES.find(x => x[0] === v)[1] + " tiles"); break;
-    case "export-csv": requirePin("to export your habits").then(ok => { if (ok) { externalOpen = true; exportMonthCSV(); } }); break;
-    case "export-csv-all": requirePin("to export your habits").then(ok => { if (ok) { externalOpen = true; exportAllCSV(); } }); break;
+    case "export-csv": requirePin("to export your habits").then(ok => { if (ok) { exportMonthCSV(); } }); break;
+    case "export-csv-all": requirePin("to export your habits").then(ok => { if (ok) { exportAllCSV(); } }); break;
     case "backup": requirePin("to make a backup").then(ok => ok && unlockJournal("to back up your journal", true)).then(ok => ok && makeBackup()); break;
-    case "restore": requirePin("to restore a backup. It replaces what's on this phone.").then(ok => { if (ok) { externalOpen = true; openFile(); } }); break;
+    case "restore": requirePin("to restore a backup. It replaces what's on this phone.").then(ok => { if (ok) { openFile(); } }); break;
     case "demo":
       if ((db.habits.length || M().expenses.some(e => !e.seed)) && !b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = "This replaces your habits and spends. Tap again to continue."; break; }
       requirePin("to replace your habits and spends with sample data").then(ok => { if (ok) { loadDemo(); toast("Sample data loaded"); ui.tab = "today"; render(); } }); break;
@@ -1973,8 +2084,12 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("input", e => {
   if (e.target.id === "jsearch") {
-    ui.jq = e.target.value; const pos = e.target.selectionStart;
-    rerender(); const i = document.getElementById("jsearch"); if (i) { i.focus(); i.setSelectionRange(pos, pos); }
+    // wait for a pause in typing, so long journals don't redraw on every key
+    ui.jq = e.target.value; ui.jlimit = 0; clearTimeout(ui.jqTimer);
+    ui.jqTimer = setTimeout(() => {
+      const cur = document.getElementById("jsearch"); if (!cur) return;
+      const pos = cur.selectionStart; rerender(); const i = document.getElementById("jsearch"); if (i) { i.focus(); i.setSelectionRange(pos, pos); }
+    }, 250);
   }
 });
 document.addEventListener("change", e => {
@@ -2021,19 +2136,25 @@ function toast(msg) {
   clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 1800);
 }
 function saveFile(name, mime, content) {
-  if (window.Android && Android.saveFile) { Android.saveFile(name, mime, content); return; }
+  if (window.Android && Android.saveFile) { externalOpen = true; Android.saveFile(name, mime, content); return; }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([content], { type: mime }));
   a.download = name; document.body.appendChild(a); a.click(); a.remove();
 }
 function openFile() {
-  if (window.Android && Android.openFile) { Android.openFile(); return; }
+  if (window.Android && Android.openFile) { externalOpen = true; Android.openFile(); return; }
   document.getElementById("filePick").click();
 }
 document.getElementById("filePick").addEventListener("change", async e => {
   const f = e.target.files[0]; if (f) window.onFileOpened(await f.text()); e.target.value = "";
 });
-const csvCell = s => /[",\n]/.test(s) ? `"${String(s).replace(/"/g, '""')}"` : String(s);
+// Text that starts like a formula (=, +, -, @) gets a leading apostrophe, so a spreadsheet shows it
+// as text instead of running it. Plain numbers, including negative ones, are left alone.
+const csvCell = v => {
+  let s = String(v);
+  if (typeof v !== "number" && /^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s;
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
 function exportMonthCSV() {
   const { y, m } = ui, n = daysInMonth(y, m), hs = habitsInMonth(y, m);
   const a = monthStartKey(y, m), b = monthEndKey(y, m);
@@ -2187,9 +2308,10 @@ async function checkPin(pin) {
   return diff === 0;
 }
 // After 5 wrong PINs, wait 30s; each further 5 doubles it.
-function lockoutLeft() { const s = sec(); return s && s.until > Date.now() ? Math.ceil((s.until - Date.now()) / 1000) : 0; }
-function noteFail() { const s = sec(); s.fails = (s.fails || 0) + 1; if (s.fails % 5 === 0) s.until = Date.now() + 30000 * Math.pow(2, s.fails / 5 - 1); save(); }
-function noteOk() { const s = sec(); if (s.fails || s.until) { s.fails = 0; s.until = 0; save(); } }
+// The same rule guards the journal PIN (pass db.journalSec). Saved at once, so closing the app doesn't reset it.
+function lockoutLeft(s = sec()) { return s && s.until > Date.now() ? Math.ceil((s.until - Date.now()) / 1000) : 0; }
+function noteFail(s = sec()) { s.fails = (s.fails || 0) + 1; if (s.fails % 5 === 0) s.until = Date.now() + 30000 * Math.pow(2, Math.min(s.fails / 5 - 1, 12)); save(); flushSave(); }
+function noteOk(s = sec()) { if (s && (s.fails || s.until)) { s.fails = 0; s.until = 0; save(); } }
 
 const bioAvailable = () => !!(window.Android && Android.canUseBiometric && Android.canUseBiometric());
 let bioCb = null;
@@ -2222,7 +2344,7 @@ function wireKeypad(root, opts) {
     if (k === "bio") return opts.onBio && opts.onBio();
     if (k === "del") { val = val.slice(0, -1); return paint(); }
     if (k !== "n") return;
-    const wait = lockoutLeft(); if (opts.guard && wait) { sub.textContent = `Too many tries. Wait ${wait}s.`; return; }
+    const wait = opts.guard ? lockoutLeft(opts.guard === true ? sec() : opts.guard()) : 0; if (wait) { sub.textContent = `Too many tries. Wait ${wait}s.`; return; }
     if (val.length >= opts.len) return;
     val += b.dataset.v; paint();
     if (val.length === opts.len) { api.busy = true; const v = val; await new Promise(r => setTimeout(r, 120)); try { await opts.onDone(v, api); } finally { api.busy = false; } }
@@ -2246,12 +2368,13 @@ function unlockJournal(reason, always) {
     let settled = false;
     const done = v => { if (!settled) { settled = true; if (v) journalOpen = true; resolve(v); if (v) rerender(); } };
     const bio = journalBio();
-    openSheet(`<div class="sheet-bar"><button data-sact="cancel">Cancel</button><h3></h3><span style="min-width:64px"></span></div>${keypadHTML({ title: "Journal PIN", sub: reason || "Enter the PIN for your journal", len: db.journalSec.len, bio })}`, el => {
+    const js = db.journalSec, wait = lockoutLeft(js);
+    openSheet(`<div class="sheet-bar"><button data-sact="cancel">Cancel</button><h3></h3><span style="min-width:64px"></span></div>${keypadHTML({ title: "Journal PIN", sub: wait ? `Too many tries. Wait ${wait}s.` : reason || "Enter the PIN for your journal", len: js.len, bio })}`, el => {
       el.querySelector('[data-sact="cancel"]').addEventListener("click", () => { closeSheet(); done(false); });
-      wireKeypad(el, { len: db.journalSec.len,
-        onBio: () => askBiometric(ok => { if (ok) { closeSheet(); done(true); } }),
-        onDone: async (pin, api) => { if (await checkJournalPin(pin)) { closeSheet(); done(true); } else { haptic(); api.shake("Wrong journal PIN. Try again."); } } });
-      if (bio && !always) setTimeout(() => askBiometric(ok => { if (ok) { closeSheet(); done(true); } }), 250);
+      wireKeypad(el, { len: js.len, guard: () => db.journalSec,
+        onBio: () => askBiometric(ok => { if (ok) { noteOk(js); closeSheet(); done(true); } }),
+        onDone: async (pin, api) => { if (await checkJournalPin(pin)) { noteOk(js); closeSheet(); done(true); } else { noteFail(js); api.shake(lockoutLeft(js) ? `Too many tries. Wait ${lockoutLeft(js)}s.` : "Wrong journal PIN. Try again."); } } });
+      if (bio && !always) setTimeout(() => askBiometric(ok => { if (ok) { noteOk(js); closeSheet(); done(true); } }), 250);
     }, () => done(false));
   });
 }
@@ -2288,6 +2411,7 @@ function showLock() {
   document.body.appendChild(lockEl);
   const unlock = () => {
     noteOk(); locked = false; lockEl.remove(); lockEl = null; document.querySelector("nav.tabs").style.visibility = ""; render();
+    if (pendingFileText != null) { const t = pendingFileText; pendingFileText = null; setTimeout(() => window.onFileOpened(t), 50); }
     if (ui.pendingOpen) { const t = ui.pendingOpen; ui.pendingOpen = null; window.openFromWidget(t); }
   };
   const kp = wireKeypad(lockEl, {
@@ -2366,12 +2490,12 @@ async function makeBackup() {
   const { security, journalSec, ...data } = db;
   const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(data)));
   const file = { format: "habits-backup", encrypted: true, v: 1, kdf: "PBKDF2-SHA256", iter: BACKUP_ITER, salt: toB64(salt), iv: toB64(iv), data: toB64(ct), created: new Date().toISOString() };
-  externalOpen = true;
   saveFile(`habits-backup-${todayKey()}.habits`, "application/octet-stream", JSON.stringify(file));
 }
 function applyRestore(d) {
   if (!d || !Array.isArray(d.habits) || typeof d.log !== "object") throw new Error("bad");
-  db = { habits: d.habits, log: d.log, journal: Array.isArray(d.journal) ? d.journal : [], settings: Object.assign({ theme: "system", weekStart: 1 }, d.settings || {}), security: db.security, journalSec: db.journalSec, money: d.money ? fixMoney(d.money) : db.money };
+  const c = cleanDb({ habits: d.habits, log: d.log, journal: d.journal, settings: d.settings, money: d.money || db.money });
+  db = { habits: c.habits, log: c.log, journal: c.journal, settings: c.settings, security: db.security, journalSec: db.journalSec, money: c.money };
   moneyChanged(); save(); applyTheme(); toast(`Restored ${db.habits.length} habits, ${db.journal.length} journal entries${d.money ? ` and ${allExpenses().length} spends` : ""}`); render();
 }
 let csvImportNext = false;
@@ -2387,7 +2511,8 @@ function parseCSV(text) {
     else cell += c;
   }
   if (cell || row.length) { row.push(cell); rows.push(row); }
-  return rows.map(r => r.map(x => x.trim()));
+  // undo the apostrophe csvCell puts in front of formula-like text
+  return rows.map(r => r.map(x => { x = x.trim(); return /^'[=+\-@]/.test(x) ? x.slice(1) : x; }));
 }
 function csvDate(v) {
   v = String(v || "").trim(); let m;
@@ -2402,7 +2527,12 @@ function importExpensesCSV(text) {
   const h = rows[hi].map(c => c.toLowerCase()), col = re => h.findIndex(c => re.test(c));
   const cDate = col(/^date$/), cMonth = col(/^month$/), cDesc = col(/^(what for|description|desc|details|note|item)$/), cCat = col(/^category$/),
     cPaid = col(/^(paid by|paid|payment|mode)$/), cAmt = col(/^amount$/);
-  const have = allExpenses().slice(); let added = 0, skipped = 0, incomes = 0, i = hi + 1;
+  // Spends already here, looked up by month, text, amount and card/bank (sameEntry also matches dates).
+  // Each one can stand for one row of the file, so two identical coffees on one day both come in.
+  const have = new Map(), sig = e => `${e.month}|${String(e.desc).trim()}|${Number(e.amount)}|${e.paidBy || BANK}`;
+  const remember = e => { const k = sig(e); let a = have.get(k); if (!a) have.set(k, a = []); a.push(e); };
+  allExpenses().forEach(remember);
+  let added = 0, skipped = 0, incomes = 0, i = hi + 1;
   for (; i < rows.length; i++) {
     const r = rows[i];
     if (!r.some(Boolean)) break;
@@ -2410,11 +2540,12 @@ function importExpensesCSV(text) {
     const date = cDate >= 0 ? csvDate(r[cDate]) : "";
     const month = date ? date.slice(0, 7) : (/^\d{4}-\d{2}$/.test(r[cMonth] || "") ? r[cMonth] : "");
     if (!(amount > 0) || !month) { skipped++; continue; }
-    let category = (cCat >= 0 && r[cCat]) || "Other";
+    let category = ((cCat >= 0 && r[cCat]) || "Other").slice(0, 200);
     if (!M().categories.some(c => c.name === category)) M().categories = M().categories.concat([{ name: category, counted: true }]);
-    const entry = { date, month, desc: (cDesc >= 0 && r[cDesc]) || category, amount, category, paidBy: /card/i.test(cPaid >= 0 ? r[cPaid] : "") ? CARD : BANK };
-    if (have.some(e => sameEntry(e, entry))) { skipped++; continue; }
-    const e = { id: uid(), ...entry }; M().expenses.push(e); have.push(e); added++;
+    const entry = { date, month, desc: ((cDesc >= 0 && r[cDesc]) || category).slice(0, 500), amount, category, paidBy: /card/i.test(cPaid >= 0 ? r[cPaid] : "") ? CARD : BANK };
+    const bucket = have.get(sig(entry)), j = bucket ? bucket.findIndex(e => sameEntry(e, entry)) : -1;
+    if (j >= 0) { bucket.splice(j, 1); skipped++; continue; }
+    M().expenses.push({ id: uid(), ...entry }); added++;
   }
   // optional "Month, Income" block after a blank line
   const ii = rows.findIndex((r, j) => j >= i && /^month$/i.test(r[0] || "") && /^income$/i.test(r[1] || ""));
@@ -2426,6 +2557,15 @@ function importExpensesCSV(text) {
   toast(added || incomes ? `Imported ${added} spend${added === 1 ? "" : "s"}${incomes ? ` and ${incomes} month${incomes === 1 ? "" : "s"} of income` : ""}${skipped ? `. ${skipped} skipped (already here or no amount).` : ""}`
     : skipped ? `Nothing new: ${skipped} row${skipped === 1 ? " was" : "s were"} already here or had no amount` : "No spends found in that CSV");
 }
+// The app hands over a picked file through the bridge, which copes with big backups better
+// than pasting the whole file into a script. If the app lock came up meanwhile, it waits.
+let pendingFileText = null;
+window.onFileReady = () => {
+  const t = window.Android && Android.takeOpenedFile ? Android.takeOpenedFile() : null;
+  if (t == null) return;
+  if (locked) { pendingFileText = t; return; }
+  window.onFileOpened(t);
+};
 window.onFileOpened = async text => {
   if (csvImportNext || !/^\s*\{/.test(text)) { csvImportNext = false; return importExpensesCSV(text); }
   let d;
@@ -2446,10 +2586,17 @@ window.onFileOpened = async text => {
 };
 
 /* lifecycle: lock again after 30s away (not when we sent the person to the file picker) */
-window.onAppPause = () => { pausedAt = Date.now(); if (journalLockOn() && journalOpen && !externalOpen) { journalOpen = false; closeWriter(true); if (!locked) rerender(); } };
+window.onAppPause = () => {
+  if (writerEl && writerEl._persist) writerEl._persist();
+  flushSave();
+  pausedAt = Date.now();
+  if (journalLockOn() && journalOpen && !externalOpen) { journalOpen = false; closeWriter(true); if (!locked) rerender(); }
+};
+// Called on both the page's and the app's resume, so it must be safe to run twice.
 function maybeRelock() {
+  // Coming back from the file picker: nothing locks again, but only this once (lock or no lock).
+  if (externalOpen) { externalOpen = false; pausedAt = 0; return; }
   if (!lockOn() || locked) return;
-  if (externalOpen) { externalOpen = false; return; }
   if (pausedAt && Date.now() - pausedAt > 30000) showLock();
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden) window.onAppPause(); else maybeRelock(); });
@@ -2475,6 +2622,7 @@ window.onAppResume.last = todayKey();
 applyTheme();
 applyWidgetMarks();
 pushWidgets();
+syncPrivacy();
 if (lockOn()) showLock(); else render();
 </script>
 </body>

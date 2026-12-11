@@ -11,6 +11,10 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
+import android.view.WindowManager;
+import android.webkit.WebResourceRequest;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.JavascriptInterface;
@@ -26,11 +30,13 @@ import com.manoz.habits.widget.Widgets;
 
 import org.json.JSONObject;
 
-import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 
 /**
  * Hosts the habit tracker UI (assets/index.html) in a full-screen WebView.
@@ -45,13 +51,20 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private FrameLayout root;
+    /** Biggest file the app will open (a backup with decades of journal entries is far smaller). */
+    private static final int MAX_OPEN_BYTES = 150 * 1024 * 1024;
+
     private String pendingSave;
     private String pendingOpen;
+    private volatile String openedFile;
+    private boolean openedFileWaiting;
     private boolean pageReady;
+    private DataStore store;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        store = DataStore.get(this);
 
         Window w = getWindow();
         w.setStatusBarColor(Color.TRANSPARENT);
@@ -99,31 +112,51 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
-        s.setDatabaseEnabled(true);
-        s.setAllowFileAccess(true);
+        // The page is a bundled asset: it needs no file system or content access of its own
+        // (assets load regardless), and it never navigates anywhere else.
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
         s.setTextZoom(100);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setWebViewClient(new WebViewClient() {
             @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
+                return !req.getUrl().toString().startsWith("file:///android_asset/");
+            }
+
+            @Override
             public void onPageFinished(WebView view, String url) {
                 pageReady = true;
                 deliverOpen();
+                deliverFile();
             }
         });
         pendingOpen = getIntent() != null ? getIntent().getStringExtra("open") : null;
         web.setWebChromeClient(new WebChromeClient());
         web.addJavascriptInterface(new Bridge(), "Android");
         web.loadUrl("file:///android_asset/index.html");
+
+        // Android 16 stops calling onBackPressed for apps that target it, so back is handled
+        // through the newer callback there (and on 13+), and through onBackPressed before that.
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, (OnBackInvokedCallback) this::handleBack);
+        }
+    }
+
+    /** Lets the page close an open sheet or go back a tab first; otherwise leaves the app. */
+    private void handleBack() {
+        web.evaluateJavascript("window.handleBack ? window.handleBack() : false", value -> {
+            if (!"true".equals(value)) moveTaskToBack(true);
+        });
     }
 
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        // Let the page close an open sheet or go back a tab first.
+        if (Build.VERSION.SDK_INT >= 33) { handleBack(); return; }
         web.evaluateJavascript("window.handleBack ? window.handleBack() : false", value -> {
-            if (!"true".equals(value)) {
-                MainActivity.super.onBackPressed();
-            }
+            if (!"true".equals(value)) MainActivity.super.onBackPressed();
         });
     }
 
@@ -143,10 +176,24 @@ public class MainActivity extends Activity {
         web.evaluateJavascript(js, null);
     }
 
+    /** Hands a picked file to the page, which pulls it with takeOpenedFile(). */
+    private void deliverFile() {
+        if (!pageReady || !openedFileWaiting) return;
+        openedFileWaiting = false;
+        web.evaluateJavascript("window.onFileReady && window.onFileReady()", null);
+    }
+
     @Override
     protected void onPause() {
         super.onPause();
         if (web != null) web.evaluateJavascript("window.onAppPause && window.onAppPause()", null);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        // Anything the page saved is on disk before the app can be closed.
+        store.flush();
     }
 
     @Override
@@ -160,35 +207,59 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (resultCode != RESULT_OK || data == null || data.getData() == null) {
-            pendingSave = null;
+            if (requestCode == REQ_SAVE) { pendingSave = null; exportFile().delete(); }
             return;
         }
         Uri uri = data.getData();
-        if (requestCode == REQ_SAVE && pendingSave != null) {
-            try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
-                out.write(pendingSave.getBytes(StandardCharsets.UTF_8));
+        if (requestCode == REQ_SAVE) {
+            // If Android closed the app while the picker was open, the file waiting to be
+            // written comes back from private storage instead of memory.
+            String content = pendingSave;
+            File f = exportFile();
+            try {
+                if (content == null && f.exists()) content = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+                if (content == null) throw new IllegalStateException("nothing to write, please try again");
+                try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                    out.write(content.getBytes(StandardCharsets.UTF_8));
+                }
                 Toast.makeText(this, "Saved", Toast.LENGTH_SHORT).show();
             } catch (Exception e) {
                 Toast.makeText(this, "Could not save: " + e.getMessage(), Toast.LENGTH_LONG).show();
             }
             pendingSave = null;
+            f.delete();
         } else if (requestCode == REQ_OPEN) {
-            try (InputStream in = getContentResolver().openInputStream(uri);
-                 BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
-                StringBuilder sb = new StringBuilder();
-                String line;
-                while ((line = r.readLine()) != null) sb.append(line).append('\n');
-                String js = "window.onFileOpened && window.onFileOpened(" + JSONObject.quote(sb.toString()) + ")";
-                web.evaluateJavascript(js, null);
-            } catch (Exception e) {
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                byte[] chunk = new byte[64 * 1024];
+                int n;
+                while ((n = in.read(chunk)) > 0) {
+                    buf.write(chunk, 0, n);
+                    if (buf.size() > MAX_OPEN_BYTES) throw new IllegalStateException("the file is too big");
+                }
+                String text = buf.toString(StandardCharsets.UTF_8.name());
+                if (text.startsWith("\uFEFF")) text = text.substring(1);
+                openedFile = text;
+                openedFileWaiting = true;
+                deliverFile();
+            } catch (Exception | OutOfMemoryError e) {
                 Toast.makeText(this, "Could not open file: " + e.getMessage(), Toast.LENGTH_LONG).show();
             }
         }
     }
 
+    /** Where an export waits, in private storage, while the file picker is open. */
+    private File exportFile() {
+        return new File(getCacheDir(), "pending-export");
+    }
+
     private class Bridge {
         @JavascriptInterface
         public void saveFile(String name, String mime, String content) {
+            try (FileOutputStream out = new FileOutputStream(exportFile())) {
+                out.write(content.getBytes(StandardCharsets.UTF_8));
+            } catch (Exception ignored) {
+            }
             runOnUiThread(() -> {
                 pendingSave = content;
                 Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
@@ -275,6 +346,52 @@ public class MainActivity extends Activity {
 
         private void reply(boolean ok) {
             runOnUiThread(() -> web.evaluateJavascript("window.onBiometric && window.onBiometric(" + ok + ")", null));
+        }
+
+        /** All of the app's data as JSON; null before anything was saved, "!error" if it can't be read. */
+        @JavascriptInterface
+        public String loadData() {
+            return store.read();
+        }
+
+        /** Saves all of the app's data. Written in the background; the newest call wins. */
+        @JavascriptInterface
+        public void saveData(String json) {
+            store.write(json);
+        }
+
+        /** Waits until saved data is on disk. False if the last write failed. */
+        @JavascriptInterface
+        public boolean flushData() {
+            return store.flush();
+        }
+
+        /** Moves data that couldn't be read aside, so starting fresh never overwrites it. */
+        @JavascriptInterface
+        public void setAsideData() {
+            store.setAside();
+        }
+
+        /** The file picked in openFile(), once; null if there is none. */
+        @JavascriptInterface
+        public String takeOpenedFile() {
+            String t = openedFile;
+            openedFile = null;
+            return t;
+        }
+
+        /** With a lock on, keeps the app's screen out of the recent-apps preview. */
+        @JavascriptInterface
+        public void setSecureScreen(boolean on) {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 33) {
+                    setRecentsScreenshotEnabled(!on);
+                } else if (on) {
+                    getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                } else {
+                    getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                }
+            });
         }
 
         /** The page sends a fresh data snapshot for the home screen widgets. */

@@ -44,12 +44,13 @@ public class WidgetConfigActivity extends Activity {
         Bundle extras = getIntent().getExtras();
         if (extras != null) widgetId = extras.getInt(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
         if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) { finish(); return; }
+        // Only for this app's own widgets: other apps can start this screen too, and it shows
+        // a live preview of your habits and money.
         AppWidgetProviderInfo info = AppWidgetManager.getInstance(this).getAppWidgetInfo(widgetId);
-        if (info != null) {
-            try {
-                type = Widgets.typeOf(Class.forName(info.provider.getClassName()));
-            } catch (Exception ignored) {
-            }
+        if (info == null || info.provider == null || !getPackageName().equals(info.provider.getPackageName())) { finish(); return; }
+        try {
+            type = Widgets.typeOf(Class.forName(info.provider.getClassName()));
+        } catch (Exception ignored) {
         }
         style = Widgets.Style.load(this, widgetId);
         setContentView(buildUi());
