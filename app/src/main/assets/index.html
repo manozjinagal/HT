@@ -661,6 +661,62 @@ h2.sec-row small { margin-left: 0; }
 .jlock-ic svg { width: 28px; height: 28px; }
 .jlock b { display: block; color: var(--ink); font-size: 22px; font-weight: 800; font-stretch: 80%; }
 .jlock p { max-width: 32ch; margin: 8px auto 22px; font-size: 15px; }
+
+/* ---------- website on a laptop: sidebar like Instagram web, wider page, desktop type sizes.
+   Only the website (html.web) on a wide screen with a mouse; the phone app never matches. ---------- */
+.side-brand, .side-foot { display: none; }
+@media (min-width: 960px) and (hover: hover) {
+  html.web { --side: 244px; }
+  html.web body { font-size: 15px; background-size: 24px 24px; }
+  html.web nav.tabs { top: 0; bottom: 0; right: auto; width: var(--side); flex-direction: column; justify-content: flex-start;
+    border-top: 0; border-right: 1px solid var(--rule); padding: 30px 12px 18px; background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html.web nav.tabs .inner { flex: 1; flex-direction: column; gap: 4px; max-width: none; }
+  html.web nav.tabs button { flex: none; flex-direction: row; justify-content: flex-start; gap: 14px; padding: 12px 14px; border-radius: 10px;
+    font-size: 16px; font-weight: 500; color: var(--ink2); transition: background .15s; }
+  html.web nav.tabs button svg { width: 24px; height: 24px; flex: none; }
+  html.web nav.tabs button span { padding: 0; background: none !important; }
+  html.web nav.tabs button:hover { background: var(--sheet2, rgba(27,37,89,.06)); color: var(--ink); }
+  html.web nav.tabs button.on { color: var(--ink); font-weight: 800; background: var(--sheet); box-shadow: inset 0 0 0 1px var(--rule); }
+  html.web nav.tabs button.on svg { stroke-width: 2.4; }
+  html.web .side-brand { display: block; font-size: 34px; font-weight: 800; font-stretch: 75%; letter-spacing: -.01em; padding: 0 14px 28px; color: var(--ink); }
+  html.web .side-brand i { font-style: normal; display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--hi); margin-left: 4px; }
+  html.web .side-foot { display: flex; flex-direction: column; gap: 4px; margin-top: auto; }
+  html.web .side-acct { padding: 10px 14px 0; border-top: 1px solid var(--rule); margin-top: 8px; font-size: 13px; color: var(--ink3); line-height: 1.35; overflow: hidden; text-overflow: ellipsis; }
+  html.web .side-acct b { display: block; color: var(--ink2); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  html.web #app { max-width: 1120px; padding: 0 48px 56px; margin: 0 0 0 max(var(--side), calc(var(--side) + (100vw - var(--side) - 1120px) / 2)); }
+  html.web header.top { padding: 30px 0 14px; }
+  html.web header.top .gear { display: none; }
+  html.web body { min-height: 100vh; }
+  html.web .sheet .hname { min-width: 170px; max-width: 170px; }
+  html.web h1 { font-size: 40px; }
+  html.web .datehead .big { font-size: 76px; }
+  html.web .datehead .stack b { font-size: 24px; }
+  html.web h2.section { font-size: 16px; margin-top: 28px; }
+  html.web .sub, html.web .datehead .stack span { font-size: 14px; }
+  html.web .card-title { font-size: 18px; }
+  html.web .btn { padding: 10px 18px; font-size: 15px; }
+  html.web .hint { font-size: 13px; }
+  html.web .mark { width: 40px; height: 40px; }
+  html.web .tiles-compact .mark { width: 36px; height: 36px; }
+  html.web .tiles-compact .name, html.web .tiles-minimal .name { font-size: 15px; }
+  html.web .habit-card:hover { background: rgba(127,127,127,.04); }
+  html.web .day-switch { max-width: 520px; }
+  html.web .today-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr); gap: 36px; align-items: start; }
+  html.web .today-grid > .t-side > h2.section:first-child { margin-top: 0; }
+  html.web .t-side { position: sticky; top: 24px; }
+  html.web .toast { bottom: 32px; left: calc(50% + var(--side) / 2); }
+
+  /* sheets open as centred dialogs instead of sliding up from the bottom */
+  html.web .sheet-modal { left: var(--side); right: 0; top: 50%; bottom: auto; width: min(560px, calc(100vw - var(--side) - 48px)); max-height: 86vh;
+    border-radius: 14px; transform: translateY(-46%); opacity: 0; transition: transform .2s, opacity .2s; box-shadow: 0 24px 60px rgba(10,16,40,.25); }
+  html.web .sheet-modal.show { transform: translateY(-50%); opacity: 1; }
+  html.web .sheet-modal .grabber { visibility: hidden; height: 0; margin: 0 0 8px; }
+
+  /* sign-in screen: a card in the middle of the page */
+  html.web .lock.signin > div:last-child { background: var(--sheet); border: 1px solid var(--rule); border-radius: 14px; padding: 22px 24px 26px; max-width: 420px !important; }
+  html.web .lock.signin .lock-brand { font-size: 64px; }
+}
 </style>
 </head>
 <body>
@@ -852,7 +908,7 @@ function spentSection(k) {
 
 /* ---------- Money tab ---------- */
 function syncChip() {
-  if (!isSynced()) return `<button class="sync-chip" data-act="settings" data-v="money" aria-label="Google Sheet sync">On this phone</button>`;
+  if (!isSynced()) return `<button class="sync-chip" data-act="settings" data-v="money" aria-label="Google Sheet sync">${isWeb ? "Not linked to a sheet" : "On this phone"}</button>`;
   const q = M().queue.length;
   let cls = "ok", label = "Synced";
   if (syncing) { cls = "busy"; label = "Syncing"; } else if (syncError) { cls = "err"; label = q ? `${q} waiting` : "Offline"; } else if (q) { cls = "busy"; label = `${q} to sync`; }
@@ -1277,6 +1333,7 @@ function save() { delete db.fresh; localStorage.setItem(STORE, JSON.stringify(db
 const CLOUD_BUILTIN = { url: "", key: "" };   // filled in once the Supabase project exists
 const CLOUD_CFG = "habits.cloud.cfg", CLOUD_SESSION = "habits.cloud.session", CLOUD_BASE = "habits.cloud.base", CLOUD_META = "habits.cloud.meta";
 const isWeb = !window.Android;
+document.documentElement.classList.toggle("web", isWeb);
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const lsSet = (k, v) => v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v));
 function cloudCfg() {
@@ -1427,7 +1484,7 @@ async function cloudSync() {
     cloud.error = e.code === "42P01" || e.code === "PGRST205" ? "The habit_data table is missing. Run the setup SQL in Supabase." : (e.message || "Couldn't sync");
   } finally {
     cloud.busy = false;
-    if (ui.tab === "settings" && !locked) rerender();
+    if (ui.tab === "settings" && !locked) rerender(); else if (!locked) renderTabs();
     if (cloud.again) { cloud.again = false; cloudSoon(300); }
   }
 }
@@ -1633,8 +1690,12 @@ function rerender() { render.sameView = true; render(); }
 
 function renderTabs() {
   const tabs = [["today", "Today", ICON.tabToday], ["month", "Month", ICON.tabMonth], ["journal", "Journal", ICON.tabJournal], ["money", "Money", ICON.tabMoney]];
-  document.getElementById("tabs").innerHTML = tabs.map(([id, label, ic]) =>
-    `<button class="${ui.tab === id ? "on" : ""}" data-act="tab" data-v="${id}">${ic}<span>${label}</span></button>`).join("");
+  const s = isWeb && cloudSession();
+  document.getElementById("tabs").innerHTML = `<div class="side-brand">Habits<i></i></div>` + tabs.map(([id, label, ic]) =>
+    `<button class="${ui.tab === id ? "on" : ""}" data-act="tab" data-v="${id}">${ic}<span>${label}</span></button>`).join("")
+    + `<div class="side-foot"><button class="${ui.tab === "settings" ? "on" : ""}" data-act="settings">${ICON.gear}<span>Settings</span></button>`
+    + `<button data-act="new-habit">${ICON.plus}<span>New habit</span></button>`
+    + (s ? `<div class="side-acct"><b>${esc(s.email || "Signed in")}</b>${cloud.busy ? "Syncing…" : cloud.error ? "Not synced" : cloud.last ? "Synced " + timeAgo(cloud.last) : ""}</div>` : "") + `</div>`;
 }
 
 function emojiBox(h, size) {
@@ -1665,6 +1726,7 @@ function viewToday() {
   if (!db.habits.length) return html + emptyState("Add the habits you want to track this month. Then tick them off each day.") + thoughtsSection(k);
   if (!hs.length) return html + `<div class="card pad empty-state">No habits were active on this day.</div>` + thoughtsSection(k);
   const missed = hs.filter(h => status(h, k) === 0).length;
+  html += `<div class="today-grid"><div class="t-main">`;
   html += `<div class="tally"><div class="line"><b>${r === 1 ? "Everything done" : done === 0 ? (isToday ? `${hs.length} habit${hs.length === 1 ? "" : "s"} to do today` : "Nothing marked done") : `${done} of ${hs.length} done`}</b>
     <span class="num">${missed ? `${missed} missed` : ""}</span></div>
     <div class="ticks">${hs.map(h => { const v = status(h, k); return `<i class="${v === 1 ? "d" : v === 0 ? "m" : ""}" style="--hc:${hcolor(h)}"></i>`; }).join("")}</div></div>`;
@@ -1683,7 +1745,7 @@ function viewToday() {
         <button class="mark done ${s === 1 ? "on" : ""} ${h.link ? "auto" : ""}" data-act="mark" data-h="${h.id}" data-k="${k}" data-v="1" aria-label="Done">${ICON.check}</button>
       </div></div>`;
   }
-  return html + `</div>` + spentSection(k) + thoughtsSection(k);
+  return html + `</div></div><div class="t-side">` + spentSection(k) + thoughtsSection(k) + `</div></div>`;
 }
 
 const TILE_STYLES = [["compact", "Compact"], ["detailed", "Detailed"], ["minimal", "Minimal"]];
