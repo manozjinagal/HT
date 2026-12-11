@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main, claude/project-thread-it59ok]
+    branches: [main, claude/project-thread-it59ok, claude/project-thread-bcms8m]
   pull_request:
   workflow_dispatch:
 
@@ -24,6 +24,9 @@ jobs:
       # AGP downloads any missing platform itself.
 
       - name: Build APK
+        env:
+          # The sync test branch builds "Habits Sync" with its own app id, so it installs next to Habits.
+          SYNC_TEST: ${{ github.ref == 'refs/heads/claude/project-thread-bcms8m' && '1' || '0' }}
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
@@ -49,7 +52,7 @@ jobs:
       # Pull requests publish a "preview" pre-release with a fixed download link,
       # so a build can be installed straight from the phone before merging.
       - name: Publish preview pre-release
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref != 'claude/project-thread-bcms8m'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -77,3 +80,18 @@ jobs:
             --prerelease \
             --title "Habits + Money test build (1.0.${{ github.run_number }})" \
             --notes "Habits with the Money tab from Wealfy. Open this page on your phone, tap Habits-money-preview.apk and install. It updates over Habits and keeps your habits and journal."
+
+      # The web sync branch publishes "Habits Sync", a separate app for testing sign-in and sync.
+      - name: Publish Habits Sync test build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/claude/project-thread-bcms8m'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp out/Habits-1.0.${{ github.run_number }}.apk out/Habits-Sync.apk
+          gh release delete sync-preview --cleanup-tag --yes --repo "${{ github.repository }}" || true
+          gh release create sync-preview out/Habits-Sync.apk \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --prerelease \
+            --title "Habits Sync test build (1.0.${{ github.run_number }})" \
+            --notes "Habits with sign-in and sync to the website. It's a separate app (Habits Sync), so it installs next to your current Habits app and doesn't touch its data. Tap Habits-Sync.apk to install."

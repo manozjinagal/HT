@@ -12,6 +12,15 @@ Want to try changes that aren't merged yet? Get the [preview APK](https://github
 
 To try Habits with the Money tab (the expense tracker from Wealfy, merged in), get the [Habits + Money test build](https://github.com/manozjinagal/HT/releases/download/money-preview/Habits-money-preview.apk). It's built from the `claude/project-thread-it59ok` branch and installs over Habits, keeping your habits and journal.
 
+## Website and sync (test)
+
+The `claude/project-thread-bcms8m` branch adds sign-in with email and password, and syncs your habits, journal and money between the phone and a website.
+
+- **Website**: https://manozjinagal.github.io/HT/ (GitHub Pages, built from this branch into `gh-pages`). It opens on a sign-in screen. Signing out removes the data from that browser.
+- **Habits Sync test app**: [Habits-Sync.apk](https://github.com/manozjinagal/HT/releases/download/sync-preview/Habits-Sync.apk). It has its own app id (`com.manoz.habits.sync`) and name, so it installs next to Habits instead of over it. Sign in from Settings, Account and sync. To bring your data across, back up in Habits and restore in Habits Sync, then sign in.
+- **Backend**: a free Supabase project. Run [`supabase/setup.sql`](supabase/setup.sql) once in its SQL Editor. Row-level security means each account can only read and write its own row. The project URL and publishable key in the app are meant to be public; the password and those policies protect the data. PIN locks stay on each device and are never uploaded.
+- **Sync**: each change is merged three ways (last synced copy, this device, the cloud), so edits made on the phone and the website at the same time are both kept.
+
 ## What it does
 
 - **Today**: tick each habit done (✓) or missed (✕), with your streak and the last 7 days at a glance. Switch to yesterday or earlier days to fill in what you forgot.

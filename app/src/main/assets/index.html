@@ -1266,7 +1266,239 @@ function load() {
   } catch (e) { /* fall through */ }
   return { habits: [], log: {}, journal: [], settings: { theme: "system", weekStart: 1 }, money: emptyMoney(), fresh: true };
 }
-function save() { delete db.fresh; localStorage.setItem(STORE, JSON.stringify(db)); pushWidgets(); }
+function save() { delete db.fresh; localStorage.setItem(STORE, JSON.stringify(db)); pushWidgets(); cloudSoon(); }
+
+/* ---------- cloud sync (Supabase): sign in with email + password, one private row per account ----------
+   The whole data set (minus the PIN locks, which stay on each device) is kept as one JSON document in the
+   table habit_data. Row-level security lets an account read and write only its own row.
+   Each save is merged three ways (last synced copy, this device, the cloud), so edits made on the phone
+   and on the website at the same time are both kept. The project URL and publishable (anon) key are public
+   by design: they only identify the project; the password and RLS are what protect the data. */
+const CLOUD_BUILTIN = { url: "", key: "" };   // filled in once the Supabase project exists
+const CLOUD_CFG = "habits.cloud.cfg", CLOUD_SESSION = "habits.cloud.session", CLOUD_BASE = "habits.cloud.base", CLOUD_META = "habits.cloud.meta";
+const isWeb = !window.Android;
+const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const lsSet = (k, v) => v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v));
+function cloudCfg() {
+  const c = CLOUD_BUILTIN.url && CLOUD_BUILTIN.key ? CLOUD_BUILTIN : lsGet(CLOUD_CFG);
+  return c && c.url && c.key ? { url: c.url.replace(/\/+$/, ""), key: c.key } : null;
+}
+const cloudSession = () => lsGet(CLOUD_SESSION);
+const cloudOn = () => !!(cloudCfg() && cloudSession());
+const cloud = { busy: false, again: false, error: "", timer: 0, last: (lsGet(CLOUD_META) || {}).last || 0 };
+
+async function cloudFetch(path, opts = {}, auth = true) {
+  const cfg = cloudCfg(); if (!cfg) throw new Error("Cloud sync isn't set up");
+  const go = async () => {
+    const h = { apikey: cfg.key, "Content-Type": "application/json", ...(opts.headers || {}) };
+    if (auth) h.Authorization = "Bearer " + cloudSession().access_token;
+    let r;
+    try { r = await fetch(cfg.url + path, { ...opts, headers: h }); } catch (e) { throw new Error("No internet connection"); }
+    const text = await r.text(); let body = null; try { body = text ? JSON.parse(text) : null; } catch (e) { body = text; }
+    return { status: r.status, body };
+  };
+  if (auth) {
+    const s = cloudSession(); if (!s) throw new Error("Signed out");
+    if (!s.expires_at || s.expires_at * 1000 < Date.now() + 60000) await cloudRefresh();
+  }
+  let res = await go();
+  if (auth && res.status === 401) { await cloudRefresh(); res = await go(); }
+  if (res.status >= 400) {
+    const b = res.body || {};
+    throw Object.assign(new Error(b.msg || b.error_description || b.message || b.error || "The server returned error " + res.status), { status: res.status, code: b.code || b.error_code });
+  }
+  return res.body;
+}
+function keepSession(b) {
+  const s = { access_token: b.access_token, refresh_token: b.refresh_token, expires_at: b.expires_at || Math.floor(Date.now() / 1000) + (b.expires_in || 3600), email: b.user && b.user.email, user: b.user && b.user.id };
+  const old = cloudSession();
+  if (old && old.user && s.user && old.user !== s.user) lsSet(CLOUD_BASE, null);   // another account: start a fresh merge
+  lsSet(CLOUD_SESSION, s);
+}
+async function cloudRefresh() {
+  const s = cloudSession(); if (!s) throw new Error("Signed out");
+  try { keepSession(await cloudFetch("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: JSON.stringify({ refresh_token: s.refresh_token }) }, false)); }
+  catch (e) {
+    if (e.status >= 400 && e.status < 500) { lsSet(CLOUD_SESSION, null); cloud.error = "Signed out. Sign in again to keep syncing."; if (isWeb) showSignIn(); }
+    throw e;
+  }
+}
+async function cloudSignIn(email, password) {
+  keepSession(await cloudFetch("/auth/v1/token?grant_type=password", { method: "POST", body: JSON.stringify({ email, password }) }, false));
+  cloud.error = ""; await cloudSync();
+}
+async function cloudSignUp(email, password) {
+  const b = await cloudFetch("/auth/v1/signup", { method: "POST", body: JSON.stringify({ email, password }) }, false);
+  if (b && b.access_token) { keepSession(b); cloud.error = ""; await cloudSync(); return true; }
+  return false;   // the project asks to confirm the email first
+}
+async function cloudSignOut() {
+  if (isWeb) { await cloudSync(); if (cloud.error) { toast("Couldn't save your latest changes, so you're still signed in. " + cloud.error); return false; } }
+  try { await cloudFetch("/auth/v1/logout", { method: "POST" }); } catch (e) { /* signing out locally is what matters */ }
+  lsSet(CLOUD_SESSION, null); lsSet(CLOUD_BASE, null); lsSet(CLOUD_META, null); cloud.last = 0; cloud.error = "";
+  if (isWeb) { localStorage.removeItem(STORE); location.reload(); }   // a browser may be shared: leave nothing behind
+  return true;
+}
+
+// What goes to the cloud: everything except the device's own PIN locks and the Google Sheet send queue.
+function syncable(d) {
+  const { security, journalSec, fresh, ...rest } = d;
+  const out = JSON.parse(JSON.stringify(rest));
+  if (out.money) delete out.money.queue;
+  return out;
+}
+const isEmptyData = d => !d || (!(d.habits || []).length && !(d.journal || []).length && !((d.money || {}).expenses || []).length && !((d.money || {}).sync));
+// Key order changes on the way through the database, so compare with sorted keys.
+const canon = v => JSON.stringify(v, (k, x) => isObj(x) ? Object.keys(x).sort().reduce((o, kk) => (o[kk] = x[kk], o), {}) : x);
+const same = (a, b) => canon(a) === canon(b);
+const ATOMIC = new Set(["money.sheetTx", "money.categories", "money.sync", "settings.tiles"]);
+const isObj = v => v && typeof v === "object" && !Array.isArray(v);
+const byId = a => Array.isArray(a) && a.every(x => isObj(x) && typeof x.id === "string") && new Set(a.map(x => x.id)).size === a.length;
+// Three-way merge. Where only one side changed, that change wins; where both changed the same thing, this device wins.
+function merge3(base, mine, theirs, path = "") {
+  if (same(mine, theirs)) return mine;
+  if (same(base, mine)) return theirs;
+  if (same(base, theirs)) return mine;
+  if (ATOMIC.has(path)) return mine;
+  if (isObj(mine) && isObj(theirs)) {
+    const b = isObj(base) ? base : {}, out = {};
+    for (const k of new Set([...Object.keys(theirs), ...Object.keys(mine)])) {
+      const inM = k in mine, inT = k in theirs, inB = k in b;
+      if (inM && inT) out[k] = merge3(b[k], mine[k], theirs[k], path ? path + "." + k : k);
+      else if (inM) { if (!inB || !same(b[k], mine[k])) out[k] = mine[k]; }          // theirs deleted it: keep only if I changed it
+      else if (!inB || !same(b[k], theirs[k])) out[k] = theirs[k];                   // I deleted it: keep only if they changed it
+    }
+    return out;
+  }
+  if (byId(mine) && byId(theirs) && (base == null || byId(base))) {
+    const bm = new Map((base || []).map(x => [x.id, x])), mm = new Map(mine.map(x => [x.id, x])), tm = new Map(theirs.map(x => [x.id, x]));
+    const mineMoved = (base || []).map(x => x.id).filter(i => mm.has(i)).join() !== mine.map(x => x.id).filter(i => bm.has(i)).join();
+    const order = [...(mineMoved ? mine : theirs).map(x => x.id), ...mine.map(x => x.id), ...theirs.map(x => x.id)].filter((v, i, a) => a.indexOf(v) === i);
+    const out = [];
+    for (const id of order) {
+      const m = mm.get(id), t = tm.get(id), bb = bm.get(id);
+      if (m && t) out.push(merge3(bb, m, t, path + "[]"));
+      else if (m) { if (!bb || !same(bb, m)) out.push(m); }
+      else if (t) { if (!bb || !same(bb, t)) out.push(t); }
+    }
+    return out;
+  }
+  return mine;
+}
+function applyCloudData(d) {
+  const keep = { security: db.security, journalSec: db.journalSec, queue: M().queue };
+  db = { ...d, habits: Array.isArray(d.habits) ? d.habits : [], log: d.log || {}, journal: Array.isArray(d.journal) ? d.journal : [],
+    settings: Object.assign({ theme: "system", weekStart: 1 }, d.settings || {}), money: fixMoney(d.money) };
+  if (keep.security) db.security = keep.security;
+  if (keep.journalSec) db.journalSec = keep.journalSec;
+  db.money.queue = keep.queue || [];
+  localStorage.setItem(STORE, JSON.stringify(db)); pushWidgets(); moneyChanged(); applyTheme();
+  if (!locked) rerender();
+}
+async function cloudSync() {
+  if (!cloudOn()) return;
+  if (cloud.busy) { cloud.again = true; return; }
+  cloud.busy = true; cloud.pending = false; clearTimeout(cloud.timer);
+  try {
+    for (let tries = 0; tries < 5; tries++) {
+      const base = lsGet(CLOUD_BASE);                 // {rev, snap}: what this device and the cloud last agreed on
+      const mine = syncable(db);
+      const rows = await cloudFetch("/rest/v1/habit_data?select=data,rev");
+      const row = rows && rows[0];
+      if (!row) {
+        const r = await cloudFetch("/rest/v1/habit_data", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ data: mine, rev: 1 }) }).catch(e => { if (e.status === 409) return null; throw e; });
+        if (!r) continue;
+        lsSet(CLOUD_BASE, { rev: 1, snap: mine }); break;
+      }
+      let next;
+      if (base && base.rev === row.rev) { if (same(base.snap, mine)) break; next = mine; }   // only this device changed
+      else {
+        next = !base && (db.fresh || isEmptyData(mine)) ? row.data : merge3(base ? base.snap : {}, mine, row.data);
+        if (!same(next, mine)) applyCloudData(next);
+        if (same(next, row.data)) { lsSet(CLOUD_BASE, { rev: row.rev, snap: next }); break; }
+      }
+      const upd = await cloudFetch(`/rest/v1/habit_data?rev=eq.${row.rev}`, { method: "PATCH", headers: { Prefer: "return=representation" },
+        body: JSON.stringify({ data: next, rev: row.rev + 1, updated_at: new Date().toISOString() }) });
+      if (upd && upd.length) { lsSet(CLOUD_BASE, { rev: row.rev + 1, snap: next }); break; }
+      // someone else saved in between: go round again and merge with theirs
+    }
+    cloud.error = ""; cloud.last = Date.now(); lsSet(CLOUD_META, { last: cloud.last });
+  } catch (e) {
+    cloud.error = e.code === "42P01" || e.code === "PGRST205" ? "The habit_data table is missing. Run the setup SQL in Supabase." : (e.message || "Couldn't sync");
+  } finally {
+    cloud.busy = false;
+    if (ui.tab === "settings" && !locked) rerender();
+    if (cloud.again) { cloud.again = false; cloudSoon(300); }
+  }
+}
+function cloudSoon(ms = 1500) { if (!cloudOn()) return; cloud.pending = true; clearTimeout(cloud.timer); cloud.timer = setTimeout(cloudSync, ms); }
+setInterval(() => { if (!document.hidden) cloudSync(); }, 120000);
+window.addEventListener("online", () => cloudSoon(500));
+window.addEventListener("focus", () => cloudSoon(500));
+
+function cloudSettings() {
+  const cfg = cloudCfg(), s = cloudSession();
+  let html = `<h2 class="section" id="cloud-settings">Account and sync</h2>`;
+  if (!cfg) return html + `<div class="hint" style="margin:0 4px 10px">Paste your Supabase project URL and publishable key once to turn on sign-in and sync.</div>
+    <div class="list"><div class="field"><input type="url" id="cloudUrl" style="text-align:left;color:var(--ink)" placeholder="https://xxxx.supabase.co" autocomplete="off"></div>
+    <div class="field"><input type="text" id="cloudKey" style="text-align:left;color:var(--ink)" placeholder="Publishable (anon) key" autocomplete="off"></div></div>
+    <div class="mt row-btns"><button class="btn" data-act="cloud-save-cfg">Save</button></div>`;
+  if (!s) return html + `<div class="hint" style="margin:0 4px 10px">Sign in to keep this ${isWeb ? "browser" : "phone"} and your other devices in sync.</div>
+    <div class="list"><div class="field"><input type="email" id="cloudEmail" style="text-align:left;color:var(--ink)" placeholder="Email" autocomplete="username"></div>
+    <div class="field"><input type="password" id="cloudPw" style="text-align:left;color:var(--ink)" placeholder="Password" autocomplete="current-password"></div></div>
+    ${cloud.error ? `<div class="hint" style="color:var(--red)">${esc(cloud.error)}</div>` : ""}
+    <div class="mt row-btns"><button class="btn" data-act="cloud-signin">Sign in</button><button class="btn secondary" data-act="cloud-signup">Create account</button></div>`;
+  return html + `<div class="list"><div class="status-card">Signed in as <b>${esc(s.email || "you")}</b><br>${cloud.busy ? "Syncing…" : cloud.last ? `Last synced <b>${timeAgo(cloud.last)}</b>` : "Not synced yet"}
+      ${cloud.error ? `<br><span style="color:var(--red)">${esc(cloud.error)}</span>` : ""}</div></div>
+    <div class="mt row-btns"><button class="btn" data-act="cloud-sync">Sync now</button><button class="btn danger" data-act="cloud-signout">Sign out</button></div>
+    <div class="hint">Habits, journal and money sync with your account. PIN locks stay on each device.${isWeb ? " Signing out removes your data from this browser; it stays safe in your account." : ""}</div>`;
+}
+async function cloudAction(a, btn) {
+  const val = id => ((document.getElementById(id) || {}).value || "").trim();
+  if (a === "cloud-save-cfg") {
+    const url = val("cloudUrl"), key = val("cloudKey");
+    if (!/^https:\/\/[\w-]+\.supabase\.co\/?$/.test(url)) return toast("Paste the Project URL, like https://xxxx.supabase.co");
+    if (key.length < 20) return toast("Paste the publishable (anon) key");
+    lsSet(CLOUD_CFG, { url, key }); return isWeb && !cloudSession() ? showSignIn() : rerender();
+  }
+  if (a === "cloud-sync") { cloudSync(); return rerender(); }
+  if (a === "cloud-signout") { if (await cloudSignOut()) { toast("Signed out"); rerender(); } return; }
+  const email = val("cloudEmail"), pw = (document.getElementById("cloudPw") || {}).value || "";
+  if (!/^\S+@\S+\.\S+$/.test(email)) return toast("Enter your email");
+  if (pw.length < 6) return toast("The password needs at least 6 characters");
+  const label = btn.textContent; btn.disabled = true; btn.textContent = a === "cloud-signin" ? "Signing in…" : "Creating…";
+  try {
+    if (a === "cloud-signin") { await cloudSignIn(email, pw); toast("Signed in and synced"); }
+    else if (await cloudSignUp(email, pw)) toast("Account created and synced");
+    else toast("Check your email to confirm the account, then sign in");
+    return true;
+  } catch (e) {
+    toast(/invalid login/i.test(e.message) ? "Wrong email or password" : /signups? not allowed/i.test(e.message) ? "New accounts are turned off for this app" : e.message);
+    return false;
+  } finally { btn.disabled = false; btn.textContent = label; if (ui.tab === "settings" && !locked) rerender(); }
+}
+
+/* the website opens on a sign-in screen; the phone app works offline and signs in from Settings */
+let signEl = null;
+function showSignIn() {
+  if (signEl) signEl.remove();
+  locked = true; closeSheet(true);
+  $app.innerHTML = ""; document.querySelector("nav.tabs").style.visibility = "hidden";
+  signEl = document.createElement("div"); signEl.className = "lock signin";
+  signEl.innerHTML = `<div class="lock-brand">Habits</div><div style="width:100%;max-width:360px">${cloudSettings().replace(/<h2[^>]*>.*?<\/h2>/, "")}</div>`;
+  document.body.appendChild(signEl);
+  signEl.addEventListener("click", async e => {
+    const b = e.target.closest("[data-act]"); if (!b || b.disabled) return;
+    e.stopPropagation();
+    if (b.dataset.act === "cloud-save-cfg") return cloudAction("cloud-save-cfg", b);
+    if (await cloudAction(b.dataset.act, b) && cloudSession()) {
+      signEl.remove(); signEl = null; locked = false; document.querySelector("nav.tabs").style.visibility = "";
+      if (lockOn()) showLock(); else render();
+    }
+  }, true);
+  signEl.addEventListener("keydown", e => { if (e.key === "Enter") { const b = signEl.querySelector('[data-act="cloud-signin"],[data-act="cloud-save-cfg"]'); b && b.click(); } });
+}
+
 
 /* ---------- home screen widgets (Android) ---------- */
 // The app sends the widgets a small snapshot: habits with ~400 days of marks, journal dates.
@@ -1882,6 +2114,7 @@ function viewSettings() {
     ${window.Android && Android.updateWidgets ? `<div class="row tight click" data-act="widget-private"><div class="grow"><div class="name">Hide details on widgets</div><div class="meta">Widgets show totals only, and ticking from the widget is off</div></div><span class="toggle ${db.settings.widgetPrivate ? "on" : ""}"></span></div>` : ""}
     ${lk ? `<div class="row tight click" data-act="pin-change"><div class="grow"><div class="name">Change PIN</div></div><span class="chev">${ICON.chev}</span></div>` : ""}
     </div><div class="hint">${journalLockOn() ? "The journal stays locked until you open it with its own PIN, and locks again when you leave the app. " : "Share the app with family but keep your writing private: turn on Journal lock and pick a PIN only you know. "}${lk ? "The app PIN opens habits and money. Exporting, backing up, restoring and erasing all need your PIN. The app locks again after 30 seconds away." : "With a PIN, nobody else can open the app, export your data or erase it."}</div>`;
+  html += cloudSettings();
   html += `<h2 class="section">Your data</h2><div class="list">
     <div class="row tight click" data-act="export-csv"><div class="grow"><div class="name">Export ${MONTHS[ui.m]} to Excel (CSV)</div><div class="meta">Habits as rows, dates as columns</div></div><span class="chev">${ICON.chev}</span></div>
     <div class="row tight click" data-act="export-csv-all"><div class="grow"><div class="name">Export everything to CSV</div><div class="meta">One row per habit per day</div></div><span class="chev">${ICON.chev}</span></div>
@@ -1889,7 +2122,7 @@ function viewSettings() {
     <div class="row tight click" data-act="export-journal"><div class="grow"><div class="name">Export journal as text</div><div class="meta">All entries in one file, newest first</div></div><span class="chev">${ICON.chev}</span></div>
     <div class="row tight click" data-act="backup"><div class="grow"><div class="name">Back up</div><div class="meta">Habits, journal and money, locked with a password you choose</div></div><span class="chev">${ICON.chev}</span></div>
     <div class="row tight click" data-act="restore"><div class="grow"><div class="name">Restore from backup</div><div class="meta">Replaces what's on this phone</div></div><span class="chev">${ICON.chev}</span></div>
-    </div><div class="hint">Everything stays on this phone. Uninstalling the app deletes it, so back up now and then.</div>`;
+    </div><div class="hint">${cloudOn() ? "Everything is also kept in your account, so it's safe if this device is lost." : "Everything stays on this phone. Uninstalling the app deletes it, so back up now and then."}</div>`;
   html += `<h2 class="section">More</h2><div class="list">
     <div class="row tight click" data-act="wipe"><div class="grow"><div class="name" style="color:var(--miss)">Erase all data</div><div class="meta">${lk ? "Needs your PIN" : "You'll need to set a PIN first"}</div></div></div></div>`;
   return html;
@@ -2019,6 +2252,7 @@ document.addEventListener("click", e => {
     case "density": M().density = v; save(); rerender(); toast({ a: "Comfortable rows", b: "Compact rows", c: "Ledger rows" }[v]); break;
     case "cat-count": { const c = M().categories.find(x => x.name === v); if (c) { c.counted = !c.counted; M().categories = M().categories.slice(); moneyChanged(); save(); rerender(); } break; }
     case "sync-now": syncNow(true); break;
+    case "cloud-save-cfg": case "cloud-sync": case "cloud-signout": case "cloud-signin": case "cloud-signup": cloudAction(a, b); break;
     case "sheet-connect": connectSheet((document.getElementById("syncUrl") || {}).value.trim(), b); break;
     case "sheet-guide": externalOpen = true; if (window.Android && Android.openUrl) Android.openUrl(SHEET_GUIDE); else window.open(SHEET_GUIDE, "_blank"); break;
     case "sheet-disconnect":
@@ -2509,7 +2743,7 @@ function maybeRelock() {
   if (externalOpen) { externalOpen = false; return; }
   if (pausedAt && Date.now() - pausedAt > 30000) showLock();
 }
-document.addEventListener("visibilitychange", () => { if (document.hidden) window.onAppPause(); else maybeRelock(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { window.onAppPause(); if (cloud.pending) cloudSync(); } else { maybeRelock(); cloudSoon(300); } });
 
 /* ---------- Android hooks ---------- */
 window.handleBack = () => {
@@ -2523,6 +2757,7 @@ window.handleBack = () => {
 window.onAppResume = () => {
   if (applyWidgetMarks()) { pushWidgets(); rerender(); }
   maybeRelock();
+  cloudSoon(300);
   const t = todayKey();
   if (window.onAppResume.last && window.onAppResume.last !== t) { if (ui.day === window.onAppResume.last) ui.day = t; rerender(); }
   window.onAppResume.last = t;
@@ -2533,7 +2768,8 @@ applyTheme();
 applyWidgetMarks();
 pushWidgets();
 if (isSynced()) syncNow(false);
-if (lockOn()) showLock(); else render();
+if (isWeb && !cloudSession()) showSignIn(); else if (lockOn()) showLock(); else render();
+if (cloudOn()) cloudSync();
 </script>
 </body>
 </html>

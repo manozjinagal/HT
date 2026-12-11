@@ -1,0 +1,10 @@
+{
+  "name": "Habits",
+  "short_name": "Habits",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e9eef3",
+  "theme_color": "#e9eef3",
+  "icons": [{ "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }]
+}

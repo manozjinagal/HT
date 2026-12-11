@@ -5,12 +5,17 @@ plugins {
 // versionCode comes from the CI run number so every release installs over the last one.
 def ciBuild = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
 
+// SYNC_TEST=1 builds the "Habits Sync" test app: its own app id and name, so it installs
+// next to the everyday Habits app instead of over it.
+def syncTest = System.getenv('SYNC_TEST') == '1'
+
 android {
     namespace 'com.manoz.habits'
     compileSdk 35
 
     defaultConfig {
-        applicationId 'com.manoz.habits'
+        applicationId syncTest ? 'com.manoz.habits.sync' : 'com.manoz.habits'
+        manifestPlaceholders = [appLabel: syncTest ? 'Habits Sync' : 'Habits']
         minSdk 26
         targetSdk 35
         versionCode ciBuild
