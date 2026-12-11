@@ -1452,32 +1452,75 @@ function applyCloudData(d) {
   localStorage.setItem(STORE, JSON.stringify(db)); pushWidgets(); moneyChanged(); applyTheme();
   if (!locked) rerender();
 }
+/* Where this copy syncs to:
+   - the website: your Supabase account (cloud)
+   - the phone in Wi-Fi mode: the shared copy the phone's little server hands to the laptop (native)
+   - the laptop page served by the phone: the phone, over Wi-Fi (lan)
+   All three hold one document with a revision number, so the same merge works for each. */
+const LAN = !!window.HT_LAN;
+const LAN_TOKEN = "habits.lan.token", LAN_BASE = "habits.lan.base", LAN_FLAG = "habits.lan.on";
+const hasLanServer = () => !!(window.Android && Android.lanStatus);
+const nativeLan = () => hasLanServer() && localStorage.getItem(LAN_FLAG) === "1";
+const cloudBackend = {
+  base: CLOUD_BASE,
+  async get() { const rows = await cloudFetch("/rest/v1/habit_data?select=data,rev"); return rows && rows[0] || null; },
+  async create(data) {
+    return !!(await cloudFetch("/rest/v1/habit_data", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ data, rev: 1 }) })
+      .catch(e => { if (e.status === 409) return null; throw e; }));
+  },
+  async update(data, rev) {
+    const r = await cloudFetch(`/rest/v1/habit_data?rev=eq.${rev}`, { method: "PATCH", headers: { Prefer: "return=representation" },
+      body: JSON.stringify({ data, rev: rev + 1, updated_at: new Date().toISOString() }) });
+    return !!(r && r.length);
+  },
+};
+const nativeBackend = {
+  base: LAN_BASE,
+  async get() { const r = JSON.parse(Android.lanGet() || "{}"); return r.rev ? r : null; },
+  async create(data) { return Android.lanPut(JSON.stringify(data), 0) > 0; },
+  async update(data, rev) { return Android.lanPut(JSON.stringify(data), rev) > 0; },
+};
+async function lanFetch(path, opts = {}) {
+  let r;
+  try { r = await fetch(path, { ...opts, headers: { "X-Token": localStorage.getItem(LAN_TOKEN) || "", "Content-Type": "application/json", ...(opts.headers || {}) } }); }
+  catch (e) { throw new Error("Can't reach your phone. Check it's on the same Wi-Fi and Wi-Fi mode is on."); }
+  if (r.status === 401) { localStorage.removeItem(LAN_TOKEN); showPair("Your phone forgot this laptop. Enter the code again."); throw new Error("Not paired"); }
+  return { status: r.status, body: await r.json().catch(() => ({})) };
+}
+const lanBackend = {
+  base: LAN_BASE,
+  async get() { const r = await lanFetch("/api/data"); return r.body.rev ? r.body : null; },
+  async create(data) { return (await lanFetch("/api/data?rev=0", { method: "PUT", body: JSON.stringify(data) })).status === 200; },
+  async update(data, rev) { return (await lanFetch(`/api/data?rev=${rev}`, { method: "PUT", body: JSON.stringify(data) })).status === 200; },
+};
+function backend() {
+  if (LAN) return localStorage.getItem(LAN_TOKEN) ? lanBackend : null;
+  if (nativeLan()) return nativeBackend;
+  return cloudOn() ? cloudBackend : null;
+}
+const syncOn = () => !!backend();
 async function cloudSync() {
-  if (!cloudOn()) return;
+  const be = backend(); if (!be) return;
   if (cloud.busy) { cloud.again = true; return; }
   cloud.busy = true; cloud.pending = false; clearTimeout(cloud.timer);
   try {
     for (let tries = 0; tries < 5; tries++) {
-      const base = lsGet(CLOUD_BASE);                 // {rev, snap}: what this device and the cloud last agreed on
+      const base = lsGet(be.base);                    // {rev, snap}: what this copy and the other side last agreed on
       const mine = syncable(db);
-      const rows = await cloudFetch("/rest/v1/habit_data?select=data,rev");
-      const row = rows && rows[0];
+      const row = await be.get();
       if (!row) {
-        const r = await cloudFetch("/rest/v1/habit_data", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ data: mine, rev: 1 }) }).catch(e => { if (e.status === 409) return null; throw e; });
-        if (!r) continue;
-        lsSet(CLOUD_BASE, { rev: 1, snap: mine }); break;
+        if (!(await be.create(mine))) continue;
+        lsSet(be.base, { rev: 1, snap: mine }); break;
       }
       let next;
-      if (base && base.rev === row.rev) { if (same(base.snap, mine)) break; next = mine; }   // only this device changed
+      if (base && base.rev === row.rev) { if (same(base.snap, mine)) break; next = mine; }   // only this side changed
       else {
         next = !base && (db.fresh || isEmptyData(mine)) ? row.data : merge3(base ? base.snap : {}, mine, row.data);
         if (!same(next, mine)) applyCloudData(next);
-        if (same(next, row.data)) { lsSet(CLOUD_BASE, { rev: row.rev, snap: next }); break; }
+        if (same(next, row.data)) { lsSet(be.base, { rev: row.rev, snap: next }); break; }
       }
-      const upd = await cloudFetch(`/rest/v1/habit_data?rev=eq.${row.rev}`, { method: "PATCH", headers: { Prefer: "return=representation" },
-        body: JSON.stringify({ data: next, rev: row.rev + 1, updated_at: new Date().toISOString() }) });
-      if (upd && upd.length) { lsSet(CLOUD_BASE, { rev: row.rev + 1, snap: next }); break; }
-      // someone else saved in between: go round again and merge with theirs
+      if (await be.update(next, row.rev)) { lsSet(be.base, { rev: row.rev + 1, snap: next }); break; }
+      // the other side saved in between: go round again and merge with theirs
     }
     cloud.error = ""; cloud.last = Date.now(); lsSet(CLOUD_META, { last: cloud.last });
   } catch (e) {
@@ -1488,12 +1531,19 @@ async function cloudSync() {
     if (cloud.again) { cloud.again = false; cloudSoon(300); }
   }
 }
-function cloudSoon(ms = 1500) { if (!cloudOn()) return; cloud.pending = true; clearTimeout(cloud.timer); cloud.timer = setTimeout(cloudSync, ms); }
-setInterval(() => { if (!document.hidden) cloudSync(); }, 120000);
+function cloudSoon(ms = 1500) { if (!syncOn()) return; cloud.pending = true; clearTimeout(cloud.timer); cloud.timer = setTimeout(cloudSync, ms); }
+setInterval(() => { if (!document.hidden) cloudSync(); }, LAN ? 8000 : 120000);   // over Wi-Fi it is cheap to check often
+window.onLanChanged = () => cloudSoon(100);
+window.onLanStatus = () => { if (ui.tab === "settings" && !locked) rerender(); };
 window.addEventListener("online", () => cloudSoon(500));
 window.addEventListener("focus", () => cloudSoon(500));
 
 function cloudSettings() {
+  if (LAN) return `<h2 class="section" id="cloud-settings">Your phone</h2><div class="list"><div class="status-card">Using the data on your phone over Wi-Fi<br>${cloud.busy ? "Syncing…" : cloud.last ? `Last synced <b>${timeAgo(cloud.last)}</b>` : "Not synced yet"}
+      ${cloud.error ? `<br><span style="color:var(--red)">${esc(cloud.error)}</span>` : ""}</div></div>
+    <div class="mt row-btns"><button class="btn" data-act="cloud-sync">Sync now</button><button class="btn danger" data-act="lan-disconnect">Disconnect</button></div>
+    <div class="hint">Changes you make here are saved on your phone within a few seconds. Disconnecting removes the data from this browser; it stays on your phone.</div>`;
+  if (hasLanServer() && (!cloudCfg() || nativeLan())) return lanSettings();
   const cfg = cloudCfg(), s = cloudSession();
   let html = `<h2 class="section" id="cloud-settings">Account and sync</h2>`;
   if (!cfg) return html + `<div class="hint" style="margin:0 4px 10px">Paste your Supabase project URL and publishable key once to turn on sign-in and sync.</div>
@@ -1535,6 +1585,73 @@ async function cloudAction(a, btn) {
   } finally { btn.disabled = false; btn.textContent = label; if (ui.tab === "settings" && !locked) rerender(); }
 }
 
+
+/* ---------- Wi-Fi mode: on the phone, settings to open the app to a laptop; on the laptop, the pairing screen ---------- */
+function lanSettings() {
+  let st = {}; try { st = JSON.parse(Android.lanStatus()); } catch (e) { /* older app */ }
+  let html = `<h2 class="section" id="lan-settings">Use on your laptop</h2>`;
+  if (!st.running) return html + `<div class="hint" style="margin:0 4px 10px">Open Habits in your laptop's browser while both are on the same Wi-Fi. The laptop uses the data on this phone, and nothing goes to the internet.</div>
+    <div class="list"><button class="row tight click" data-act="lan-start" style="width:100%;text-align:left"><div class="grow"><div class="name">Start Wi-Fi mode</div><div class="meta">${st.paired ? `${st.paired} laptop${st.paired === 1 ? "" : "s"} paired` : "Shows an address and a code for your laptop"}</div></div><span class="chev">${ICON.chev}</span></button></div>`;
+  const url = (st.urls || [])[0];
+  const bat = window.Android && Android.batteryUnrestricted ? Android.batteryUnrestricted() : true;
+  html += `<div class="list"><div class="status-card">${url ? `On your laptop, open<br><b style="font-size:22px;user-select:text;-webkit-user-select:text">${esc(url.replace("http://", ""))}</b>` : `<b>Connect this phone to Wi-Fi</b>, then come back here for the address.`}
+      <br><br>Pairing code<br><b class="num" style="font-size:30px;letter-spacing:.12em">${esc((st.code || "").replace(/(\d{3})(\d{3})/, "$1 $2"))}</b>
+      <br><br>${st.active ? `<b>${st.active} laptop${st.active === 1 ? "" : "s"} connected</b>` : "No laptop connected yet"}${st.paired ? `, ${st.paired} paired` : ""}
+      ${(st.urls || []).length > 1 ? `<br><span style="font-size:13px">If that address doesn't open, try ${st.urls.slice(1).map(u => esc(u.replace("http://", ""))).join(" or ")}</span>` : ""}</div></div>
+    <div class="mt row-btns"><button class="btn danger" data-act="lan-stop">Stop</button>${st.paired ? `<button class="btn secondary" data-act="lan-forget">Forget laptops</button>` : ""}</div>
+    <div class="hint">Keeps running with the screen off or in other apps, until you tap Stop here or in the notification. Type the address exactly, starting with http:// if your browser asks. A laptop only needs the code the first time.</div>`;
+  if (!bat) html += `<div class="list mt"><button class="row tight click" data-act="lan-battery" style="width:100%;text-align:left"><div class="grow"><div class="name">Let it run in the background</div><div class="meta">Some phones (Xiaomi, Realme, Oppo, Vivo, Samsung) stop apps to save battery. Set Habits Sync to Unrestricted or Don't optimise.</div></div><span class="chev">${ICON.chev}</span></button></div>`;
+  return html;
+}
+async function lanAction(a) {
+  if (a === "lan-start") {
+    localStorage.setItem(LAN_FLAG, "1");
+    await cloudSync();                       // put this phone's data where the laptop can read it
+    Android.lanStart(); toast("Wi-Fi mode is on");
+    setTimeout(() => { if (ui.tab === "settings") rerender(); }, 700);
+  } else if (a === "lan-stop") { await cloudSync(); Android.lanStop(); toast("Wi-Fi mode is off"); setTimeout(rerender, 300); }
+  else if (a === "lan-forget") { Android.lanForget(); toast("Laptops will need the code again"); rerender(); }
+  else if (a === "lan-battery") { externalOpen = true; Android.openBatterySettings(); }
+  else if (a === "lan-disconnect") {
+    await cloudSync();
+    if (cloud.error) return toast("Couldn't save your latest changes to the phone. " + cloud.error);
+    localStorage.removeItem(LAN_TOKEN); localStorage.removeItem(LAN_BASE); localStorage.removeItem(STORE); location.reload();
+  }
+}
+function showPair(msg) {
+  if (signEl) signEl.remove();
+  locked = true; closeSheet(true);
+  $app.innerHTML = ""; document.querySelector("nav.tabs").style.visibility = "hidden";
+  signEl = document.createElement("div"); signEl.className = "lock signin";
+  signEl.innerHTML = `<div class="lock-brand">Habits</div><div style="width:100%;max-width:360px">
+    <div class="hint" style="margin:0 4px 10px">${esc(msg || "Enter the 6-digit code shown in Habits Sync on your phone, under Settings, Use on your laptop.")}</div>
+    <div class="list"><div class="field"><input id="pairCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="Pairing code" style="text-align:center;color:var(--ink);font-size:24px;letter-spacing:.2em"></div></div>
+    <div class="hint" id="pairErr" style="color:var(--red)"></div>
+    <div class="mt row-btns"><button class="btn" data-pair="go">Connect</button></div></div>`;
+  document.body.appendChild(signEl);
+  const input = signEl.querySelector("#pairCode"), err = signEl.querySelector("#pairErr"), btn = signEl.querySelector("[data-pair]");
+  setTimeout(() => input.focus(), 100);
+  const go = async () => {
+    const code = input.value.replace(/\D/g, "");
+    if (code.length !== 6) { err.textContent = "The code has 6 digits."; return; }
+    btn.disabled = true; btn.textContent = "Connecting…";
+    try {
+      const r = await fetch("/api/pair", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
+      const b = await r.json().catch(() => ({}));
+      if (!r.ok || !b.token) throw new Error(b.error || "Couldn't connect");
+      localStorage.setItem(LAN_TOKEN, b.token); localStorage.removeItem(LAN_BASE);
+      signEl.remove(); signEl = null; locked = false; document.querySelector("nav.tabs").style.visibility = "";
+      await cloudSync();
+      if (lockOn()) showLock(); else render();
+      toast("Connected to your phone");
+    } catch (e) {
+      err.textContent = e.message === "Failed to fetch" ? "Can't reach your phone. Check Wi-Fi mode is on." : e.message;
+      btn.disabled = false; btn.textContent = "Connect";
+    }
+  };
+  btn.addEventListener("click", go);
+  input.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+}
 /* the website opens on a sign-in screen; the phone app works offline and signs in from Settings */
 let signEl = null;
 function showSignIn() {
@@ -1609,6 +1726,7 @@ window.openFromWidget = target => {
   else if (target === "month") { ui.tab = "month"; ui.monthView = "grid"; }
   else if (target === "calendar") { ui.tab = "month"; ui.monthView = "calendar"; }
   else if (target === "insights") { ui.tab = "month"; ui.monthView = "insights"; ui.range = "month"; }
+  else if (target === "settings-lan") { ui.tab = "settings"; render(); setTimeout(() => { const el = document.getElementById("lan-settings"); el && el.scrollIntoView(); }, 30); return; }
   else ui.tab = "today";
   window.scrollTo(0, 0); render();
 };
@@ -1690,7 +1808,7 @@ function rerender() { render.sameView = true; render(); }
 
 function renderTabs() {
   const tabs = [["today", "Today", ICON.tabToday], ["month", "Month", ICON.tabMonth], ["journal", "Journal", ICON.tabJournal], ["money", "Money", ICON.tabMoney]];
-  const s = isWeb && cloudSession();
+  const s = LAN ? { email: "Your phone, over Wi-Fi" } : isWeb && cloudSession();
   document.getElementById("tabs").innerHTML = `<div class="side-brand">Habits<i></i></div>` + tabs.map(([id, label, ic]) =>
     `<button class="${ui.tab === id ? "on" : ""}" data-act="tab" data-v="${id}">${ic}<span>${label}</span></button>`).join("")
     + `<div class="side-foot"><button class="${ui.tab === "settings" ? "on" : ""}" data-act="settings">${ICON.gear}<span>Settings</span></button>`
@@ -2314,6 +2432,7 @@ document.addEventListener("click", e => {
     case "density": M().density = v; save(); rerender(); toast({ a: "Comfortable rows", b: "Compact rows", c: "Ledger rows" }[v]); break;
     case "cat-count": { const c = M().categories.find(x => x.name === v); if (c) { c.counted = !c.counted; M().categories = M().categories.slice(); moneyChanged(); save(); rerender(); } break; }
     case "sync-now": syncNow(true); break;
+    case "lan-start": case "lan-stop": case "lan-forget": case "lan-battery": case "lan-disconnect": lanAction(a); break;
     case "cloud-save-cfg": case "cloud-sync": case "cloud-signout": case "cloud-signin": case "cloud-signup": cloudAction(a, b); break;
     case "sheet-connect": connectSheet((document.getElementById("syncUrl") || {}).value.trim(), b); break;
     case "sheet-guide": externalOpen = true; if (window.Android && Android.openUrl) Android.openUrl(SHEET_GUIDE); else window.open(SHEET_GUIDE, "_blank"); break;
@@ -2830,8 +2949,8 @@ applyTheme();
 applyWidgetMarks();
 pushWidgets();
 if (isSynced()) syncNow(false);
-if (isWeb && !cloudSession()) showSignIn(); else if (lockOn()) showLock(); else render();
-if (cloudOn()) cloudSync();
+if (LAN && !localStorage.getItem(LAN_TOKEN)) showPair(); else if (isWeb && !LAN && !cloudSession()) showSignIn(); else if (lockOn()) showLock(); else render();
+if (syncOn()) cloudSync();
 </script>
 </body>
 </html>

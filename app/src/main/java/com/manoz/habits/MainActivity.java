@@ -21,6 +21,8 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
+import com.manoz.habits.lan.LanService;
+import com.manoz.habits.lan.LanStore;
 import com.manoz.habits.widget.WidgetStore;
 import com.manoz.habits.widget.Widgets;
 
@@ -120,6 +122,17 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient());
         web.addJavascriptInterface(new Bridge(), "Android");
         web.loadUrl("file:///android_asset/index.html");
+
+        // Wi-Fi mode: tell the page when the laptop saved something or the server started/stopped.
+        LanStore.setOnChange(() -> runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.onLanChanged && window.onLanChanged()", null); }));
+        LanService.setOnStatus(() -> runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.onLanStatus && window.onLanStatus()", null); }));
+    }
+
+    @Override
+    protected void onDestroy() {
+        LanStore.setOnChange(null);
+        LanService.setOnStatus(null);
+        super.onDestroy();
     }
 
     @Override
@@ -319,6 +332,59 @@ public class MainActivity extends Activity {
                 final String js = "window.__httpDone && window.__httpDone(" + id + "," + status + "," + JSONObject.quote(text) + ")";
                 runOnUiThread(() -> web.evaluateJavascript(js, null));
             });
+        }
+
+        // ---- Wi-Fi mode (laptop on the same Wi-Fi) ----
+
+        @JavascriptInterface
+        public String lanGet() { return LanStore.get(MainActivity.this); }
+
+        /** Saves the page's data for the laptop when rev is current; returns the new revision or -1. */
+        @JavascriptInterface
+        public int lanPut(String json, int rev) { return LanStore.put(MainActivity.this, json, rev, false); }
+
+        @JavascriptInterface
+        public void lanStart() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                        != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 51);
+                }
+                try {
+                    startForegroundService(new Intent(MainActivity.this, LanService.class).setAction(LanService.ACTION_START));
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Couldn't start Wi-Fi mode: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void lanStop() {
+            runOnUiThread(() -> stopService(new Intent(MainActivity.this, LanService.class)));
+        }
+
+        @JavascriptInterface
+        public String lanStatus() { return LanService.status(MainActivity.this); }
+
+        @JavascriptInterface
+        public void lanForget() { LanService.forgetLaptops(MainActivity.this); }
+
+        /** Opens the list where the person can let Habits run without battery limits. */
+        @JavascriptInterface
+        public void openBatterySettings() {
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }
+                catch (Exception e) {
+                    try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
+                    catch (Exception ignored) { }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public boolean batteryUnrestricted() {
+            android.os.PowerManager pm = getSystemService(android.os.PowerManager.class);
+            return pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
         }
 
         @JavascriptInterface
