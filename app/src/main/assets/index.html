@@ -514,6 +514,11 @@ h2.sec-row small { margin-left: 0; }
 .dens-opt.on .lines i { background: var(--ink3); }
 .status-card { padding: 14px 16px; font-size: 15px; line-height: 1.5; color: var(--ink2); }
 .status-card b { color: var(--ink); }
+.pass-meter { display: flex; gap: 6px; margin: 12px 4px 0; }
+.pass-meter i { flex: 1; height: 5px; border-radius: 3px; background: var(--rule); }
+.pass-meter[data-lv="1"] i:nth-child(1) { background: var(--red); }
+.pass-meter[data-lv="2"] i:nth-child(-n+2) { background: #f2a600; }
+.pass-meter[data-lv="3"] i { background: var(--green); }
 .row.tight { min-height: 50px; padding-top: 10px; padding-bottom: 10px; }
 .click { cursor: pointer; }
 .list .field input[type=url] { text-align: left; color: var(--ink); font-size: 15px; }
@@ -2312,6 +2317,7 @@ function viewSettings() {
     ${lk ? `<div class="row tight click" data-act="pin-change"><div class="grow"><div class="name">Change PIN</div></div><span class="chev">${ICON.chev}</span></div>` : ""}
     </div><div class="hint">${journalLockOn() ? "The journal stays locked until you open it with its own PIN, and locks again when you leave the app. " : "Share the app with family but keep your writing private: turn on Journal lock and pick a PIN only you know. "}${lk ? "The app PIN opens habits and money. Exporting, backing up, restoring and erasing all need your PIN. The app locks again after 30 seconds away." : "With a PIN, nobody else can open the app, export your data or erase it."}</div>`;
   html += cloudSettings();
+  html += driveSettings();
   html += `<h2 class="section">Your data</h2><div class="list">
     <div class="row tight click" data-act="export-csv"><div class="grow"><div class="name">Export ${MONTHS[ui.m]} to Excel (CSV)</div><div class="meta">Habits as rows, dates as columns</div></div><span class="chev">${ICON.chev}</span></div>
     <div class="row tight click" data-act="export-csv-all"><div class="grow"><div class="name">Export everything to CSV</div><div class="meta">One row per habit per day</div></div><span class="chev">${ICON.chev}</span></div>
@@ -2319,7 +2325,7 @@ function viewSettings() {
     <div class="row tight click" data-act="export-journal"><div class="grow"><div class="name">Export journal as text</div><div class="meta">All entries in one file, newest first</div></div><span class="chev">${ICON.chev}</span></div>
     <div class="row tight click" data-act="backup"><div class="grow"><div class="name">Back up</div><div class="meta">Habits, journal and money, locked with a password you choose</div></div><span class="chev">${ICON.chev}</span></div>
     <div class="row tight click" data-act="restore"><div class="grow"><div class="name">Restore from backup</div><div class="meta">Replaces what's on this phone</div></div><span class="chev">${ICON.chev}</span></div>
-    </div><div class="hint">${cloudOn() ? "Everything is also kept in your account, so it's safe if this device is lost." : "Everything stays on this phone. Uninstalling the app deletes it, so back up now and then."}</div>`;
+    </div><div class="hint">${cloudOn() ? "Everything is also kept in your account, so it's safe if this device is lost." : driveOn() ? "A locked copy goes to your Google Drive every day, so it's safe if this phone is lost." : "Everything stays on this phone. Uninstalling the app deletes it, so back up now and then."}</div>`;
   html += `<h2 class="section">More</h2><div class="list">
     <div class="row tight click" data-act="wipe"><div class="grow"><div class="name" style="color:var(--miss)">Erase all data</div><div class="meta">${lk ? "Needs your PIN" : "You'll need to set a PIN first"}</div></div></div></div>`;
   return html;
@@ -2456,6 +2462,14 @@ document.addEventListener("click", e => {
     case "sheet-disconnect":
       if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = M().queue.length ? `Tap again. ${M().queue.length} unsynced change${M().queue.length === 1 ? " is" : "s are"} lost.` : "Tap again to disconnect"; break; }
       disconnectSheet(); break;
+    case "drive-connect": driveConnect((document.getElementById("driveUrl") || {}).value.trim(), b); break;
+    case "drive-guide": externalOpen = true; if (window.Android && Android.openUrl) Android.openUrl(DRIVE_GUIDE); else window.open(DRIVE_GUIDE, "_blank"); break;
+    case "drive-now": driveBackup(true); break;
+    case "drive-restore": requirePin("to restore a backup. It replaces what's on this phone.").then(ok => ok && driveRestoreList()); break;
+    case "drive-auto": { const on = driveCfg().auto !== false; driveSet({ auto: !on, tried: 0 }); toast(on ? "Daily backup is off. Back up now still works." : "Daily backup is on"); rerender(); if (!on) driveAuto(); break; }
+    case "drive-off":
+      if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.querySelector(".meta").textContent = "Tap again to stop backing up to Drive"; break; }
+      requirePin("to turn off Drive backup").then(ok => { if (ok) { lsSet(DRIVE, null); toast("Drive backup is off. Backups already in your Drive stay there."); rerender(); } }); break;
     case "export-expenses": requirePin("to export your expenses").then(ok => { if (ok) { externalOpen = true; exportExpensesCSV(); } }); break;
     case "day": { const nk = key(addDays(parse(ui.day), +v)); if (nk <= todayKey()) { ui.day = nk; rerender(); } break; }
     case "goto-day": ui.day = v; rerender(); break;
@@ -2916,20 +2930,237 @@ function applyRestore(d) {
   db = { habits: d.habits, log: d.log, journal: Array.isArray(d.journal) ? d.journal : [], settings: Object.assign({ theme: "system", weekStart: 1 }, d.settings || {}), security: db.security, journalSec: db.journalSec, money: d.money ? fixMoney(d.money) : db.money };
   moneyChanged(); save(); applyTheme(); toast(`Restored ${db.habits.length} habits, ${db.journal.length} journal entries${d.money ? ` and ${allExpenses().length} spends` : ""}`); render();
 }
+/* ---------- Google Drive backup (its own Apps Script web app, see drive-backup/ in the repo) ----------
+   Settings live outside db, in localStorage "habits.drive", so they aren't synced, backed up or erased with the data:
+     {url, auth, salt, key, auto, last, hash, count, err, tried}
+   Every upload is a normal .habits file (AES-GCM, PBKDF2-SHA256 310k), so a copy downloaded from Drive also
+   opens with "Restore from backup". The phone keeps the derived key (not the passphrase) so daily backups need
+   no typing. "auth" is the passphrase run through PBKDF2 with a different, fixed salt: the script keeps only its
+   SHA-256 to refuse strangers, and it can't unlock the backups. Money sheet sync is untouched: different link,
+   different script; both go through the same script.google.com-only bridge (sheetApi). */
+const DRIVE = "habits.drive";
+const DRIVE_GUIDE = "https://github.com/manozjinagal/HT/blob/claude/project-thread-it59ok/drive-backup/SETUP.md";
+const DRIVE_EVERY = 20 * 3600e3;      // "daily", with slack so an evening backup and an early open next day still count
+const DRIVE_RETRY = 30 * 60e3;        // after a failure or a no-change check, wait this long before trying again
+const driveCfg = () => lsGet(DRIVE);
+const driveOn = () => { const c = driveCfg(); return !!(c && c.url && c.key); };
+const canDrive = () => !!(window.Android && Android.http) && !LAN;
+const driveSet = patch => lsSet(DRIVE, { ...(driveCfg() || {}), ...patch });
+const driveAuth = async pw => toB64(await pbkdf2Bits(pw, enc.encode("habits-drive-auth-v1"), BACKUP_ITER));
+let driveBusy = false;
+function driveErr(e) {
+  const m = e && (e.error || e.message) || String(e);
+  if (m === "wrong-passphrase") return "Your Drive backup is locked with a different passphrase.";
+  return m.replace(/the sheet/gi, "Google");
+}
+async function driveCall(c, payload) {
+  const res = await sheetApi(c.url, { auth: c.auth, ...payload }).catch(e => { throw new Error(driveErr(e)); });
+  if (!res || !res.ok) throw new Error(driveErr(res || "No answer from Google"));
+  return res;
+}
+
+/* passphrase: words beat dates. Dates (like a birthday) are among the first things anyone guesses. */
+const PASS_WORDS = ("acorn amber anchor apple arrow atlas autumn bamboo banjo barley basket beacon bean bicycle biscuit blanket blossom "
+  + "boulder bramble breeze brick bridge bronze bucket buffalo bugle butter cabin cactus camel candle canoe canyon carpet carrot castle "
+  + "cedar cello chalk cherry chimney cider cinnamon circus clover cobalt coconut comet compass copper coral cotton cousin coyote crater "
+  + "crayon cricket crystal cupboard dagger daisy dancer dawn desert diamond dolphin donkey dragon drum eagle echo eclipse elbow ember "
+  + "engine falcon feather fennel ferry fiddle fig flannel flute forest fossil fountain fox galaxy garden garlic gecko ginger glacier "
+  + "globe goblet gold gorilla granite grape gravel guitar hammer harbor harvest hazel hedge helmet heron hill honey horizon hornet "
+  + "iceberg igloo island ivory jacket jaguar jasmine jelly jigsaw jungle kayak kettle kitten koala ladder lagoon lantern lemon leopard "
+  + "lettuce lily lizard lobster locket lotus magnet mango maple marble meadow melon meteor mirror mitten monsoon moose mosaic mountain "
+  + "muffin mustard napkin nectar needle nest noodle nutmeg oak oasis ocean olive onion orbit orchid otter owl paddle palace panda "
+  + "panther papaya parrot peach peanut pebble pelican pencil pepper piano pickle pigeon pillow pine planet plum pocket pony poppy "
+  + "potato puffin pumpkin puzzle quartz quiver rabbit radish rainbow raven ribbon river robin rocket rose ruby saddle saffron sailor "
+  + "salmon sandal scarf scooter seashell shadow sheep shovel silver skate sketch sloth snail sparrow spider spinach spoon squirrel "
+  + "stamp star stone storm straw sugar summit sunset swan sweater tablet tango teapot temple thistle thunder tiger timber toast "
+  + "tomato topaz tortoise tractor trumpet tulip tunnel turnip turtle umbrella valley vanilla velvet violin volcano wagon walnut "
+  + "walrus wasp whale wheat whistle willow window winter wizard wolf yacht yarn yogurt zebra zipper").split(" ");
+function suggestPass() {
+  const r = crypto.getRandomValues(new Uint32Array(5));
+  return Array.from(r, x => PASS_WORDS[x % PASS_WORDS.length]).join(" ");
+}
+function passStrength(pw) {
+  const p = pw.trim();
+  if (!p) return { lv: 0, msg: "" };
+  const words = p.split(/[\s\-_.,]+/).filter(w => /[a-z]{3,}/i.test(w)).length;
+  const digits = (p.match(/\d/g) || []).length;
+  const dateish = /(^|\D)(\d{1,2}[\/.\-\s]?\d{1,2}[\/.\-\s]?(19|20)?\d{2})(\D|$)/.test(p) || /(19|20)\d{2}/.test(p);
+  if (p.length < 8) return { lv: 0, msg: "Too short. Use at least 8 characters, or tap Suggest one." };
+  if (words >= 4 && p.length >= 16) return { lv: 3, msg: "Strong. Write it down somewhere safe, away from this phone." };
+  if (dateish && digits >= Math.min(6, p.length / 2)) return { lv: 1, msg: "Dates are easy to guess, even mixed together. Try 4 or 5 random words instead." };
+  let pool = 0;
+  if (/[a-z]/.test(p)) pool += 26; if (/[A-Z]/.test(p)) pool += 26; if (/\d/.test(p)) pool += 10; if (/[^a-zA-Z0-9]/.test(p)) pool += 20;
+  const bits = p.length * Math.log2(pool || 1) * (words >= 2 ? 1 : 0.6);   // single real words and patterns are weaker than they look
+  if (bits < 45) return { lv: 1, msg: "Easy to guess. Try 4 or 5 random words, like the ones Suggest one gives you." };
+  if (bits < 65) return { lv: 2, msg: "Okay. A few more words would make it much harder to guess." };
+  return { lv: 3, msg: "Strong. Write it down somewhere safe, away from this phone." };
+}
+function askDrivePass() {
+  return new Promise(resolve => {
+    let settled = false, warned = false; const done = v => { if (!settled) { settled = true; resolve(v); } };
+    openSheet(`<div class="sheet-bar"><button data-sact="cancel">Cancel</button><h3>Passphrase</h3><button class="strong" data-sact="ok">Next</button></div>
+      <div class="list"><div class="field"><input type="password" id="dp1" placeholder="Passphrase" autocomplete="new-password" autocapitalize="none" spellcheck="false" style="text-align:left;color:var(--ink)"></div>
+      <div class="field"><input type="password" id="dp2" placeholder="Type it again" autocomplete="new-password" autocapitalize="none" spellcheck="false" style="text-align:left;color:var(--ink)"></div></div>
+      <div class="pass-meter" id="dp-meter"><i></i><i></i><i></i></div>
+      <div class="hint" id="dp-hint">Your backups are locked with this before they leave the phone. Use 4 or 5 random words (not dates like your birthday, which are easy to guess). Already backing up from another phone? Type the same passphrase.</div>
+      <div class="mt row-btns"><button class="btn secondary" data-sact="suggest">Suggest one</button><button class="btn secondary" data-sact="show">Show</button></div>
+      <div class="hint" style="color:var(--red)">If you lose the passphrase, nobody can open these backups, not even you. Write it on paper or in a password manager.</div>`, el => {
+      const p1 = el.querySelector("#dp1"), p2 = el.querySelector("#dp2"), hint = el.querySelector("#dp-hint"), meter = el.querySelector("#dp-meter");
+      setTimeout(() => p1.focus(), 300);
+      const rate = () => { const s = passStrength(p1.value); meter.dataset.lv = s.lv; if (s.msg) hint.textContent = s.msg; warned = false; };
+      p1.addEventListener("input", rate);
+      el.querySelector('[data-sact="suggest"]').addEventListener("click", () => { const s = suggestPass(); p1.value = p2.value = s; p1.type = p2.type = "text"; el.querySelector('[data-sact="show"]').textContent = "Hide"; rate(); });
+      el.querySelector('[data-sact="show"]').addEventListener("click", e => { const show = p1.type === "password"; p1.type = p2.type = show ? "text" : "password"; e.target.textContent = show ? "Hide" : "Show"; });
+      const ok = () => {
+        const s = passStrength(p1.value);
+        if (p1.value.trim().length < 8) { hint.textContent = s.msg; return p1.focus(); }
+        if (p1.value !== p2.value) { hint.textContent = "The two don't match."; return p2.focus(); }
+        if (s.lv < 2 && !warned) { warned = true; hint.textContent = s.msg + " Tap Next again to use it anyway."; return; }
+        const v = p1.value; closeSheet(); done(v);
+      };
+      el.querySelector('[data-sact="cancel"]').addEventListener("click", () => { closeSheet(); done(null); });
+      el.querySelector('[data-sact="ok"]').addEventListener("click", ok);
+      el.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if (e.target === p1) p2.focus(); else ok(); } });
+    }, () => done(null));
+  });
+}
+
+async function driveConnect(url, btn) {
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/.test(url)) return toast("Paste the Web app link that ends in /exec");
+  if (M().sync && M().sync.url === url) return toast("That's your money sheet's link. Drive backup needs its own script and link.");
+  const pw = await askDrivePass();
+  if (!pw) return;
+  btn.disabled = true; btn.textContent = "Connecting…";
+  try {
+    const salt = randBytes(16);
+    const [auth, raw] = await Promise.all([driveAuth(pw), pbkdf2Bits(pw, salt, BACKUP_ITER)]);
+    const c = { url, auth, salt: toB64(salt), key: toB64(raw), auto: true, last: 0 };
+    const res = await driveCall(c, { action: "hello" });
+    if (res.app !== "habits-backup") throw new Error("That link isn't the Habits backup script.");
+    if (!res.fresh && res.latest) {   // another phone set this up: share its salt, so its backups open here without typing
+      try {
+        const d = JSON.parse((await driveCall(c, { action: "get", id: res.latest.id })).file);
+        if (d.salt && d.iter === BACKUP_ITER) { c.salt = d.salt; c.key = toB64(await pbkdf2Bits(pw, fromB64(d.salt), BACKUP_ITER)); }
+      } catch (e) { /* keep this phone's own salt */ }
+    }
+    lsSet(DRIVE, { ...c, count: res.count || 0, last: res.latest && !res.fresh ? res.latest.created : 0 });
+    if (!res.fresh && res.count) { rerender(); return driveFoundSheet(res, pw); }
+    toast("Drive backup is on. Making the first backup…");
+    rerender(); driveBackup(true);
+  } catch (e) { toast(e.message || "Couldn't connect"); btn.disabled = false; btn.textContent = "Set up"; }
+}
+/* connecting on a new phone: offer the backups that are already there */
+function driveFoundSheet(res, pw) {
+  const l = res.latest;
+  openSheet(`<div class="sheet-bar"><span style="min-width:64px"></span><h3>Backups found</h3><span style="min-width:64px"></span></div>
+    <div class="hint" style="margin-top:0">Your Drive has ${res.count} backup${res.count === 1 ? "" : "s"}${l ? `. The newest is from <b>${esc(fmtWhen(l.created))}</b>` : ""}. Restore it on this phone, or keep what's here and back that up instead.</div>
+    <div class="mt"><button class="btn block" data-sact="restore">Restore the newest</button></div>
+    <div class="mt"><button class="btn secondary block" data-sact="keep">Keep this phone's data</button></div>`, el => {
+    el.querySelector('[data-sact="restore"]').addEventListener("click", () => { closeSheet(); requirePin("to restore a backup. It replaces what's on this phone.").then(ok => ok && l && driveRestoreOne(l.id, pw)); });
+    el.querySelector('[data-sact="keep"]').addEventListener("click", () => { closeSheet(); driveBackup(true); });
+  });
+}
+const fmtWhen = ts => { const d = new Date(ts); let h = d.getHours(); const ap = h < 12 ? "am" : "pm"; h = h % 12 || 12;
+  return `${d.getDate()} ${MON3[d.getMonth()]} ${d.getFullYear()}, ${h}:${pad(d.getMinutes())} ${ap}`; };
+
+function backupData() { const { security, journalSec, fresh, ...data } = db; return data; }
+async function driveBackup(manual) {
+  const c = driveCfg(); if (!c || !c.key || driveBusy) return;
+  driveBusy = true; if (manual && !locked && ui.tab === "settings") rerender();
+  try {
+    const json = JSON.stringify(backupData());
+    const hash = toB64(await crypto.subtle.digest("SHA-256", enc.encode(json)));
+    if (!manual && hash === c.hash) { driveSet({ tried: Date.now() }); return; }   // nothing changed since the last backup
+    const key = await crypto.subtle.importKey("raw", fromB64(c.key), "AES-GCM", false, ["encrypt"]);
+    const iv = randBytes(12);
+    const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(json));
+    const file = { format: "habits-backup", encrypted: true, v: 1, kdf: "PBKDF2-SHA256", iter: BACKUP_ITER, salt: c.salt, iv: toB64(iv), data: toB64(ct), created: new Date().toISOString() };
+    const res = await driveCall(c, { action: "save", file: JSON.stringify(file), device: "Android" });
+    driveSet({ last: Date.now(), hash, count: res.count, err: "", tried: 0 });
+    if (manual) toast("Backed up to Google Drive");
+  } catch (e) {
+    driveSet({ err: e.message || String(e), tried: Date.now() });
+    if (manual) toast(e.message || "Backup failed");
+  } finally { driveBusy = false; if (!locked && ui.tab === "settings" && !sheetEl) rerender(); }
+}
+/* runs when the app opens, comes back, or is left: at most once a day, only if something changed */
+function driveAuto() {
+  const c = driveCfg();
+  if (!canDrive() || !c || !c.key || c.auto === false || driveBusy) return;
+  if (Date.now() - (c.last || 0) < DRIVE_EVERY || (c.tried && Date.now() - c.tried < DRIVE_RETRY)) return;
+  driveBackup(false);
+}
+
+async function driveRestoreList() {
+  const c = driveCfg(); if (!c) return;
+  toast("Getting your backups…");
+  let res;
+  try { res = await driveCall(c, { action: "list" }); } catch (e) { return toast(e.message); }
+  const bs = res.backups || [];
+  if (!bs.length) return toast("No backups in your Drive yet");
+  openSheet(`<div class="sheet-bar"><button data-sact="cancel">Close</button><h3>Restore</h3><span style="min-width:64px"></span></div>
+    <div class="hint" style="margin-top:0">Pick a backup. It replaces the habits, journal and money on this phone. Your PINs stay as they are.</div>
+    <div class="list">${bs.map((b, i) => `<button class="row tight click" data-rid="${esc(b.id)}" style="width:100%;text-align:left"><div class="grow"><div class="name">${esc(fmtWhen(b.created))}</div><div class="meta">${i === 0 ? "Newest, " : ""}${Math.max(1, Math.round(b.size / 1024))} KB</div></div><span class="chev">${ICON.chev}</span></button>`).join("")}</div>`, el => {
+    el.querySelector('[data-sact="cancel"]').addEventListener("click", () => closeSheet());
+    el.addEventListener("click", e => {
+      const r = e.target.closest("[data-rid]"); if (!r) return;
+      if (!r.dataset.confirm) { el.querySelectorAll("[data-rid]").forEach(x => { delete x.dataset.confirm; x.querySelector(".meta").style.color = ""; });
+        r.dataset.confirm = "1"; const m = r.querySelector(".meta"); m.textContent = "Tap again to replace this phone's data"; m.style.color = "var(--red)"; return; }
+      closeSheet(); driveRestoreOne(r.dataset.rid);
+    });
+  });
+}
+async function driveRestoreOne(id, pw) {
+  const c = driveCfg(); if (!c) return;
+  toast("Downloading…");
+  let d;
+  try { const res = await driveCall(c, { action: "get", id }); d = JSON.parse(res.file); }
+  catch (e) { return toast(e.message || "Couldn't download that backup"); }
+  let key = null;
+  if (d && d.salt === c.salt && d.iter === BACKUP_ITER) key = await crypto.subtle.importKey("raw", fromB64(c.key), "AES-GCM", false, ["decrypt"]);
+  else if (d && pw) key = await aesKey(pw, fromB64(d.salt), d.iter);   // just typed while setting up on a new phone
+  const data = await decryptBackup(d, key, "This backup was made with a different passphrase. Enter that one.");
+  if (!data) return;
+  try { applyRestore(data); driveSet({ hash: null }); } catch (e) { toast("That backup couldn't be read"); }
+}
+/* asks for the password until it opens the file; a known key is tried first. null if cancelled. */
+async function decryptBackup(d, key, hint) {
+  const open = async k => JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(d.iv) }, k, fromB64(d.data))));
+  if (key) try { return await open(key); } catch (e) { /* fall through to asking */ }
+  hint = hint || "Enter the password you chose when you made this backup.";
+  for (;;) {
+    const pw = await askPassword("Restore backup", hint, false);
+    if (!pw) return null;
+    try { return await open(await aesKey(pw, fromB64(d.salt), d.iter)); }
+    catch (e) { hint = "That didn't open the backup. Try again."; }
+  }
+}
+
+function driveSettings() {
+  if (!canDrive()) return "";
+  const c = driveCfg();
+  let html = `<h2 class="section" id="drive-settings">Google Drive backup</h2>`;
+  if (c && c.key) {
+    html += `<div class="list"><div class="status-card">${driveBusy ? "Backing up…" : `Last backup <b>${c.last ? timeAgo(c.last) : "not yet"}</b>`}${c.count ? `, <b>${c.count}</b> kept in your Drive` : ""}${c.err ? `<br><span style="color:var(--red)">${esc(c.err)}</span>` : ""}</div>
+      <div class="row tight click" data-act="drive-auto"><div class="grow"><div class="name">Back up every day</div><div class="meta">When you open or leave the app, if something changed since the last one</div></div><span class="toggle ${c.auto !== false ? "on" : ""}"></span></div>
+      <div class="row tight click" data-act="drive-off"><div class="grow"><div class="name" style="color:var(--red)">Turn off</div><div class="meta">Backups already in your Drive stay there</div></div></div></div>
+      <div class="mt row-btns"><button class="btn" data-act="drive-now" ${driveBusy ? "disabled" : ""}>Back up now</button><button class="btn secondary" data-act="drive-restore">Restore</button></div>
+      <div class="hint">Each backup is locked on this phone with your passphrase before it's sent, so Google only stores scrambled data. The last 30 are kept in the "Habits backups" folder.</div>`;
+  } else html += `<div class="hint" style="margin:0 4px 10px">Keep a locked copy of your habits, journal and money in your Google Drive, backed up every day, so you can get it all back on a new phone. Set up the backup script once (it's separate from the money sheet), then paste its link here.</div>
+    <div class="list"><div class="field"><input type="url" id="driveUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></div></div>
+    <div class="mt row-btns"><button class="btn" data-act="drive-connect">Set up</button><button class="btn secondary" data-act="drive-guide">Setup guide</button></div>`;
+  return html;
+}
+
 window.onFileOpened = async text => {
   let d;
   try { d = JSON.parse(text); } catch (e) { return toast("That file isn't a Habits backup"); }
   if (d && d.encrypted && d.format === "habits-backup") {
-    let hint = "Enter the password you chose when you made this backup.";
-    for (;;) {
-      const pw = await askPassword("Restore backup", hint, false);
-      if (!pw) return;
-      try {
-        const key = await aesKey(pw, fromB64(d.salt), d.iter);
-        const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(d.iv) }, key, fromB64(d.data));
-        return applyRestore(JSON.parse(dec.decode(pt)));
-      } catch (e) { hint = "That password didn't open the backup. Try again."; }
-    }
+    const c = driveCfg();   // a copy downloaded from Drive opens without typing when it's from this phone's setup
+    const key = c && c.key && d.salt === c.salt && d.iter === BACKUP_ITER ? await crypto.subtle.importKey("raw", fromB64(c.key), "AES-GCM", false, ["decrypt"]) : null;
+    const data = await decryptBackup(d, key);
+    if (!data) return;
+    try { return applyRestore(data); } catch (e) { return toast("That file isn't a Habits backup"); }
   }
   try { applyRestore(d); } catch (e) { toast("That file isn't a Habits backup"); }
 };
@@ -2942,7 +3173,7 @@ function maybeRelock() {
   if (pausedAt && Date.now() - pausedAt > 30000) showLock();
 }
 document.addEventListener("keydown", e => { if (e.key === "Escape" && writerEl && !sheetEl) closeWriter(); });   // laptop: Esc closes the writer, like Done
-document.addEventListener("visibilitychange", () => { if (document.hidden) { window.onAppPause(); if (cloud.pending) cloudSync(); } else { maybeRelock(); cloudSoon(300); } });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { window.onAppPause(); if (cloud.pending) cloudSync(); driveAuto(); } else { maybeRelock(); cloudSoon(300); } });
 
 /* ---------- Android hooks ---------- */
 window.handleBack = () => {
@@ -2957,6 +3188,7 @@ window.onAppResume = () => {
   if (applyWidgetMarks()) { pushWidgets(); rerender(); }
   maybeRelock();
   cloudSoon(300);
+  setTimeout(driveAuto, 2000);
   const t = todayKey();
   if (window.onAppResume.last && window.onAppResume.last !== t) { if (ui.day === window.onAppResume.last) ui.day = t; rerender(); }
   window.onAppResume.last = t;
@@ -2969,6 +3201,7 @@ pushWidgets();
 if (isSynced()) syncNow(false);
 if (LAN && !localStorage.getItem(LAN_TOKEN)) showPair(); else if (isWeb && !LAN && !cloudSession()) showSignIn(); else if (lockOn()) showLock(); else render();
 if (syncOn()) cloudSync();
+setTimeout(driveAuto, 3000);
 </script>
 </body>
 </html>
