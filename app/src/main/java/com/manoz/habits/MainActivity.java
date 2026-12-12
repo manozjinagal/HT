@@ -51,6 +51,7 @@ public class MainActivity extends Activity {
 
     private static final int REQ_SAVE = 41;
     private static final int REQ_OPEN = 42;
+    private static final int REQ_AUDIO = 43;
     private static final int REQ_MIC = 61;
 
     private WebView web;
@@ -181,6 +182,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_AUDIO) { importAudio(resultCode == RESULT_OK ? data : null); return; }
         if (resultCode != RESULT_OK || data == null || data.getData() == null) {
             pendingSave = null;
             return;
@@ -206,6 +208,64 @@ public class MainActivity extends Activity {
                 Toast.makeText(this, "Could not open file: " + e.getMessage(), Toast.LENGTH_LONG).show();
             }
         }
+    }
+
+    /**
+     * Copies audio files the person picked (e.g. from the phone's recorder app) into the journal's
+     * recordings folder, then tells the page their ids, names, sizes and file times so it can show a
+     * preview and date them. Nothing is attached to the journal until the page says so; it deletes the
+     * copies of files that aren't kept. Copying runs off the main thread, since recordings can be large.
+     */
+    private void importAudio(Intent data) {
+        final java.util.List<Uri> uris = new java.util.ArrayList<>();
+        if (data != null) {
+            android.content.ClipData clip = data.getClipData();
+            if (clip != null) for (int i = 0; i < clip.getItemCount(); i++) uris.add(clip.getItemAt(i).getUri());
+            else if (data.getData() != null) uris.add(data.getData());
+        }
+        if (uris.isEmpty()) { web.evaluateJavascript("window.onAudioPicked && window.onAudioPicked([])", null); return; }
+        web.evaluateJavascript("window.onAudioCopying && window.onAudioCopying(" + uris.size() + ")", null);
+        net.execute(() -> {
+            org.json.JSONArray out = new org.json.JSONArray();
+            String base = Long.toString(System.currentTimeMillis(), 36);
+            for (int i = 0; i < uris.size(); i++) {
+                Uri u = uris.get(i);
+                String name = "Recording " + (i + 1);
+                long size = -1, modified = 0;
+                try (android.database.Cursor c = getContentResolver().query(u, null, null, null, null)) {
+                    if (c != null && c.moveToFirst()) {
+                        int n = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);
+                        int z = c.getColumnIndex(android.provider.OpenableColumns.SIZE);
+                        int m = c.getColumnIndex(android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED);
+                        if (n >= 0 && !c.isNull(n)) name = c.getString(n);
+                        if (z >= 0 && !c.isNull(z)) size = c.getLong(z);
+                        if (m >= 0 && !c.isNull(m)) modified = c.getLong(m);
+                    }
+                } catch (Exception ignored) { }
+                String id = "imp" + base + Integer.toString(i, 36);
+                JSONObject o = new JSONObject();
+                try {
+                    o.put("id", id).put("name", name).put("size", size).put("modified", modified);
+                    java.io.File part = new java.io.File(Recorder.dir(this), id + ".m4a.part");
+                    long bytes = 0;
+                    try (InputStream in = getContentResolver().openInputStream(u);
+                         OutputStream o2 = new java.io.FileOutputStream(part)) {
+                        byte[] buf = new byte[64 * 1024];
+                        int r;
+                        while ((r = in.read(buf)) > 0) { o2.write(buf, 0, r); bytes += r; }
+                    }
+                    boolean ok = bytes > 0 && Recorder.finishPart(this, id, true);
+                    if (!ok) Recorder.finishPart(this, id, false);
+                    o.put("ok", ok).put("bytes", bytes);
+                } catch (Exception e) {
+                    Recorder.finishPart(this, id, false);
+                    try { o.put("ok", false).put("err", String.valueOf(e.getMessage())); } catch (Exception ignored) { }
+                }
+                out.put(o);
+            }
+            final String js = "window.onAudioPicked && window.onAudioPicked(" + out + ")";
+            runOnUiThread(() -> web.evaluateJavascript(js, null));
+        });
     }
 
     @Override
@@ -238,6 +298,19 @@ public class MainActivity extends Activity {
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("*/*");
                 startActivityForResult(i, REQ_OPEN);
+            });
+        }
+
+        /** Lets the person pick one or more audio files to add to the journal (see importAudio). */
+        @JavascriptInterface
+        public void pickAudio() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("audio/*");
+                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[] { "audio/*", "application/ogg" });
+                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                startActivityForResult(i, REQ_AUDIO);
             });
         }
 
