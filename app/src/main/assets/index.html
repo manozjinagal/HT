@@ -729,6 +729,65 @@ h2.sec-row small { margin-left: 0; }
   html.web .w-body { font-size: 18px; line-height: 34px; background: repeating-linear-gradient(transparent 0 33px, var(--rule) 33px 34px); background-attachment: local; min-height: 52vh; }
   html.web .prompts button:hover { background: var(--hi-soft); }
   html.web .w-foot { max-width: 860px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 0 0 14px 14px; padding: 12px 72px; }
+
+  /* Today dashboard: habits | this month + money | spent today + thoughts */
+  html.web .today-grid.dash { grid-template-columns: minmax(0, 1.3fr) minmax(280px, 1fr); grid-template-areas: "main dash" "main side"; }
+  html.web .today-grid.dash .t-main { grid-area: main; } html.web .today-grid.dash .t-dash { grid-area: dash; } html.web .today-grid.dash .t-side { grid-area: side; position: static; }
+  html.web .t-dash > h2.section:first-child { margin-top: 0; }
+  html.web .dash-cal .cal .day { font-size: 12px; border: 0; cursor: pointer; }
+  html.web .dash-cal .cal .day.sel { box-shadow: 0 0 0 2px var(--ink); }
+  html.web .dash-cal .cal .day.j::after { content: ""; position: absolute; right: 3px; top: 3px; width: 5px; height: 5px; border-radius: 3px; background: var(--hi); }
+  html.web .dm-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  html.web .dm-row .k { font-size: 12px; color: var(--ink2); } html.web .dm-row .v { font-size: 22px; font-weight: 800; font-stretch: 80%; }
+  html.web .dm-row .v.pos { color: var(--green, #1f8a3b); } html.web .dm-row .v.neg { color: var(--red); }
+  html.web .dm-cat { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; width: 100%; text-align: left; padding: 6px 0; font-size: 14px; }
+  html.web .dm-cat i { grid-column: 1 / -1; height: 5px; border-radius: 3px; display: block; }
+  @media (min-width: 1360px) {
+    html.web #app:has(.today-grid.dash) { max-width: 1400px; }
+    html.web .today-grid.dash { grid-template-columns: minmax(0, 1.25fr) minmax(260px, .9fr) minmax(280px, 1fr); grid-template-areas: "main dash side"; gap: 28px; }
+  }
+
+  /* full-year sheet */
+  html.web .ys-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  html.web .ys-head .label { font-weight: 800; font-size: 18px; min-width: 60px; text-align: center; }
+  html.web .ysheet .cell { width: 24px; height: 24px; border-radius: 4px; } html.web .ysheet .cell svg { width: 16px; height: 16px; }
+  html.web .ysheet td.c { padding: 2px 1px; }
+  html.web .ysheet thead th .dn { font-size: 12px; }
+  html.web .ysheet .hname { min-width: 120px; max-width: 120px; } html.web .ysheet .hname.now .n { color: var(--ink); text-decoration: underline 3px var(--hi); text-underline-offset: 3px; }
+  html.web .ysheet .cell.heat { box-shadow: none; background: var(--empty); }
+  html.web .ysheet .cell.heat.l1 { background: var(--seq1); } html.web .ysheet .cell.heat.l2 { background: var(--seq2); } html.web .ysheet .cell.heat.l3 { background: var(--seq3); }
+  html.web .ysheet .cell.heat.l4 { background: var(--seq4); } html.web .ysheet .cell.heat.l5 { background: var(--seq5); }
+  html.web .ysheet .cell.x { box-shadow: none; background: repeating-linear-gradient(135deg, transparent 0 3px, var(--rule) 3px 4px); }
+
+  /* journal split view: list on the left, the writer on the right */
+  html.web body.jsplit #app { max-width: 420px; margin-left: var(--side); padding: 0 22px 40px; }
+  html.web body.jsplit .writer { left: calc(var(--side) + 420px); padding: 26px 36px 24px; border-left: 1px solid var(--rule); transition: opacity .15s; transform: none; }
+  html.web body.jsplit .w-bar [data-w="done"] { visibility: hidden; }
+  html.web body.jsplit .w-page { padding: 40px 56px 32px; } html.web body.jsplit .w-foot { padding: 12px 56px; }
+  html.web body.jsplit .jrow:hover { background: rgba(127,127,127,.05); }
+  html.web body.jsplit .jrow.sel { background: var(--hi-soft); box-shadow: inset 3px 0 0 var(--hi); }
+
+  /* money charts beside the spends table */
+  html.web .mchart-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 28px; align-items: start; }
+  html.web .mchart-grid .donut svg { width: 300px; height: 300px; }
+  html.web .mtable { position: sticky; top: 20px; overflow: hidden; }
+  html.web .mt-head { padding: 16px 18px 10px; } html.web .mt-head .card-sub { margin: 0; } html.web .mt-head .link { color: var(--accent); font-weight: 600; }
+  html.web .mt-scroll { max-height: calc(100vh - 140px); overflow-y: auto; }
+  html.web .mtable table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  html.web .mtable th { position: sticky; top: 0; background: var(--sheet2, var(--sheet)); text-align: left; font-size: 12px; color: var(--ink2); font-weight: 600; padding: 8px 12px; border-bottom: 1px solid var(--rule); z-index: 1; }
+  html.web .mtable th button { font-weight: 600; color: var(--ink2); } html.web .mtable th button.on { color: var(--ink); }
+  html.web .mtable td { padding: 9px 12px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+  html.web .mtable tbody tr { cursor: pointer; } html.web .mtable tbody tr:hover { background: var(--hi-soft); }
+  html.web .mtable .r { text-align: right; white-space: nowrap; }
+  html.web .mtable td:first-child, html.web .mtable td:nth-child(4) { white-space: nowrap; color: var(--ink2); }
+  html.web .mt-cat { white-space: nowrap; box-shadow: inset 3px 0 0 var(--cc); padding-left: 8px; }
+
+  /* keyboard shortcuts */
+  .side-keys { display: none !important; }
+  html.web .side-keys { display: flex !important; }
+  html.web kbd { font: 700 12px/1 "Bricolage", system-ui, sans-serif; padding: 5px 7px; border-radius: 6px; background: var(--sheet); box-shadow: inset 0 0 0 1px var(--rule), 0 1px 0 var(--rule); color: var(--ink); white-space: nowrap; }
+  html.web nav.tabs .side-keys kbd { width: 24px; text-align: center; }
+  kbd { font-family: inherit; }
   /* sheets open as centred dialogs instead of sliding up from the bottom */
   html.web .sheet-modal { left: var(--side); right: 0; top: 50%; bottom: auto; width: min(560px, calc(100vw - var(--side) - 48px)); max-height: 86vh;
     border-radius: 14px; transform: translateY(-46%); opacity: 0; transition: transform .2s, opacity .2s; box-shadow: 0 24px 60px rgba(10,16,40,.25); }
@@ -947,6 +1006,7 @@ function viewMoney() {
   html += `<div class="mline"><div class="month-nav"><button class="icon-btn plain" data-act="mmonth" data-v="-1" aria-label="Previous month">${ICON.left}</button>
     <button class="label pick" data-act="money-pick" aria-label="Choose month and year">${mLabel(k)}${ICON.down}</button>
     <button class="icon-btn plain" data-act="mmonth" data-v="1" ${atEnd ? 'disabled style="opacity:.3"' : ""} aria-label="Next month">${ICON.right}</button></div></div>`;
+  if (ui.msub === "charts" && wideWeb()) return html + `<div class="mchart-grid"><div>${moneyCharts()}</div><div>${moneyTable()}</div></div>`;
   return html + (ui.msub === "charts" ? moneyCharts() : moneySpends());
 }
 
@@ -1815,8 +1875,14 @@ function render() {
   const keepY = window.scrollY;
   const gw = document.querySelector(".grid-wrap"), keepX = gw ? gw.scrollLeft : null;
   const views = { today: viewToday, month: viewMonth, journal: viewJournal, insights: () => { ui.tab = "month"; ui.monthView = "insights"; return viewMonth(); }, money: viewMoney, settings: viewSettings, habits: viewSettings };
+  const split = ui.tab === "journal" && wideWeb() && !journalLocked();
+  document.body.classList.toggle("jsplit", split);
   $app.innerHTML = views[ui.tab]();
   renderTabs();
+  if (split && !render.sameView && !writerEl) {   // laptop: open the newest entry beside the list
+    const e = db.journal.slice().sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created)[0];
+    if (e) setTimeout(() => { if (!writerEl && ui.tab === "journal") openWriter(e.id); }, 0);
+  }
   const g = document.querySelector(".grid-wrap");
   if (g) {
     if (keepX != null && render.sameView) g.scrollLeft = keepX;
@@ -1835,6 +1901,7 @@ function renderTabs() {
     `<button class="${ui.tab === id ? "on" : ""}" data-act="tab" data-v="${id}">${ic}<span>${label}</span></button>`).join("")
     + `<div class="side-foot"><button class="${ui.tab === "settings" ? "on" : ""}" data-act="settings">${ICON.gear}<span>Settings</span></button>`
     + `<button data-act="new-habit">${ICON.plus}<span>New habit</span></button>`
+    + `<button data-act="shortcuts" class="side-keys"><kbd>?</kbd><span>Shortcuts</span></button>`
     + (s ? `<div class="side-acct"><b>${esc(s.email || "Signed in")}</b>${cloud.busy ? "Syncing…" : cloud.error ? "Not synced" : cloud.last ? "Synced " + timeAgo(cloud.last) : ""}</div>` : "") + `</div>`;
 }
 
@@ -1866,7 +1933,7 @@ function viewToday() {
   if (!db.habits.length) return html + emptyState("Add the habits you want to track this month. Then tick them off each day.") + thoughtsSection(k);
   if (!hs.length) return html + `<div class="card pad empty-state">No habits were active on this day.</div>` + thoughtsSection(k);
   const missed = hs.filter(h => status(h, k) === 0).length;
-  html += `<div class="today-grid"><div class="t-main">`;
+  html += `<div class="today-grid ${wideWeb() ? "dash" : ""}"><div class="t-main">`;
   html += `<div class="tally"><div class="line"><b>${r === 1 ? "Everything done" : done === 0 ? (isToday ? `${hs.length} habit${hs.length === 1 ? "" : "s"} to do today` : "Nothing marked done") : `${done} of ${hs.length} done`}</b>
     <span class="num">${missed ? `${missed} missed` : ""}</span></div>
     <div class="ticks">${hs.map(h => { const v = status(h, k); return `<i class="${v === 1 ? "d" : v === 0 ? "m" : ""}" style="--hc:${hcolor(h)}"></i>`; }).join("")}</div></div>`;
@@ -1885,7 +1952,7 @@ function viewToday() {
         <button class="mark done ${s === 1 ? "on" : ""} ${h.link ? "auto" : ""}" data-act="mark" data-h="${h.id}" data-k="${k}" data-v="1" aria-label="Done">${ICON.check}</button>
       </div></div>`;
   }
-  return html + `</div></div><div class="t-side">` + spentSection(k) + thoughtsSection(k) + `</div></div>`;
+  return html + `</div></div>` + (wideWeb() ? `<div class="t-dash">${dashMonth()}${dashMoney()}</div>` : "") + `<div class="t-side">` + spentSection(k) + thoughtsSection(k) + `</div></div>`;
 }
 
 const TILE_STYLES = [["compact", "Compact"], ["detailed", "Detailed"], ["minimal", "Minimal"]];
@@ -1995,10 +2062,12 @@ function monthPicker() {
 function viewMonth() {
   let html = monthHeader("Month");
   if (ui.monthView === "year") ui.monthView = "calendar";
-  html += `<div class="seg four" style="margin:6px 0 14px">${[["grid", "Sheet"], ["calendar", "Calendar"], ["timeline", "Timeline"], ["insights", "Insights"]].map(([v, l]) =>
+  html += `<div class="seg four" style="margin:6px 0 14px">${[["grid", "Sheet"], ["calendar", "Calendar"], ["timeline", "Timeline"], ["insights", "Insights"], ...(wideWeb() ? [["yearsheet", "Year"]] : [])].map(([v, l]) =>
     `<button class="${ui.monthView === v ? "on" : ""}" data-act="month-view" data-v="${v}">${l}</button>`).join("")}</div>`;
   if (!db.habits.length) return html + emptyState("Add habits, then mark each day done or missed, just like your spreadsheet.");
+  if (ui.monthView === "yearsheet" && !wideWeb()) ui.monthView = "grid";
   if (ui.monthView === "insights") return html + insightsBody();
+  if (ui.monthView === "yearsheet") return html + yearSheet();
   const hs = habitsInMonth(ui.y, ui.m);
   if (!hs.length) return html + `<div class="card pad empty-state">No habits were active in ${MONTHS[ui.m]}.<div class="mt"><button class="btn" data-act="new-habit">${ICON.plus} Add a habit</button></div></div>`;
   if (ui.monthView === "grid") html += monthGrid(hs);
@@ -2480,6 +2549,10 @@ document.addEventListener("click", e => {
     case "month-view": ui.monthView = v; render(); break;
     case "range": ui.range = v; rerender(); break;
     case "day-sheet": daySheet(b.dataset.k); break;
+    case "year-step": { const ny = ui.y + +v; if (ny <= new Date().getFullYear()) { ui.y = ny; rerender(); } break; }
+    case "ys-month": ui.m = +v; ui.monthView = "grid"; window.scrollTo(0, 0); render(); break;
+    case "msort": ui.mSort = v; rerender(); break;
+    case "shortcuts": shortcutHelp(); break;
     case "write": if (journalLocked()) unlockJournal().then(ok => ok && openWriter(null, b.dataset.k || todayKey())); else openWriter(null, b.dataset.k || todayKey()); break;
     case "open-entry": if (!journalLocked()) openWriter(b.dataset.id); break;
     case "journal-unlock": unlockJournal(); break;
@@ -2665,6 +2738,7 @@ function openWriter(id, dateK) {
       writerEl._persist = null; closeWriter(); toast("Entry deleted");
     }
   });
+  document.querySelectorAll(".jrow").forEach(r => r.classList.toggle("sel", r.dataset.id === draft.id));
   requestAnimationFrame(() => { writerEl.classList.add("show"); grow(); count(); });
   if (isNew) setTimeout(() => titleI.focus(), 280);
 }
@@ -3165,6 +3239,130 @@ window.onFileOpened = async text => {
   try { applyRestore(d); } catch (e) { toast("That file isn't a Habits backup"); }
 };
 
+
+/* ---------- laptop extras (website and Wi-Fi mode on a wide screen; the phone never sees these) ---------- */
+const WIDE_MQ = window.matchMedia ? matchMedia("(min-width: 960px) and (hover: hover)") : null;
+const wideWeb = () => isWeb && !!(WIDE_MQ && WIDE_MQ.matches);
+if (WIDE_MQ) WIDE_MQ.addEventListener("change", () => { if (!locked) { if (!wideWeb()) closeWriter(true); render(); } });
+
+// Today dashboard: this month's calendar and a money summary between your habits and Spent today
+function dashMonth() {
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth(), n = daysInMonth(y, m), t = todayKey(), hs = habitsInMonth(y, m);
+  let cells = calHead() + "<div></div>".repeat(calLead(y, m));
+  for (let i = 1; i <= n; i++) {
+    const k = key(new Date(y, m, i));
+    if (k > t) { cells += `<button class="day num f" disabled>${i}</button>`; continue; }
+    const act = hs.filter(x => active(x, k)), d = act.filter(x => status(x, k) === 1).length;
+    const r = act.length ? d / act.length : null;
+    cells += `<button class="day num l${level(r)} ${k === t ? "t" : ""} ${k === ui.day ? "sel" : ""} ${hasEntry(k) ? "j" : ""}" data-act="goto-day" data-v="${k}" data-tip="${esc(`${fmtLong(k)}: ${d} of ${act.length} done`)}">${i}</button>`;
+  }
+  return `<h2 class="section sec-row">${MONTHS[m]}<small class="num">${pct(monthRate(y, m))} done</small></h2>
+    <div class="card pad dash-cal"><div class="cal mini">${cells}</div><div class="hint" style="margin:10px 0 0">Click a day to open it here.</div></div>`;
+}
+function dashMoney() {
+  const k = curMonth(), s = monthStats(k), by = {};
+  s.items.forEach(e => { if (isCounted(e.category)) by[e.category] = (by[e.category] || 0) + Number(e.amount); });
+  const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 5), max = top.length ? top[0][1] : 1;
+  return `<h2 class="section sec-row">Money in ${mName(k)}<small class="num">₹${inr(s.income)} income</small></h2>
+    <div class="card pad dash-money"><div class="dm-row">
+      <div><div class="k">Spent</div><div class="v num">₹${inr(Math.round(s.spent))}</div></div>
+      <div><div class="k">Left over</div><div class="v num ${s.leftOver < 0 ? "neg" : ""}">${s.leftOver < 0 ? "−" : ""}₹${inr(Math.abs(Math.round(s.leftOver)))}</div></div>
+      <div><div class="k">Saved</div><div class="v num ${!s.income ? "" : s.leftOver >= 0 ? "pos" : "neg"}">${s.income ? (s.leftOver / s.income * 100).toFixed(0) + "%" : "–"}</div></div></div>
+    ${top.length ? top.map(([c, v]) => `<button class="dm-cat" data-act="goto-money" data-v="${k}"><span>${catIcon(c)} ${esc(c)}</span><b class="num">₹${inr(Math.round(v))}</b><i style="width:${(v / max * 100).toFixed(1)}%;background:${catColor(c)}"></i></button>`).join("") : `<div class="hint" style="margin:6px 0 0">No spends yet this month.</div>`}
+    </div>`;
+}
+
+// Month: the full year of one habit (or all habits) in one grid, a row per month
+function yearSheet() {
+  const y = ui.y, t = todayKey(), h = pickedHabit();
+  let head = `<tr><th class="hname"></th>`;
+  for (let i = 1; i <= 31; i++) head += `<th><span class="dn num">${i}</span></th>`;
+  head += `<th class="pct">%</th></tr>`;
+  let body = "";
+  for (let m = 0; m < 12; m++) {
+    const n = daysInMonth(y, m), now = new Date(), isNow = y === now.getFullYear() && m === now.getMonth();
+    body += `<tr style="--hc:${h ? hcolor(h) : "var(--ink)"}"><td class="hname ${isNow ? "now" : ""}"><button class="n" data-act="ys-month" data-v="${m}">${MONTHS[m]}</button></td>`;
+    for (let i = 1; i <= 31; i++) {
+      if (i > n) { body += `<td class="c"></td>`; continue; }
+      const k = key(new Date(y, m, i)), fut = k > t, tc = k === t ? "tc" : "";
+      if (h) {
+        if (!active(h, k)) { body += `<td class="c ${tc}"><div class="cell x"></div></td>`; continue; }
+        const s = status(h, k), cls = s === 1 ? "d" : s === 0 ? "m" : fut ? "f" : "";
+        body += `<td class="c ${tc}"><button class="cell ${cls}" ${fut ? "disabled" : `data-act="cycle" data-h="${h.id}" data-k="${k}"`} data-tip="${esc(`${fmtLong(k)}: ${s === 1 ? "done" : s === 0 ? "missed" : "not marked"}`)}">${s === 1 ? ICON.check : s === 0 ? ICON.x : ""}</button></td>`;
+      } else {
+        if (fut) { body += `<td class="c ${tc}"><div class="cell f"></div></td>`; continue; }
+        const act = db.habits.filter(x => active(x, k)), d = act.filter(x => status(x, k) === 1).length;
+        if (!act.length) { body += `<td class="c ${tc}"><div class="cell x"></div></td>`; continue; }
+        body += `<td class="c ${tc}"><button class="cell heat l${level(d / act.length)}" data-act="day-sheet" data-k="${k}" data-tip="${esc(`${fmtLong(k)}: ${d} of ${act.length} done`)}"></button></td>`;
+      }
+    }
+    const r = h ? habitStats(h, monthStartKey(y, m), monthEndKey(y, m)).rate : monthRate(y, m);
+    body += `<td class="pct num">${pct(r)}</td></tr>`;
+  }
+  return `<div class="card pad ys-card"><div class="ys-head"><div class="cal-pick">${habitSelect()}</div>
+      <div class="month-nav"><button class="icon-btn plain" data-act="year-step" data-v="-1" aria-label="Previous year">${ICON.left}</button><span class="label num">${y}</span>
+      <button class="icon-btn plain" data-act="year-step" data-v="1" ${y >= new Date().getFullYear() ? 'disabled style="opacity:.3"' : ""} aria-label="Next year">${ICON.right}</button></div></div>
+    <div class="grid-wrap ys"><table class="sheet ysheet">${head}${body}</table></div>
+    <div class="hint">${h ? "Click a square to switch between done, missed and blank." : "Darker means more habits done. Pick a habit to tick days here. Click a month to open it."}</div></div>`;
+}
+
+// Money charts on a laptop: the charts on the left, that month's spends as a table on the right
+function moneyTable() {
+  const k = ui.mMonth, s = monthStats(k);
+  let items = s.items.slice(), title = `Spends in ${mName(k)}`;
+  if (ui.donutSel) {
+    items = ui.donutSel === "Everything else" ? items.filter(e => isCounted(e.category) && catColorIndex(e.category) >= 7) : items.filter(e => e.category === ui.donutSel);
+    title = `${esc(ui.donutSel)} in ${mName(k)}`;
+  }
+  const sort = ui.mSort || "date";
+  items.sort(sort === "amount" ? (a, b) => Number(b.amount) - Number(a.amount) : (a, b) => (b.date || "").localeCompare(a.date || ""));
+  const tot = items.reduce((t, e) => t + Number(e.amount), 0);
+  const th = (v, l, cls) => `<th class="${cls || ""}"><button data-act="msort" data-v="${v}" class="${sort === v ? "on" : ""}">${l}${sort === v ? " ↓" : ""}</button></th>`;
+  return `<div class="card mtable"><div class="mt-head"><div class="card-title">${title}</div><div class="card-sub">${items.length} spend${items.length === 1 ? "" : "s"}, ₹${inr(Math.round(tot))}${ui.donutSel ? ` · <button class="link" data-act="donut" data-v="${esc(ui.donutSel)}">Show all</button>` : ""}</div></div>
+    ${items.length ? `<div class="mt-scroll"><table><thead><tr>${th("date", "Date")}<th>What</th><th>Category</th><th>Paid by</th>${th("amount", "Amount", "r")}</tr></thead><tbody>
+    ${items.map(e => { const d = e.date ? parse(e.date) : null; return `<tr data-act="edit-spend" data-id="${esc(e.id)}"><td class="num">${d ? `${d.getDate()} ${MON3[d.getMonth()]}` : ""}</td><td>${esc(e.desc || "")}${e.pending ? ' <span class="tag wait">Not synced</span>' : ""}</td>
+      <td><span class="mt-cat" style="--cc:${catColor(e.category)}">${catIcon(e.category)} ${esc(e.category || "")}</span></td><td>${esc(e.paidBy || "")}</td><td class="r num">₹${inr(Number(e.amount))}</td></tr>`; }).join("")}
+    </tbody></table></div>` : `<div class="empty-state" style="padding:20px">Nothing here.</div>`}</div>`;
+}
+
+// Keyboard shortcuts (website only). ? shows them.
+const SHORTCUTS = [["1 – 9", "Tick habit 1 to 9 on Today as done"], ["Shift + 1 – 9", "Mark habit 1 to 9 as missed"], ["← →", "Previous or next day, month or year"],
+  ["T", "Today (jumps back to today)"], ["M", "Month"], ["Y", "Full-year sheet"], ["J", "Journal"], ["E", "Money (expenses)"], ["S", "Settings"],
+  ["N", "New: habit, spend or journal entry, for the page you're on"], ["/", "Search the journal"], ["Esc", "Close a dialog or the writer"], ["?", "This list"]];
+function shortcutHelp() {
+  openSheet(`<div class="sheet-bar"><span style="min-width:64px"></span><h3>Keyboard shortcuts</h3><button class="strong" data-sact="ok">Done</button></div>
+    <div class="list keys">${SHORTCUTS.map(([k, d]) => `<div class="row tight"><div class="grow"><div class="name">${d}</div></div><kbd>${k}</kbd></div>`).join("")}</div>`,
+    el => el.querySelector('[data-sact="ok"]').addEventListener("click", () => closeSheet()));
+}
+document.addEventListener("keydown", e => {
+  if (!isWeb || locked || e.ctrlKey || e.metaKey || e.altKey) return;
+  const tg = e.target, tag = (tg.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "textarea" || tag === "select" || tg.isContentEditable) return;
+  if (sheetEl || (writerEl && !document.body.classList.contains("jsplit"))) return;
+  const click = sel => { const b = document.querySelector(sel); if (b && !b.disabled) { b.click(); return true; } return false; };
+  const tab = v => click(`nav [data-act="tab"][data-v="${v}"]`);
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  let used = true;
+  const dig = /^Digit([1-9])$/.exec(e.code);
+  if (dig && ui.tab === "today") { const b = document.querySelectorAll(`[data-act="mark"][data-v="${e.shiftKey ? 0 : 1}"]`)[+dig[1] - 1]; if (b) b.click(); else used = false; }
+  else if (e.key === "?") shortcutHelp();
+  else if (k === "ArrowLeft" || k === "ArrowRight") {
+    const v = k === "ArrowLeft" ? "-1" : "1";
+    used = ui.tab === "today" ? click(`[data-act="day"][data-v="${v}"]`) : ui.tab === "month" ? (ui.monthView === "yearsheet" ? click(`[data-act="year-step"][data-v="${v}"]`) : click(`[data-act="month"][data-v="${v}"]`))
+      : ui.tab === "money" ? click(`[data-act="mmonth"][data-v="${v}"]`) : false;
+  }
+  else if (k === "t") { closeWriter(true); ui.tab = "today"; ui.day = todayKey(); window.scrollTo(0, 0); render(); }
+  else if (k === "m") tab("month");
+  else if (k === "y") { closeWriter(true); ui.tab = "month"; ui.monthView = wideWeb() ? "yearsheet" : "calendar"; window.scrollTo(0, 0); render(); }
+  else if (k === "j") tab("journal");
+  else if (k === "e") tab("money");
+  else if (k === "s") click('nav [data-act="settings"]');
+  else if (k === "n") used = ui.tab === "money" ? click('header [data-act="add-spend"]') : ui.tab === "journal" ? click('header [data-act="write"]') : click('[data-act="new-habit"]');
+  else if (k === "/" && ui.tab === "journal") { const s = document.getElementById("jsearch"); if (s) s.focus(); else used = false; }
+  else used = false;
+  if (used) e.preventDefault();
+});
+
 /* lifecycle: lock again after 30s away (not when we sent the person to the file picker) */
 window.onAppPause = () => { pausedAt = Date.now(); if (journalLockOn() && journalOpen && !externalOpen) { journalOpen = false; closeWriter(true); if (!locked) rerender(); } };
 function maybeRelock() {
@@ -3172,7 +3370,7 @@ function maybeRelock() {
   if (externalOpen) { externalOpen = false; return; }
   if (pausedAt && Date.now() - pausedAt > 30000) showLock();
 }
-document.addEventListener("keydown", e => { if (e.key === "Escape" && writerEl && !sheetEl) closeWriter(); });   // laptop: Esc closes the writer, like Done
+document.addEventListener("keydown", e => { if (e.key === "Escape" && writerEl && !sheetEl && !document.body.classList.contains("jsplit")) closeWriter(); });   // laptop: Esc closes the writer, like Done
 document.addEventListener("visibilitychange", () => { if (document.hidden) { window.onAppPause(); if (cloud.pending) cloudSync(); driveAuto(); } else { maybeRelock(); cloudSoon(300); } });
 
 /* ---------- Android hooks ---------- */
