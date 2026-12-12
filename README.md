@@ -14,6 +14,8 @@ Want to try changes that aren't merged yet? Get the [preview APK](https://github
 
 To try Habits with the Money tab (the expense tracker from Wealfy, merged in), get the [Habits + Money test build](https://github.com/manozjinagal/HT/releases/download/money-preview/Habits-money-preview.apk). It's built from the `claude/project-thread-it59ok` branch and installs over Habits, keeping your habits and journal.
 
+**Google Drive backup test build:** [⬇ Download Habits-preview.apk](https://github.com/manozjinagal/HT/releases/download/preview/Habits-preview.apk) ([release page](https://github.com/manozjinagal/HT/releases/tag/preview), tap the .apk under Assets). Built from the `claude/project-thread-2jpli7` branch (pull request #7). It installs over Habits + Money and keeps your data. Setup: [drive-backup/SETUP.md](drive-backup/SETUP.md).
+
 ## Website and sync (test)
 
 The `claude/project-thread-bcms8m` branch adds sign-in with email and password, and syncs your habits, journal and money between the phone and a website.
