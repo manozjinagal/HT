@@ -2045,6 +2045,8 @@ const $app = document.getElementById("app");
 function render() {
   if (locked) return;
   hideTip();
+  if (render.lastTab !== ui.tab && VP.stage) closePlayerStage(true);   // moving to another page shrinks the player to the mini bar
+  render.lastTab = ui.tab;
   const keepY = window.scrollY;
   const gw = document.querySelector(".grid-wrap"), keepX = gw ? gw.scrollLeft : null;
   const views = { today: viewToday, month: viewMonth, journal: viewJournal, insights: () => { ui.tab = "month"; ui.monthView = "insights"; return viewMonth(); }, money: viewMoney, settings: viewSettings, habits: viewSettings };
@@ -3168,6 +3170,8 @@ function paintQueue(el) {
 
 /* the mini player: a bar above the tabs while something is loaded, on every page. Tap it for the full player. */
 let miniEl = null;
+// Laptop: the sidebar stays clickable beside the full player; any click there shrinks it to the mini bar.
+document.addEventListener("click", e => { if (VP.stage && e.target.closest("nav.tabs, .side-keys")) closePlayerStage(true); }, true);
 function paintMini() {
   const v = VP.id && !(VP.stage && VP.stage.isConnected) && !RS ? findVoice(VP.id) : null;
   document.body.classList.toggle("has-mini", !!v);
