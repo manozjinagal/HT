@@ -321,6 +321,27 @@ table.sheet { border-collapse: separate; border-spacing: 0; }
 :root[data-theme="dark"] { --gh1: #0e4429; --gh2: #006d32; --gh3: #26a641; --gh4: #39d353; --gh5: #7ee787; }
 .year i.l1 { background: var(--gh1); } .year i.l2 { background: var(--gh2); } .year i.l3 { background: var(--gh3); }
 .year i.l4 { background: var(--gh4); } .year i.l5 { background: var(--gh5); }
+  /* full-year sheet (Month > Year) */
+.ys-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.ys-head .label { font-weight: 800; font-size: 18px; min-width: 60px; text-align: center; }
+.ysheet .cell { width: 24px; height: 24px; border-radius: 4px; } .ysheet .cell svg { width: 16px; height: 16px; }
+.ysheet td.c { padding: 2px 1px; }
+.ysheet thead th .dn { font-size: 12px; }
+.ysheet .hname { min-width: 56px; max-width: 56px; } .ysheet .mlong { display: none; } .ysheet .hname.now .n { color: var(--ink); text-decoration: underline 3px var(--hi); text-underline-offset: 3px; }
+.ysheet .cell.heat { box-shadow: none; background: var(--empty); }
+.ysheet .cell.heat.l1 { background: var(--seq1); } .ysheet .cell.heat.l2 { background: var(--seq2); } .ysheet .cell.heat.l3 { background: var(--seq3); }
+.ysheet .cell.heat.l4 { background: var(--seq4); } .ysheet .cell.heat.l5 { background: var(--seq5); }
+.ysheet .cell.x { box-shadow: none; background: repeating-linear-gradient(135deg, transparent 0 3px, var(--rule) 3px 4px); }
+
+.ys-head .ys-title { font-weight: 800; font-size: 17px; }
+.ysheet .cell { width: 22px; height: 22px; } .ysheet .cell svg { width: 14px; height: 14px; }
+.ys-list { margin-top: 14px; }
+.ys-list .card-sub { margin-bottom: 10px; }
+.ys-h { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; width: 100%; text-align: left; padding: 8px 10px; border-radius: 8px; font-size: 15px; color: var(--ink); }
+.ys-h .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ys-h i { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--empty); display: block; overflow: hidden; }
+.ys-h i em { display: block; height: 100%; background: var(--hc); }
+.ys-h.on { background: var(--hi-soft); box-shadow: inset 3px 0 0 var(--hi); font-weight: 700; }
 .cal-pick { margin: 0 0 6px; }
 .cal-pick select.pill { font-size: 17px; font-weight: 700; color: var(--ink); padding: 8px 32px 8px 14px; max-width: 100%; }
 .heat-sum { display: flex; gap: 18px; margin: 0 0 12px; }
@@ -747,18 +768,6 @@ h2.sec-row small { margin-left: 0; }
     html.web .today-grid.dash { grid-template-columns: minmax(0, 1.25fr) minmax(260px, .9fr) minmax(280px, 1fr); grid-template-areas: "main dash side"; gap: 28px; }
   }
 
-  /* full-year sheet */
-  html.web .ys-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-  html.web .ys-head .label { font-weight: 800; font-size: 18px; min-width: 60px; text-align: center; }
-  html.web .ysheet .cell { width: 24px; height: 24px; border-radius: 4px; } html.web .ysheet .cell svg { width: 16px; height: 16px; }
-  html.web .ysheet td.c { padding: 2px 1px; }
-  html.web .ysheet thead th .dn { font-size: 12px; }
-  html.web .ysheet .hname { min-width: 120px; max-width: 120px; } html.web .ysheet .hname.now .n { color: var(--ink); text-decoration: underline 3px var(--hi); text-underline-offset: 3px; }
-  html.web .ysheet .cell.heat { box-shadow: none; background: var(--empty); }
-  html.web .ysheet .cell.heat.l1 { background: var(--seq1); } html.web .ysheet .cell.heat.l2 { background: var(--seq2); } html.web .ysheet .cell.heat.l3 { background: var(--seq3); }
-  html.web .ysheet .cell.heat.l4 { background: var(--seq4); } html.web .ysheet .cell.heat.l5 { background: var(--seq5); }
-  html.web .ysheet .cell.x { box-shadow: none; background: repeating-linear-gradient(135deg, transparent 0 3px, var(--rule) 3px 4px); }
-
   /* journal split view: list on the left, the writer on the right */
   html.web body.jsplit #app { max-width: 420px; margin-left: var(--side); padding: 0 22px 40px; }
   html.web body.jsplit .writer { left: calc(var(--side) + 420px); padding: 26px 36px 24px; border-left: 1px solid var(--rule); transition: opacity .15s; transform: none; }
@@ -791,6 +800,14 @@ h2.sec-row small { margin-left: 0; }
 
   /* use the whole width beside the sidebar, starting right next to it */
   html.web #app, html.web #app:has(.today-grid.dash) { max-width: min(2400px, calc(100vw - var(--side))); margin-left: var(--side); padding: 0 56px 56px; }
+  html.web body.narrow #app { max-width: 1120px; padding: 0 48px 56px; margin-left: max(var(--side), calc(var(--side) + (100vw - var(--side) - 1120px) / 2)); }
+  html.web .ysheet .cell { width: 24px; height: 24px; } html.web .ysheet .cell svg { width: 16px; height: 16px; }
+  html.web .ysheet .hname { min-width: 120px; max-width: 120px; } html.web .ysheet .mlong { display: inline; } html.web .ysheet .mshort { display: none; }
+  html.web .ys-split { display: grid; grid-template-columns: max-content minmax(240px, 340px); gap: 24px; align-items: start; }
+  html.web .ys-split .ys-list { margin-top: 0; position: sticky; top: 20px; }
+  html.web .sheet-split { display: grid; grid-template-columns: minmax(0, max-content) minmax(260px, 360px); gap: 28px; align-items: start; }
+  html.web .sheet-side h2.section:first-child { margin-top: 0; }
+  html.web .sheet-side { position: sticky; top: 20px; }
   html.web .day-switch { max-width: none; justify-content: flex-start; gap: 8px; }
   html.web .day-switch .seg button .num { color: var(--ink3); font-weight: 500; }
   /* week of tick boxes on each habit row */
@@ -1840,7 +1857,7 @@ window.openFromWidget = target => {
   else if (target === "money") { ui.tab = "money"; ui.msub = "spends"; ui.mMonth = curMonth(); }
   else if (target === "add-spend") { ui.tab = "money"; ui.msub = "spends"; ui.mMonth = curMonth(); render(); return spendSheet(null, todayKey()); }
   else if (target === "month") { ui.tab = "month"; ui.monthView = "grid"; }
-  else if (target === "calendar") { ui.tab = "month"; ui.monthView = "calendar"; }
+  else if (target === "calendar") { ui.tab = "month"; ui.monthView = "yearsheet"; }
   else if (target === "insights") { ui.tab = "month"; ui.monthView = "insights"; ui.range = "month"; }
   else if (target === "settings-lan") { ui.tab = "settings"; render(); setTimeout(() => { const el = document.getElementById("lan-settings"); el && el.scrollIntoView(); }, 30); return; }
   else ui.tab = "today";
@@ -1912,6 +1929,7 @@ function render() {
   const views = { today: viewToday, month: viewMonth, journal: viewJournal, insights: () => { ui.tab = "month"; ui.monthView = "insights"; return viewMonth(); }, money: viewMoney, settings: viewSettings, habits: viewSettings };
   const split = ui.tab === "journal" && wideWeb() && !journalLocked();
   document.body.classList.toggle("jsplit", split);
+  document.body.classList.toggle("narrow", ui.tab === "settings" || ui.tab === "habits" || ui.tab === "insights" || (ui.tab === "month" && ui.monthView === "insights"));
   $app.innerHTML = views[ui.tab]();
   renderTabs();
   if (split && !render.sameView && !writerEl) {   // laptop: open the newest entry beside the list
@@ -2096,17 +2114,15 @@ function monthPicker() {
 }
 function viewMonth() {
   let html = monthHeader("Month");
-  if (ui.monthView === "year") ui.monthView = "calendar";
-  html += `<div class="seg four" style="margin:6px 0 14px">${[["grid", "Sheet"], ["calendar", "Calendar"], ["timeline", "Timeline"], ["insights", "Insights"], ...(wideWeb() ? [["yearsheet", "Year"]] : [])].map(([v, l]) =>
+  if (ui.monthView === "year" || ui.monthView === "calendar") ui.monthView = "yearsheet";
+  html += `<div class="seg four" style="margin:6px 0 14px">${[["grid", "Sheet"], ["yearsheet", "Year"], ["timeline", "Timeline"], ["insights", "Insights"]].map(([v, l]) =>
     `<button class="${ui.monthView === v ? "on" : ""}" data-act="month-view" data-v="${v}">${l}</button>`).join("")}</div>`;
   if (!db.habits.length) return html + emptyState("Add habits, then mark each day done or missed, just like your spreadsheet.");
-  if (ui.monthView === "yearsheet" && !wideWeb()) ui.monthView = "grid";
-  if (ui.monthView === "insights") return html + (wideWeb() ? `<div class="ins-wide">${insightsBody()}</div>` : insightsBody());
+  if (ui.monthView === "insights") return html + insightsBody();
   if (ui.monthView === "yearsheet") return html + yearSheet();
   const hs = habitsInMonth(ui.y, ui.m);
   if (!hs.length) return html + `<div class="card pad empty-state">No habits were active in ${MONTHS[ui.m]}.<div class="mt"><button class="btn" data-act="new-habit">${ICON.plus} Add a habit</button></div></div>`;
   if (ui.monthView === "grid") html += monthGrid(hs);
-  else if (ui.monthView === "calendar") html += monthCalendar(hs);
   else html += monthTimeline(hs);
   return html;
 }
@@ -2141,11 +2157,11 @@ function monthGrid(hs) {
   }
   const all = hs.reduce((acc, h) => { const s = habitStats(h, a, b); acc.d += s.done; acc.n += s.days; return acc; }, { d: 0, n: 0 });
   foot += `<td class="pct num">${pct(all.n ? all.d / all.n : null)}</td></tr>`;
-  return `<div class="grid-wrap"><table class="sheet"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>
+  return `<div class="sheet-split"><div class="sheet-main"><div class="grid-wrap"><table class="sheet"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>
     <div class="legend"><span><i style="background:var(--ink);box-shadow:none;color:var(--paper)">${ICON.check}</i>Done</span>
     <span><i style="background:var(--red-soft);box-shadow:inset 0 0 0 1px var(--red);color:var(--red)">${ICON.x}</i>Missed</span>
-    <span><i></i>Not marked</span><span><i style="background:var(--hi-soft);box-shadow:none"></i>Today</span><span style="flex-basis:100%">Tap a square to switch between done, missed and blank.</span></div>`
-    + monthSummary(hs);
+    <span><i></i>Not marked</span><span><i style="background:var(--hi-soft);box-shadow:none"></i>Today</span><span style="flex-basis:100%">Tap a square to switch between done, missed and blank.</span></div></div>`
+    + `<div class="sheet-side">${monthSummary(hs)}</div></div>`;
 }
 
 function monthSummary(hs) {
@@ -2166,7 +2182,7 @@ function calHead() {
 }
 function calLead(y, m) { const ws = db.settings.weekStart; return (new Date(y, m, 1).getDay() - ws + 7) % 7; }
 
-// The habit chosen in the Calendar dropdown (also drives the 12-month heatmaps), or null for all habits.
+// The habit picked on the Year page or in the Insights dropdown (also drives the 12-month heatmap), or null for all habits.
 function pickedHabit() {
   const h = ui.yearHabit === "all" ? null : db.habits.find(x => x.id === ui.yearHabit);
   if (!h) ui.yearHabit = "all";
@@ -2174,43 +2190,6 @@ function pickedHabit() {
 }
 function habitSelect() {
   return `<select class="pill" data-act="year-habit" aria-label="Show all habits or one habit"><option value="all">All habits</option>${db.habits.map(h => `<option value="${esc(h.id)}" ${ui.yearHabit === h.id ? "selected" : ""}>${esc(h.emoji || "")} ${esc(h.name)}</option>`).join("")}</select>`;
-}
-
-function monthCalendar(hs) {
-  const { y, m } = ui, n = daysInMonth(y, m), t = todayKey(), h = pickedHabit();
-  let cells = calHead() + "<div></div>".repeat(calLead(y, m));
-  for (let i = 1; i <= n; i++) {
-    const k = key(new Date(y, m, i));
-    const fut = k > t, j = !fut && hasEntry(k), jt = j ? ", journal entry" : "";
-    if (fut) { cells += `<button class="day num f ${k === t ? "t" : ""}" disabled>${i}</button>`; continue; }
-    if (h) {
-      const on = active(h, k), s = on ? status(h, k) : undefined;
-      const cls = !on ? "x" : s === 1 ? "hd" : s === 0 ? "hm" : "";
-      const tip = `${h.name}, ${fmtLong(k)}: ${!on ? "not tracked" : s === 1 ? "done" : s === 0 ? "missed" : "not marked"}`;
-      cells += `<button class="day num ${cls} ${k === t ? "t" : ""} ${j ? "j" : ""}" data-act="day-sheet" data-k="${k}" data-tip="${esc(tip + jt)}">${i}</button>`;
-      continue;
-    }
-    const act = hs.filter(x => active(x, k));
-    const r = !act.length ? null : act.filter(x => status(x, k) === 1).length / act.length;
-    const tip = `${fmtLong(k)}: ${act.filter(x => status(x, k) === 1).length} of ${act.length} done`;
-    cells += `<button class="day num l${level(r)} ${k === t ? "t" : ""} ${j ? "j" : ""}" data-act="day-sheet" data-k="${k}" data-tip="${esc(tip + jt)}">${i}</button>`;
-  }
-  const jl = `<i style="background:var(--hi);border-radius:4px;width:8px;height:8px"></i> Journal&nbsp;&nbsp;&nbsp;`;
-  let sub, scale;
-  if (h) {
-    const st = habitStats(h, monthStartKey(y, m), monthEndKey(y, m));
-    sub = st.days ? `${st.done} done, ${st.missed} missed in ${MONTHS[m]}, ${pct(st.rate)}. Tap a day to change it.` : `Not tracked in ${MONTHS[m]}.`;
-    scale = `${jl}<i style="background:var(--hc)"></i> Done <i style="background:transparent;box-shadow:inset 0 0 0 1px var(--rule);margin-left:8px"></i> Missed <i style="background:var(--empty);margin-left:8px"></i> Not marked`;
-  } else {
-    sub = "Darker means more habits done. A yellow dot means you wrote in your journal. Tap a day to see it.";
-    scale = `${jl}Less <i style="background:var(--empty)"></i><i style="background:var(--seq1)"></i><i style="background:var(--seq2)"></i><i style="background:var(--seq3)"></i><i style="background:var(--seq4)"></i><i style="background:var(--seq5)"></i> All done`;
-  }
-  let html = `<div class="card pad" ${h ? `style="--hc:${hcolor(h)}"` : ""}><div class="cal-pick">${habitSelect()}</div><div class="card-sub" style="margin-bottom:12px">${sub}</div>
-    <div class="cal">${cells}</div>
-    <div class="scale" style="margin-top:12px;justify-content:flex-end;flex-wrap:wrap">${scale}</div></div>`;
-  html += `<div class="card pad mt"><div class="card-title">Last 12 months</div><div class="card-sub">${h ? `${esc(h.emoji || "")} ${esc(h.name)}, one square per day` : "All habits, one square per day. Greener means more habits done."}</div>
-    ${yearHeat(true)}</div>`;
-  return html;
 }
 
 function monthTimeline(hs) {
@@ -2585,6 +2564,7 @@ document.addEventListener("click", e => {
     case "range": ui.range = v; rerender(); break;
     case "day-sheet": daySheet(b.dataset.k); break;
     case "year-step": { const ny = ui.y + +v; if (ny <= new Date().getFullYear()) { ui.y = ny; rerender(); } break; }
+    case "ys-habit": ui.yearHabit = v; rerender(); break;
     case "ys-month": ui.m = +v; ui.monthView = "grid"; window.scrollTo(0, 0); render(); break;
     case "msort": ui.mSort = v; rerender(); break;
     case "shortcuts": shortcutHelp(); break;
@@ -3331,7 +3311,7 @@ function yearSheet() {
   let body = "";
   for (let m = 0; m < 12; m++) {
     const n = daysInMonth(y, m), now = new Date(), isNow = y === now.getFullYear() && m === now.getMonth();
-    body += `<tr style="--hc:${h ? hcolor(h) : "var(--ink)"}"><td class="hname ${isNow ? "now" : ""}"><button class="n" data-act="ys-month" data-v="${m}">${MONTHS[m]}</button></td>`;
+    body += `<tr style="--hc:${h ? hcolor(h) : "var(--ink)"}"><td class="hname ${isNow ? "now" : ""}"><button class="n" data-act="ys-month" data-v="${m}"><span class="mlong">${MONTHS[m]}</span><span class="mshort">${MON3[m]}</span></button></td>`;
     for (let i = 1; i <= 31; i++) {
       if (i > n) { body += `<td class="c"></td>`; continue; }
       const k = key(new Date(y, m, i)), fut = k > t, tc = k === t ? "tc" : "";
@@ -3349,11 +3329,18 @@ function yearSheet() {
     const r = h ? habitStats(h, monthStartKey(y, m), monthEndKey(y, m)).rate : monthRate(y, m);
     body += `<td class="pct num">${pct(r)}</td></tr>`;
   }
-  return `<div class="card pad ys-card"><div class="ys-head"><div class="cal-pick">${habitSelect()}</div>
+  const ya = `${y}-01-01`, yb = `${y}-12-31`;
+  const item = (id, name, rate, col, on) => `<button class="ys-h ${on ? "on" : ""}" data-act="ys-habit" data-v="${esc(id)}" style="--hc:${col}"><span class="nm">${name}</span><b class="num">${pct(rate)}</b><i><em style="width:${rate == null ? 0 : Math.round(rate * 100)}%"></em></i></button>`;
+  const yRates = db.habits.map(x => habitStats(x, ya, yb));
+  const all = yRates.reduce((acc, s) => { acc.d += s.done; acc.n += s.days; return acc; }, { d: 0, n: 0 });
+  const list = `<div class="card pad ys-list"><div class="card-title">Habits in ${y}</div><div class="card-sub">Pick one to see it across the whole year.</div>
+    ${item("all", "All habits", all.n ? all.d / all.n : null, "var(--ink)", !h)}
+    ${db.habits.map((x, i) => item(x.id, `${esc(x.emoji || "")} ${esc(x.name)}`, yRates[i].rate, hcolor(x), h && h.id === x.id)).join("")}</div>`;
+  return `<div class="ys-split"><div class="card pad ys-card"><div class="ys-head"><div class="ys-title">${h ? `${esc(h.emoji || "")} ${esc(h.name)}` : "All habits"}</div>
       <div class="month-nav"><button class="icon-btn plain" data-act="year-step" data-v="-1" aria-label="Previous year">${ICON.left}</button><span class="label num">${y}</span>
       <button class="icon-btn plain" data-act="year-step" data-v="1" ${y >= new Date().getFullYear() ? 'disabled style="opacity:.3"' : ""} aria-label="Next year">${ICON.right}</button></div></div>
     <div class="grid-wrap ys"><table class="sheet ysheet">${head}${body}</table></div>
-    <div class="hint">${h ? "Click a square to switch between done, missed and blank." : "Darker means more habits done. Pick a habit to tick days here. Click a month to open it."}</div></div>`;
+    <div class="hint">${h ? "Click a square to switch between done, missed and blank." : "Darker means more habits done. Pick a habit to tick days here. Tap a month to open it."}</div></div>${list}</div>`;
 }
 
 // Money charts on a laptop: the charts on the left, that month's spends as a table on the right
@@ -3403,7 +3390,7 @@ document.addEventListener("keydown", e => {
   }
   else if (k === "t") { closeWriter(true); ui.tab = "today"; ui.day = todayKey(); window.scrollTo(0, 0); render(); }
   else if (k === "m") tab("month");
-  else if (k === "y") { closeWriter(true); ui.tab = "month"; ui.monthView = wideWeb() ? "yearsheet" : "calendar"; window.scrollTo(0, 0); render(); }
+  else if (k === "y") { closeWriter(true); ui.tab = "month"; ui.monthView = "yearsheet"; window.scrollTo(0, 0); render(); }
   else if (k === "j") tab("journal");
   else if (k === "e") tab("money");
   else if (k === "s") click('nav [data-act="settings"]');
