@@ -1929,7 +1929,7 @@ function render() {
   const views = { today: viewToday, month: viewMonth, journal: viewJournal, insights: () => { ui.tab = "month"; ui.monthView = "insights"; return viewMonth(); }, money: viewMoney, settings: viewSettings, habits: viewSettings };
   const split = ui.tab === "journal" && wideWeb() && !journalLocked();
   document.body.classList.toggle("jsplit", split);
-  document.body.classList.toggle("narrow", ui.tab === "settings" || ui.tab === "habits" || ui.tab === "insights" || (ui.tab === "month" && ui.monthView === "insights"));
+  document.body.classList.toggle("narrow", ui.tab === "settings" || ui.tab === "habits");
   $app.innerHTML = views[ui.tab]();
   renderTabs();
   if (split && !render.sameView && !writerEl) {   // laptop: open the newest entry beside the list
@@ -2118,7 +2118,7 @@ function viewMonth() {
   html += `<div class="seg four" style="margin:6px 0 14px">${[["grid", "Sheet"], ["yearsheet", "Year"], ["timeline", "Timeline"], ["insights", "Insights"]].map(([v, l]) =>
     `<button class="${ui.monthView === v ? "on" : ""}" data-act="month-view" data-v="${v}">${l}</button>`).join("")}</div>`;
   if (!db.habits.length) return html + emptyState("Add habits, then mark each day done or missed, just like your spreadsheet.");
-  if (ui.monthView === "insights") return html + insightsBody();
+  if (ui.monthView === "insights") return html + (wideWeb() ? `<div class="ins-wide">${insightsBody()}</div>` : insightsBody());
   if (ui.monthView === "yearsheet") return html + yearSheet();
   const hs = habitsInMonth(ui.y, ui.m);
   if (!hs.length) return html + `<div class="card pad empty-state">No habits were active in ${MONTHS[ui.m]}.<div class="mt"><button class="btn" data-act="new-habit">${ICON.plus} Add a habit</button></div></div>`;
