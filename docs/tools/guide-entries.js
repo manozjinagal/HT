@@ -7,6 +7,7 @@ const APP = "app/src/main/assets/index.html";
 const JAVA = "app/src/main/java/com/manoz/habits/MainActivity.java";
 const LAN = "app/src/main/java/com/manoz/habits/lan/LanService.java";
 const STORE = "app/src/main/java/com/manoz/habits/lan/LanStore.java";
+const REC = "app/src/main/java/com/manoz/habits/rec/Recorder.java";
 
 module.exports = [
   // ---------------- Start here ----------------
@@ -151,7 +152,7 @@ module.exports = [
   { id: "journal-writer", section: "Journal tab", title: "Writing page",
     text: "openWriter() opens the full-screen page with a heading and lined paper. It saves about a third of a second after you stop typing.",
     how: "Change the placeholder text (\"Give it a heading\", \"Write freely…\") here.",
-    file: APP, find: "function openWriter(id, dateK) {", lines: 18, tags: "journal write editor heading body autosave" },
+    file: APP, find: "function openWriter(id, dateK, opts) {", lines: 18, tags: "journal write editor heading body autosave" },
   { id: "journal-paper", section: "Journal tab", title: "Lined paper and writing text size",
     text: "The body text and the ruled lines under it. The lines are drawn every 32px, which must equal line-height.",
     how: "To change spacing, change line-height and both 31px/32px values together. font-size (18px) is the text size.",
@@ -166,6 +167,30 @@ module.exports = [
   { id: "journal-today", section: "Journal tab", title: "Thoughts section on Today",
     file: APP, find: "function thoughtsSection(k) {", lines: 9, text: "Shows the day's entries and the \"What's on your mind today?\" invite.",
     tags: "thoughts today journal invite" },
+  { id: "voice-record", section: "Journal tab", title: "Voice notes: the recorder",
+    text: "The mic button on Journal, the rose button on the writing page and \"Talk it through\" on Today open the recorder: a big timer, a live waveform that scrolls as you talk, pause, discard and stop-and-save. The note is saved to that day's entry. It keeps recording with the screen off (a notification shows while it does). The first time, Android asks to allow the microphone.",
+    how: "Change how fast the lines scroll (one line every 45 ms) in recFrame().",
+    file: APP, find: "function openRecStage(s) {", lines: 16, tags: "voice note record recording audio microphone mic talk" },
+  { id: "voice-orb", section: "Journal tab", title: "The recording screen's look",
+    text: "Quiet, like a phone's own voice recorder: a big thin timer with tenths (00:07.9, leading zeros dimmed, from clockHTML()), fine mirrored lines on a dotted centre line drawn by drawWave(), and a soft rose glow at the bottom. The rose is --rose, with its own light and dark values; the dark screen's background is --vs-bg.",
+    how: "Change the line width and spacing with lw and step where drawWave() is called, and the colours in --rose and --vs-glow.",
+    file: APP, find: "function drawWave(cv, vals, f, o = {}) {", lines: 14, tags: "waveform look colour rose timer recording screen voice" },
+  { id: "voice-player", section: "Journal tab", title: "Voice notes: playing them back",
+    text: "Each recording shows as a card on its entry: a play button, a waveform you drag to jump around, the length and file size, and a speed button (1x, 1.5x, 2x; it remembers your choice). The expand button opens the full-screen player in the same style as the recorder, with 10-second skips. The Journal list and Timeline mark entries that have voice notes with a mic, the length and the size.",
+    file: APP, find: "function voiceCard(a, o = {}) {", lines: 12, tags: "voice note play playback player speed seek waveform audio listen" },
+  { id: "voice-mini", section: "Journal tab", title: "Mini player and the list of recordings",
+    text: "While a voice note is loaded, a bar sits above the tabs on every page: title, date, time, play/pause, next and close, with a thin progress line. Tap it for the full player. Previous and next go through all recordings in date order (previous goes back to the start first if you're more than 3 seconds in), and the next one plays by itself when one ends. The list button in the full player shows every recording, newest first. Entries that are only a voice note open straight into the player; the pen next to the title opens the entry.",
+    file: APP, find: "function paintMini() {", lines: 12, tags: "mini player queue next previous playlist music apple list recordings" },
+  { id: "voice-files", section: "Journal tab", title: "Where recordings are kept",
+    text: "Recordings are files on the phone (app storage, recordings/<id>.m4a), AAC at about 32 kbps: roughly 15 MB an hour. The journal data only keeps each note's id, length, time and a 64-letter loudness outline that draws the waveform, so backups, sync and Wi-Fi mode stay small.",
+    how: "Sound quality is the sample rate and bit rate in Recorder.start() (24000 Hz, 32000 bps, with a 44.1 kHz fallback).",
+    file: REC, find: "public static synchronized String start(Context c, String id) {", lines: 14, tags: "recording file storage size m4a aac quality bitrate" },
+  { id: "voice-drive", section: "Journal tab", title: "Voice notes in Google Drive",
+    text: "After each Drive backup, and a few seconds after you save a voice note, the phone uploads any voice note that isn't in Drive yet, once, in 1.5 MB pieces, each locked with the same key as the daily backup. They land in a \"Voice notes\" folder inside \"Habits backups\". Restoring a backup brings back the voice notes it mentions. A script set up before voice notes answers \"Unknown action\"; Settings then asks you to paste the new script (drive-backup/SETUP.md, \"Update the script for voice notes\").",
+    file: APP, find: "async function driveRecSync(manual) {", lines: 16, tags: "voice note backup drive restore upload encrypted" },
+  { id: "voice-lan", section: "Journal tab", title: "Voice notes on the laptop (Wi-Fi mode)",
+    text: "In Wi-Fi mode the laptop plays voice notes straight from the phone: the phone's little server streams the file, with seeking, only to paired laptops. Recording happens on the phone.",
+    file: LAN, find: "private void serveRecording(", lines: 12, tags: "voice note laptop wifi stream play" },
 
   // ---------------- Insights ----------------
   { id: "insights-view", section: "Month: Insights", title: "How Insights is built",
