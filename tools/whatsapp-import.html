@@ -107,6 +107,11 @@ input[type=date] { padding: 6px 8px; border-radius: 8px; border: 1px solid var(-
 .final .card { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; box-shadow: 0 6px 24px rgba(15, 26, 46, .12); }
 .final .grow { flex: 1; min-width: 200px; }
 .steps { margin: 6px 0 0; padding-left: 20px; } .steps li { margin: 4px 0; }
+.years { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.yr { background: var(--sheet2); border-radius: 8px; padding: 6px 12px; display: flex; flex-direction: column; min-width: 92px; }
+.yr b { font-size: 20px; font-weight: 800; font-stretch: 75%; line-height: 1.1; }
+.yr span { font-size: 13.5px; } .yr small { font-size: 12px; color: var(--ink3); }
+.samples { margin: 6px 0 0; padding: 10px 12px; background: var(--sheet2); border-radius: 8px; font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; font-family: ui-monospace, Menlo, Consolas, monospace; }
 .hidden { display: none !important; }
 .spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: s .8s linear infinite; display: inline-block; }
 @keyframes s { to { transform: rotate(360deg); } }
@@ -126,6 +131,7 @@ input[type=date] { padding: 6px 8px; border-radius: 8px; border: 1px solid var(-
     <input type="file" id="waFile" accept=".txt,.zip,text/plain,application/zip">
   </label>
   <div id="waErr" class="err hidden"></div>
+  <div id="waDiag" class="card hidden" style="margin-top:12px"></div>
   <div id="waOpts" class="card hidden" style="margin-top:12px">
     <div class="opt"><div class="l">How dates are written<small id="dateHint"></small></div>
       <div class="seg" id="orderSeg"><button data-v="dmy">Day / month</button><button data-v="mdy">Month / day</button></div></div>
@@ -186,29 +192,51 @@ const plural = (n, w) => `${n.toLocaleString()} ${w}${n === 1 ? "" : "s"}`;
 /* ================= WhatsApp parsing ================= */
 // Handles Android ("12/03/2023, 14:05 - Name: text") and iPhone ("[12/03/2023, 2:05:33 PM] Name: text"),
 // 12 and 24 hour clocks, / . - separators, 2 or 4 digit years, year-first dates, and multi-line messages.
+// Header lines come in many shapes depending on phone, app version, language and region:
+//   Android  "12/03/2023, 14:05 - Name: text"    "3/12/20, 2:05 pm - Name: text"   "12.03.20 14:05 - Name: text"
+//   iPhone   "[12/03/2023, 2:05:33 PM] Name: text"   "[2023-03-12 14:05:33] Name: text"
+//   names    "12 Mar 2020, 14:05 - …"   "Mar 12, 2020, 2:05 PM - …"   "[12 March 2020 at 14:05:33] …"
+// Digits in other scripts (e.g. Hindi १२/०३/२०) are read as 0-9.
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const MONRE = String.raw`(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?`;
 const TIME = String.raw`(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?(?:\s*([AaPp])\.?\s?[Mm]\.?)?`;
-const DATE = String.raw`(\d{1,4})[./-](\d{1,2})[./-](\d{1,4})\.?`;
-const RE_IOS = new RegExp(String.raw`^\[${DATE},?\s+${TIME}\]\s?(.*)$`);
-const RE_AND = new RegExp(String.raw`^${DATE},?\s+${TIME}\s*[-–]\s(.*)$`);
-const clean = s => s.replace(/[‎‏‪-‮⁦-⁩﻿]/g, "").replace(/[   ]/g, " ");
+const END = String.raw`(?:\]\s?|\s*[-–]\s)(.*)$`;
+const SEP = String.raw`(?:,|\s+at|\s+um|\s+à|\s+a\s+las)?\s+`;
+const HEADS = [
+  // numbers: d/m/y, m/d/y or y/m/d with / . - separators
+  { re: new RegExp(String.raw`^\[?(\d{1,4})[./-](\d{1,2})[./-](\d{1,4})\.?${SEP}${TIME}${END}`), f: m => ({ a: +m[1], b: +m[2], c: m[3], t: 4 }) },
+  // "12 Mar 2020"
+  { re: new RegExp(String.raw`^\[?(\d{1,2})\s+${MONRE},?\s+(\d{2,4})${SEP}${TIME}${END}`, "i"), f: m => ({ fixed: [+m[3], MONTHS.indexOf(m[2].toLowerCase()) + 1, +m[1]], t: 4 }) },
+  // "Mar 12, 2020"
+  { re: new RegExp(String.raw`^\[?${MONRE}\s+(\d{1,2}),?\s+(\d{2,4})${SEP}${TIME}${END}`, "i"), f: m => ({ fixed: [+m[3], MONTHS.indexOf(m[1].toLowerCase()) + 1, +m[2]], t: 4 }) },
+];
+// Something at the start of a line that looks like a date, so a line we can't read is reported rather than glued on
+const LOOKS = /^\[?(\d{1,4}[./-]\d{1,2}[./-]\d{1,4}|\d{1,2}\s+[a-z]{3,9}\.?,?\s+\d{2,4}|[a-z]{3,9}\.?\s+\d{1,2},?\s+\d{2,4})[,\s]/i;
+const DIGITS = /[०-९٠-٩۰-۹০-৯૦-૯੦-੯௦-௯౦-౯೦-೯൦-൯]/g;
+const ZEROS = [0x660, 0x6f0, 0x966, 0x9e6, 0xa66, 0xae6, 0xbe6, 0xc66, 0xce6, 0xd66];
+const clean = s => s.replace(/[‎‏‪-‮⁦-⁩﻿]/g, "").replace(/[   ]/g, " ")
+  .replace(DIGITS, c => { const n = c.charCodeAt(0); return String(n - ZEROS.filter(z => z <= n).pop()); })
+  .replace(/पूर्वाह्न|पूर्वान्ह/g, "am").replace(/अपराह्न|अपरान्ह/g, "pm");
 
 function parseChat(text) {
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
-  const out = [];
-  let cur = null, bad = 0;
+  const out = [], unread = [];
+  let cur = null;
   for (const raw of lines) {
     const line = clean(raw);
-    const m = RE_IOS.exec(line) || RE_AND.exec(line);
-    if (m) {
-      const rest = m[8];
+    let m = null, h = null;
+    for (const H of HEADS) if ((m = H.re.exec(line))) { h = H.f(m); break; }
+    if (h) {
+      const t = h.t, rest = m[t + 4];
       const i = rest.indexOf(": ");
       // no "Name: " part means a system line (e.g. "You created group", "Messages are end-to-end encrypted")
-      cur = { a: +m[1], b: +m[2], c: m[3], h: +m[4], mi: +m[5], s: m[6] ? +m[6] : 0, ap: m[7] ? m[7].toLowerCase() : "",
+      cur = { a: h.a, b: h.b, c: h.c, fixed: h.fixed, h: +m[t], mi: +m[t + 1], s: m[t + 2] ? +m[t + 2] : 0, ap: m[t + 3] ? m[t + 3].toLowerCase() : "",
               sender: i > 0 ? rest.slice(0, i).trim() : null, text: i > 0 ? rest.slice(i + 2) : rest };
       out.push(cur);
-    } else if (cur) cur.text += "\n" + line;
-    else if (line.trim()) bad++;
+    } else if (!cur) { if (line.trim()) unread.push(raw.trim()); }
+    else { if (LOOKS.test(line)) unread.push(raw.trim()); cur.text += "\n" + line; }
   }
+  out.unread = unread;
   return out;
 }
 // Lines that aren't the person's own words
@@ -230,15 +258,17 @@ function cleanText(t) {
 // Which way round are day and month?
 function guessOrder(lines) {
   let dmy = 0, mdy = 0;
-  for (const l of lines) { if (String(l.a).length === 4) continue; if (l.a > 12) dmy++; if (l.b > 12) mdy++; }
+  for (const l of lines) { if (l.fixed || String(l.a).length === 4) continue; if (l.a > 12) dmy++; if (l.b > 12) mdy++; }
   if (dmy && !mdy) return ["dmy", true];
   if (mdy && !dmy) return ["mdy", true];
+  if (dmy || mdy) return [dmy >= mdy ? "dmy" : "mdy", false];
   const lang = (navigator.language || "").toLowerCase();
   return [lang === "en-us" || lang === "en-ph" ? "mdy" : "dmy", false];
 }
 function resolve(l, order) {
   let y, mo, d;
-  if (String(l.a).length === 4) { y = l.a; mo = l.b; d = +l.c; }
+  if (l.fixed) { [y, mo, d] = l.fixed; if (y < 100) y += 2000; }
+  else if (String(l.a).length === 4) { y = l.a; mo = l.b; d = +l.c; }
   else { y = +l.c; if (l.c.length <= 2) y += 2000; if (order === "dmy") { d = l.a; mo = l.b; } else { mo = l.a; d = l.b; } }
   let h = l.h; if (l.ap === "p" && h < 12) h += 12; if (l.ap === "a" && h === 12) h = 0;
   if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || l.mi > 59) return null;
@@ -408,7 +438,7 @@ function afterOpen() {
 function renderOpts() {
   $("waOpts").classList.toggle("hidden", !S.wa);
   if (!S.wa) return;
-  const ex = S.wa.lines.find(l => String(l.a).length !== 4 && l.sender);
+  const ex = S.wa.lines.find(l => !l.fixed && String(l.a).length !== 4 && l.sender);
   $("dateHint").textContent = S.orderSure ? "Worked out from your chat. Change it if the dates look wrong."
     : ex ? `Can't tell from the chat (e.g. ${ex.a}/${ex.b}/${ex.c}). Check the preview dates look right.` : "";
   for (const b of $("orderSeg").children) b.classList.toggle("on", b.dataset.v === S.order);
@@ -423,9 +453,31 @@ $("titleSeg").addEventListener("click", e => { const v = e.target.closest("butto
 $("withTime").addEventListener("change", e => { S.withTime = e.target.checked; render(); });
 $("senders").addEventListener("change", e => { const i = e.target.dataset.s; if (i == null) return; const k = [...S.senders.keys()][+i]; S.senders.get(k).on = e.target.checked; render(); });
 
+/* ================= what's in the file ================= */
+function renderDiag() {
+  const el = $("waDiag");
+  if (!S.wa) { el.classList.add("hidden"); return; }
+  const years = new Map(), un = S.wa.lines.unread || [];
+  let nodate = 0;
+  for (const l of S.wa.lines) {
+    if (!l.sender) continue;
+    const r = resolve(l, S.order); if (!r) { nodate++; continue; }
+    const y = r.key.slice(0, 4), v = years.get(y) || { all: 0, kept: 0 };
+    v.all++; if (cleanText(l.text)) v.kept++; years.set(y, v);
+  }
+  const ys = [...years].sort((a, b) => a[0].localeCompare(b[0]));
+  let h = `<div style="font-weight:700">What's in this file</div>
+    <div class="years">${ys.map(([y, v]) => `<div class="yr"><b class="num">${y}</b><span class="num">${v.kept.toLocaleString()} note${v.kept === 1 ? "" : "s"}</span>${v.all > v.kept ? `<small class="num">+${v.all - v.kept} media or deleted</small>` : ""}</div>`).join("") || `<span class="hint">No dated messages.</span>`}</div>`;
+  if (un.length || nodate) h += `<div class="err" style="margin-top:12px">${un.length ? `${plural(un.length, "line")} couldn't be read` : ""}${un.length && nodate ? ", and " : ""}${nodate ? `${plural(nodate, "message")} had an impossible date (try switching the date order)` : ""}.</div>
+    ${un.length ? `<div class="hint">The first few, so you can see what they look like:</div><pre class="samples">${un.slice(0, 5).map(x => esc(x.length > 90 ? x.slice(0, 90) + "…" : x)).join("\n")}</pre>` : ""}`;
+  else if (ys.length) h += `<div class="hint">Every line in the file was read. If your older notes aren't listed, they aren't in this export: WhatsApp only exports what's on this phone, so chats from an old phone show up only if its chat backup was restored here.</div>`;
+  el.innerHTML = h; el.classList.remove("hidden");
+}
+
 /* ================= preview ================= */
 let DAYS = [];
 function render() {
+  renderDiag();
   const ready = S.wa && S.data;
   $("h2c").classList.toggle("off", !ready);
   $("final").classList.toggle("hidden", !ready);
