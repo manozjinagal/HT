@@ -788,6 +788,37 @@ h2.sec-row small { margin-left: 0; }
   html.web kbd { font: 700 12px/1 "Bricolage", system-ui, sans-serif; padding: 5px 7px; border-radius: 6px; background: var(--sheet); box-shadow: inset 0 0 0 1px var(--rule), 0 1px 0 var(--rule); color: var(--ink); white-space: nowrap; }
   html.web nav.tabs .side-keys kbd { width: 24px; text-align: center; }
   kbd { font-family: inherit; }
+
+  /* use the whole width beside the sidebar, starting right next to it */
+  html.web #app, html.web #app:has(.today-grid.dash) { max-width: min(2400px, calc(100vw - var(--side))); margin-left: var(--side); padding: 0 56px 56px; }
+  html.web .day-switch { max-width: none; justify-content: flex-start; gap: 8px; }
+  html.web .day-switch .seg button .num { color: var(--ink3); font-weight: 500; }
+  /* week of tick boxes on each habit row */
+  html.web .tiles-compact .week-dots, html.web .tiles-detailed .week-dots, html.web .habit-card .week-dots { display: none; }
+  html.web .wk { display: flex; gap: 5px; margin-right: 10px; }
+  html.web .wkc { width: 34px; height: 36px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--rule); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: var(--ink2); font-size: 12px; }
+  html.web .wkc i { font-style: normal; font-size: 9px; font-weight: 700; color: var(--ink3); line-height: 1; }
+  html.web .wkc b { font-weight: 600; font-size: 12px; line-height: 1; }
+  html.web .wkc svg { width: 15px; height: 15px; }
+  html.web .wkc.d { background: var(--hc); color: #fff; box-shadow: none; } html.web .wkc.d i { color: rgba(255,255,255,.8); }
+  html.web .wkc.m { background: var(--red-soft); color: var(--red); box-shadow: inset 0 0 0 1px var(--red); }
+  html.web .wkc.x { opacity: .35; } html.web button.wkc:hover { box-shadow: inset 0 0 0 2px var(--hc); }
+  html.web .today-grid.dash { grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); }
+  @media (max-width: 1599px) { html.web .today-grid.dash { grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr) !important; grid-template-areas: "main dash" "main side" !important; } }
+  @media (min-width: 1600px) { html.web .today-grid.dash { grid-template-columns: minmax(0, 1.7fr) minmax(260px, .85fr) minmax(280px, .95fr); grid-template-areas: "main dash side"; } }
+  html.web .ins-wide .chart, html.web .mchart-grid .chart { max-height: 380px; }
+  /* insights two by two */
+  html.web .ins-wide { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  html.web .ins-wide > * { grid-column: 1 / -1; margin: 0 !important; }
+  html.web .ins-wide > .card:not(.range-pick) { grid-column: auto; }
+  html.web .ins-wide > .card:has(.year-wrap) { grid-column: 1 / -1; }
+  /* money charts: big donut, small colour key; the table on the right has the details */
+  html.web .mchart-grid .lrow, html.web .mchart-grid .cat-detail, html.web .mchart-grid .card > .hint { display: none; }
+  html.web .mchart-grid .donut svg { width: min(440px, 100%); height: auto; }
+  html.web .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 6px; }
+  html.web .chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 14px; font-size: 13px; box-shadow: inset 0 0 0 1px var(--rule); background: var(--paper); }
+  html.web .chip i { width: 9px; height: 9px; border-radius: 3px; } html.web .chip span { color: var(--ink3); }
+  html.web .chip.on { box-shadow: inset 0 0 0 1.5px var(--ink); font-weight: 600; } html.web .chip.dim { opacity: .45; }
   /* sheets open as centred dialogs instead of sliding up from the bottom */
   html.web .sheet-modal { left: var(--side); right: 0; top: 50%; bottom: auto; width: min(560px, calc(100vw - var(--side) - 48px)); max-height: 86vh;
     border-radius: 14px; transform: translateY(-46%); opacity: 0; transition: transform .2s, opacity .2s; box-shadow: 0 24px 60px rgba(10,16,40,.25); }
@@ -1119,6 +1150,7 @@ function moneyCharts() {
         <span class="n">${x.rest ? "" : catIcon(x.name) + " "}${esc(x.name)}</span><b class="num">₹${inr(Math.round(x.value))}</b><span class="p num">${Math.round(x.value / total * 100)}%</span></button>${det}`;
     }).join("");
     if (restCats.length) html += `<div class="hint">Everything else: ${esc(restCats.join(", "))}</div>`;
+    if (wideWeb()) html += `<div class="chips">${slices.map(x => `<button class="chip ${ui.donutSel === x.name ? "on" : ""} ${ui.donutSel && ui.donutSel !== x.name ? "dim" : ""}" data-act="donut" data-v="${esc(x.name)}"><i style="background:${x.color}"></i>${x.rest ? "" : catIcon(x.name) + " "}${esc(x.name)} <span class="num">${Math.round(x.value / total * 100)}%</span></button>`).join("")}</div>`;
   }
   html += `</div>`;
   // income vs paid out, 12 months ending at the chosen one
@@ -1874,6 +1906,7 @@ mq.addEventListener && mq.addEventListener("change", () => { applyTheme(); rende
 const $app = document.getElementById("app");
 function render() {
   if (locked) return;
+  hideTip();
   const keepY = window.scrollY;
   const gw = document.querySelector(".grid-wrap"), keepX = gw ? gw.scrollLeft : null;
   const views = { today: viewToday, month: viewMonth, journal: viewJournal, insights: () => { ui.tab = "month"; ui.monthView = "insights"; return viewMonth(); }, money: viewMoney, settings: viewSettings, habits: viewSettings };
@@ -1930,7 +1963,7 @@ function viewToday() {
     <div class="stack"><b>${title === fmtLong(k) ? WD_FULL[d.getDay()] : title}</b><span>${title === fmtLong(k) ? "" : WD_FULL[d.getDay()] + ", "}${MONTHS[d.getMonth()]} ${d.getFullYear()}</span></div></div>
     <div class="hbtns"><button class="icon-btn plain gear" data-act="settings" aria-label="Settings">${ICON.gear}</button><button class="icon-btn" data-act="new-habit" aria-label="Add habit">${ICON.plus}</button></div></div></header>`;
   html += `<div class="day-switch"><button class="icon-btn plain" data-act="day" data-v="-1" aria-label="Previous day">${ICON.left}</button>
-    <div class="seg" style="flex:0 1 220px">${[-2, -1, 0].map(o => { const kk = key(addDays(parse(t), o)); return `<button class="${kk === k ? "on" : ""}" data-act="goto-day" data-v="${kk}">${o === 0 ? "Today" : o === -1 ? "Yesterday" : WD[parse(kk).getDay()]}</button>`; }).join("")}</div>
+    <div class="seg" style="flex:0 1 ${wideWeb() ? 760 : 220}px">${(wideWeb() ? [-6, -5, -4, -3, -2, -1, 0] : [-2, -1, 0]).map(o => { const kk = key(addDays(parse(t), o)), dd = parse(kk); return `<button class="${kk === k ? "on" : ""}" data-act="goto-day" data-v="${kk}">${o === 0 ? "Today" : o === -1 ? "Yesterday" : WD[dd.getDay()] + (wideWeb() ? ` <span class="num">${dd.getDate()}</span>` : "")}</button>`; }).join("")}</div>
     <button class="icon-btn plain" data-act="day" data-v="1" ${isToday ? 'disabled style="opacity:.3"' : ""} aria-label="Next day">${ICON.right}</button></div>`;
   if (!db.habits.length) return html + emptyState("Add the habits you want to track this month. Then tick them off each day.") + thoughtsSection(k);
   if (!hs.length) return html + `<div class="card pad empty-state">No habits were active on this day.</div>` + thoughtsSection(k);
@@ -1949,7 +1982,7 @@ function viewToday() {
       <div class="grow"><button class="name name-btn" data-act="edit-habit" data-h="${h.id}" aria-label="Edit ${esc(h.name)}">${esc(h.emoji || "")} ${esc(h.name)}</button>
       ${h.link && tiles !== "minimal" ? `<div class="linked">${ICON.link}${tiles === "detailed" ? `Marks itself from ${esc(h.link)} spends` : esc(h.link)}</div>` : ""}
       ${tiles === "minimal" ? "" : `<div class="week-dots">${dots}</div>`}</div>
-      <div class="mark-btns">
+      ${wideWeb() ? weekCells(h, k) : ""}<div class="mark-btns">
         <button class="mark miss ${s === 0 ? "on" : ""} ${h.link ? "auto" : ""}" data-act="mark" data-h="${h.id}" data-k="${k}" data-v="0" aria-label="Missed">${ICON.x}</button>
         <button class="mark done ${s === 1 ? "on" : ""} ${h.link ? "auto" : ""}" data-act="mark" data-h="${h.id}" data-k="${k}" data-v="1" aria-label="Done">${ICON.check}</button>
       </div></div>`;
@@ -2068,7 +2101,7 @@ function viewMonth() {
     `<button class="${ui.monthView === v ? "on" : ""}" data-act="month-view" data-v="${v}">${l}</button>`).join("")}</div>`;
   if (!db.habits.length) return html + emptyState("Add habits, then mark each day done or missed, just like your spreadsheet.");
   if (ui.monthView === "yearsheet" && !wideWeb()) ui.monthView = "grid";
-  if (ui.monthView === "insights") return html + insightsBody();
+  if (ui.monthView === "insights") return html + (wideWeb() ? `<div class="ins-wide">${insightsBody()}</div>` : insightsBody());
   if (ui.monthView === "yearsheet") return html + yearSheet();
   const hs = habitsInMonth(ui.y, ui.m);
   if (!hs.length) return html + `<div class="card pad empty-state">No habits were active in ${MONTHS[ui.m]}.<div class="mt"><button class="btn" data-act="new-habit">${ICON.plus} Add a habit</button></div></div>`;
@@ -3250,6 +3283,18 @@ const WIDE_MQ = window.matchMedia ? matchMedia("(min-width: 960px) and (hover: h
 const wideWeb = () => isWeb && !!(WIDE_MQ && WIDE_MQ.matches);
 if (WIDE_MQ) WIDE_MQ.addEventListener("change", () => { if (!locked) { if (!wideWeb()) closeWriter(true); render(); } });
 
+// Today on a laptop: the 7 days up to the shown day as tick boxes on each habit row (click to cycle)
+function weekCells(h, k) {
+  const d = parse(k), t = todayKey();
+  let out = "";
+  for (let i = 6; i >= 1; i--) {
+    const kk = key(addDays(d, -i)), dd = parse(kk);
+    if (!active(h, kk)) { out += `<span class="wkc x"><i>${WD[dd.getDay()][0]}</i></span>`; continue; }
+    const s = status(h, kk), cls = s === 1 ? "d" : s === 0 ? "m" : "";
+    out += `<button class="wkc ${cls}" ${kk > t ? "disabled" : `data-act="cycle" data-h="${h.id}" data-k="${kk}"`} data-tip="${esc(`${h.name}, ${fmtLong(kk)}: ${s === 1 ? "done" : s === 0 ? "missed" : "not marked"}. Click to change.`)}"><i>${WD[dd.getDay()][0]}</i>${s === 1 ? ICON.check : s === 0 ? ICON.x : `<b class="num">${dd.getDate()}</b>`}</button>`;
+  }
+  return `<div class="wk">${out}</div>`;
+}
 // Today dashboard: this month's calendar and a money summary between your habits and Spent today
 function dashMonth() {
   const now = new Date(), y = now.getFullYear(), m = now.getMonth(), n = daysInMonth(y, m), t = todayKey(), hs = habitsInMonth(y, m);
