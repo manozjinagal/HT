@@ -455,6 +455,60 @@ select.pill { appearance: none; -webkit-appearance: none; background: transparen
 .jstats b { color: var(--ink); font-weight: 700; }
 mark { background: var(--hi-soft); color: inherit; border-radius: 2px; }
 
+/* journal days: a yellow dot on the Year and Sheet grids, like the calendar's */
+.ysheet td.c.j { position: relative; }
+.ysheet td.c.j::after { content: ""; position: absolute; top: 1px; right: 0; width: 6px; height: 6px; border-radius: 3px; background: var(--hi); box-shadow: 0 0 0 1.5px var(--sheet); pointer-events: none; }
+.sheet thead th.j { position: relative; }
+.sheet thead th.j::after { content: ""; position: absolute; top: 3px; left: 50%; margin-left: 5px; width: 5px; height: 5px; border-radius: 3px; background: var(--hi); }
+
+/* journal list: rows off screen skip layout and paint */
+.jcard .jrow { content-visibility: auto; contain-intrinsic-size: auto 96px; }
+.jmore { text-align: center; color: var(--ink3); font-size: 14px; padding: 18px 0; }
+.jrow.flash { background: var(--hi-soft) !important; transition: background .6s; }
+
+/* the green journal heatmap */
+:root { --g0: #e2e8ef; --g1: #a8e3b4; --g2: #5cc97a; --g3: #2e9d52; --g4: #1c6b37; }
+:root[data-theme="dark"] { --g0: #22324f; --g1: #0e4429; --g2: #006d32; --g3: #26a641; --g4: #39d353; }
+.jheat { margin: 12px 0 14px; --c: 12px; --gap: 3px; }
+.jh-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.jh-head .card-title { margin: 0; } .jh-head .card-sub { margin: 0 0 8px; }
+.jh-head .icon-btn { width: 34px; height: 34px; }
+.jh-scroll { overflow-x: auto; scrollbar-width: none; } .jh-scroll::-webkit-scrollbar { display: none; }
+.jh-wrap { position: relative; display: grid; }
+.jh-grid { display: grid; gap: var(--gap); }
+.jh-grid > * { width: var(--c); height: var(--c); border-radius: 3px; background: var(--g0); display: block; padding: 0; }
+.jh-grid > .o, .jh-grid > .f { background: transparent; }
+.jh-grid > .f { box-shadow: inset 0 0 0 1px var(--rule); }
+.jh-grid > .l1 { background: var(--g1); } .jh-grid > .l2 { background: var(--g2); } .jh-grid > .l3 { background: var(--g3); } .jh-grid > .l4 { background: var(--g4); }
+.jh-grid > .t { box-shadow: 0 0 0 2px var(--ink); }
+.jh-grid > button:hover { outline: 2px solid var(--ink2); outline-offset: 1px; }
+.jh-wd, .jh-months { font-size: 10.5px; color: var(--ink3); font-weight: 600; }
+.jh-months { position: relative; }
+.jh-months span { position: absolute; white-space: nowrap; }
+.jh-key { display: flex; align-items: center; gap: 3px; justify-content: flex-end; font-size: 11.5px; color: var(--ink3); margin-top: 10px; }
+.jh-key i { width: 11px; height: 11px; border-radius: 3px; background: var(--g0); } .jh-key span { margin: 0 4px; }
+.jh-key i.l1 { background: var(--g1); } .jh-key i.l2 { background: var(--g2); } .jh-key i.l3 { background: var(--g3); } .jh-key i.l4 { background: var(--g4); }
+/* across (phone, narrow laptop): weekdays down the side, weeks left to right */
+.jheat.horiz .jh-wrap { grid-template-columns: 16px auto; grid-template-rows: 16px auto; width: max-content; }
+.jheat.horiz .jh-wd { grid-column: 1; grid-row: 2; display: grid; grid-template-rows: repeat(7, var(--c)); gap: var(--gap); line-height: var(--c); }
+.jheat.horiz .jh-wd span:nth-child(even) { visibility: hidden; }
+.jheat.horiz .jh-months { grid-column: 2; grid-row: 1; }
+.jheat.horiz .jh-months span { left: calc((var(--w) - 1) * (var(--c) + var(--gap))); top: 0; }
+.jheat.horiz .jh-grid { grid-column: 2; grid-row: 2; grid-template-rows: repeat(7, var(--c)); grid-auto-flow: column; }
+/* down (beside the list on a big laptop screen): weekdays across, weeks top to bottom */
+.jheat.vert { --c: 15px; margin: 0; }
+.jheat.vert .jh-wrap { grid-template-columns: 30px auto; grid-template-rows: 16px auto; }
+.jheat.vert .jh-wd { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: repeat(7, var(--c)); gap: var(--gap); text-align: center; }
+.jheat.vert .jh-months { grid-column: 1; grid-row: 2; }
+.jheat.vert .jh-months span { top: calc((var(--w) - 1) * (var(--c) + var(--gap)) - 1px); left: 0; }
+.jheat.vert .jh-grid { grid-column: 2; grid-row: 2; grid-template-columns: repeat(7, var(--c)); }
+.jheat-col { display: none; }
+@media (min-width: 960px) and (hover: hover) {
+  html.web body.jsplit.jheatcol .jheat-col { display: block; position: fixed; top: 0; bottom: 0; left: calc(var(--side) + 420px); width: 230px; overflow-y: auto; padding: 22px 14px 30px; border-left: 1px solid var(--rule); z-index: 3; }
+  html.web body.jsplit.jheatcol .writer { left: calc(var(--side) + 650px); }
+  html.web body.jsplit.jheatcol .jheat-col .jheat { background: transparent; border: 0; padding: 4px; }
+}
+
 /* the writing page */
 .writer { position: fixed; inset: 0; z-index: 40; background: var(--sheet); display: flex; flex-direction: column;
   transform: translateY(24px); opacity: 0; transition: transform .26s cubic-bezier(.2,.8,.2,1), opacity .2s; }
@@ -1586,7 +1640,8 @@ function load() {
   } catch (e) { /* fall through */ }
   return { habits: [], log: {}, journal: [], settings: { theme: "system", weekStart: 1 }, money: emptyMoney(), fresh: true };
 }
-function save() { delete db.fresh; localStorage.setItem(STORE, JSON.stringify(db)); pushWidgets(); cloudSoon(); }
+let saveVer = 0;
+function save() { saveVer++; delete db.fresh; localStorage.setItem(STORE, JSON.stringify(db)); pushWidgets(); cloudSoon(); }
 
 /* ---------- cloud sync (Supabase): sign in with email + password, one private row per account ----------
    The whole data set (minus the PIN locks, which stay on each device) is kept as one JSON document in the
@@ -1956,7 +2011,7 @@ function pushWidgets() {
         return { id: h.id, name: h.name, emoji: h.emoji || "", c: c.light, cd: c.dark, start: h.start, end: h.end || null, log };
       }),
       journal: (() => {
-        const js = db.journal.slice().sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
+        const js = jIndex().sorted;
         if (journalLockOn()) return { dates: [], lastTitle: "", lastDate: "", locked: true };
         return { dates: [...new Set(js.filter(e => e.date >= jFrom).map(e => e.date))], lastTitle: js[0] ? (js[0].title || "Untitled entry") : "", lastDate: js[0] ? js[0].date : "" };
       })(),
@@ -1997,7 +2052,25 @@ window.openFromWidget = target => {
 };
 // Journal: [{id, date:"YYYY-MM-DD", title, body, created, updated}], newest last.
 const entriesOn = k => db.journal.filter(e => e.date === k).sort((a, b) => a.created - b.created);
-const hasEntry = k => !journalLocked() && db.journal.some(e => e.date === k);
+/* ----- Journal index: built once per change, so pages stay quick with thousands of entries ----- */
+var JIDX = null;
+function jIndex() {
+  const j = db.journal;
+  if (JIDX && JIDX.arr === j && JIDX.len === j.length && JIDX.ver === saveVer) return JIDX;
+  const sorted = j.slice().sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
+  const byDate = new Map(), lc = new Map();
+  let words = 0, vn = 0, vms = 0;
+  for (const e of sorted) {
+    const w = wordCount(e.body || "") + wordCount(e.title || ""), as = audioOf(e), ms = as.reduce((n, a) => n + (a.ms || 0), 0);
+    words += w; vn += as.length; vms += ms;
+    let d = byDate.get(e.date); if (!d) byDate.set(e.date, d = { n: 0, score: 0, ids: [] });
+    d.n++; d.score += w + ms / 1000; d.ids.push(e.id);
+  }
+  JIDX = { arr: j, len: j.length, ver: saveVer, sorted, byDate, words, vn, vms, lc };
+  return JIDX;
+}
+const jText = e => { const m = jIndex().lc; let s = m.get(e); if (s == null) m.set(e, s = ((e.title || "") + "\n" + (e.body || "")).toLowerCase()); return s; };
+const hasEntry = k => !journalLocked() && jIndex().byDate.has(k);
 const wordCount = s => (s.trim().match(/\S+/g) || []).length;
 
 const isDark = () => document.documentElement.dataset.theme === "dark";
@@ -2063,11 +2136,17 @@ function render() {
   const views = { today: viewToday, month: viewMonth, journal: viewJournal, insights: () => { ui.tab = "month"; ui.monthView = "insights"; return viewMonth(); }, money: viewMoney, settings: viewSettings, habits: viewSettings };
   const split = ui.tab === "journal" && wideWeb() && !journalLocked();
   document.body.classList.toggle("jsplit", split);
+  document.body.classList.remove("jheatcol");
   document.body.classList.toggle("narrow", ui.tab === "settings" || ui.tab === "habits" || (ui.tab === "month" && ui.monthView === "timeline"));
   $app.innerHTML = views[ui.tab]();
+  if (ui.tab === "journal") {
+    jWatch();
+    const hs = document.querySelector(".jheat.horiz .jh-scroll"), tc = hs && hs.querySelector(".t");
+    if (tc) hs.scrollLeft = Math.max(0, tc.offsetLeft - hs.clientWidth + 40);
+  } else if (jObs) { jObs.disconnect(); jObs = null; }
   renderTabs();
   if (split && !render.sameView && !writerEl) {   // laptop: open the newest entry beside the list
-    const e = db.journal.slice().sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created)[0];
+    const e = jIndex().sorted[0];
     if (e) setTimeout(() => { if (!writerEl && ui.tab === "journal") openWriter(e.id); }, 0);
   }
   const g = document.querySelector(".grid-wrap");
@@ -2187,30 +2266,109 @@ function viewJournal() {
   if (journalLocked()) return `<header class="top"><div class="title-row"><div><h1>Journal</h1></div><div class="hbtns"><button class="icon-btn plain gear" data-act="settings" aria-label="Settings">${ICON.gear}</button></div></div></header>
     <div class="jlock"><div class="jlock-ic">${ICON.lock}</div><b>Your journal is locked</b><p>It has its own PIN, so anyone you let into the app can see your habits and money but not what you write.</p>
     <button class="btn" data-act="journal-unlock">${journalBio() ? ICON.finger : ""}<span>Unlock journal</span></button></div>`;
-  const t = todayKey(), q = (ui.jq || "").trim().toLowerCase();
-  const all = db.journal.slice().sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
+  const t = todayKey(), q = (ui.jq || "").trim().toLowerCase(), X = jIndex();
+  const all = X.sorted;
   const now = new Date(), ms = monthStartKey(now.getFullYear(), now.getMonth());
-  const daysThisMonth = new Set(all.filter(e => e.date >= ms).map(e => e.date)).size;
-  const words = all.reduce((n, e) => n + wordCount(e.body) + wordCount(e.title), 0);
+  let daysThisMonth = 0; for (const k of X.byDate.keys()) if (k >= ms) daysThisMonth++;
   let html = `<header class="top"><div class="title-row"><div><h1>Journal</h1></div>
     <div class="hbtns"><button class="icon-btn plain gear" data-act="settings" aria-label="Settings">${ICON.gear}</button>${canRecord() ? `<button class="icon-btn plain" data-act="record" data-k="${t}" aria-label="Record a voice note">${VICON.mic}</button>` : ""}<button class="icon-btn" data-act="write" data-k="${t}" aria-label="Write today">${ICON.pen}</button></div></div></header>`;
   if (!all.length) return html + `<div class="mt"></div><button class="invite" data-act="write" data-k="${t}"><span class="pen">${ICON.pen}</span><span><b>Start your first entry</b><span>Give it a heading, then write whatever's on your mind. Everything stays on this phone.</span></span></button>${canRecord() ? `<div class="mt"></div>${voiceInvite(t)}` : ""}`;
-  const vn = all.reduce((n, e) => n + audioOf(e).length, 0), vms = all.reduce((n, e) => n + voiceMs(e), 0);
-  html += `<div class="jstats"><span><b class="num">${all.length}</b> entr${all.length === 1 ? "y" : "ies"}</span><span><b class="num">${daysThisMonth}</b> day${daysThisMonth === 1 ? "" : "s"} written this month</span>${vn ? `<span><b class="num">${vn}</b> voice note${vn === 1 ? "" : "s"}, <b class="num">${vms >= 3600e3 ? (vms / 3600e3).toFixed(1) + " h" : Math.max(1, Math.round(vms / 60e3)) + " min"}</b>${(() => { const tb = all.reduce((n, e) => n + audioOf(e).reduce((m, x) => m + voiceBytes(x), 0), 0); return tb ? `, <b class="num">${fmtSize(tb)}</b>` : ""; })()}</span>` : `<span><b class="num">${words.toLocaleString()}</b> words</span>`}</div>`;
+  const vn = X.vn, vms = X.vms;
+  html += `<div class="jstats"><span><b class="num">${all.length.toLocaleString()}</b> entr${all.length === 1 ? "y" : "ies"}</span><span><b class="num">${daysThisMonth}</b> day${daysThisMonth === 1 ? "" : "s"} written this month</span>${vn ? `<span><b class="num">${vn}</b> voice note${vn === 1 ? "" : "s"}, <b class="num">${vms >= 3600e3 ? (vms / 3600e3).toFixed(1) + " h" : Math.max(1, Math.round(vms / 60e3)) + " min"}</b>${(() => { const tb = all.reduce((n, e) => n + audioOf(e).reduce((m, x) => m + voiceBytes(x), 0), 0); return tb ? `, <b class="num">${fmtSize(tb)}</b>` : ""; })()}</span>` : ""}</div>`;
+  // the green year of writing: beside the list on a wide laptop, above it everywhere else
+  const wideHeat = document.body.classList.contains("jsplit") && window.innerWidth >= 1500;
+  document.body.classList.toggle("jheatcol", wideHeat);
+  html += wideHeat ? `<div class="jheat-col">${journalHeat(true)}</div>` : journalHeat(false);
   html += `<label class="search">${ICON.search}<input type="search" id="jsearch" placeholder="Search your entries" value="${esc(ui.jq || "")}"></label>`;
-  const hit = e => !q || (e.title + "\n" + e.body).toLowerCase().includes(q);
-  const shown = all.filter(hit);
+  const shown = q ? all.filter(e => jText(e).includes(q)) : all;
   if (!shown.length) return html + `<div class="card pad empty-state mt">No entries match "${esc(ui.jq)}".</div>`;
+  // Long lists are drawn a slice at a time as you scroll (jMore), so 6,000 entries scroll like 60.
+  JL = { shown, q, n: 0, month: "", spent: spentByDate() };
+  const want = Math.max(JL_STEP, ui.jShow || 0);
+  html += `<div id="jlist">${jRows(want)}</div>${JL.n < shown.length ? `<div id="jmore" class="jmore">Loading more…</div>` : ""}`;
+  if (q) html += `<div class="hint">${shown.length.toLocaleString()} match${shown.length === 1 ? "" : "es"}</div>`;
+  return html;
+}
+var JL_STEP = 80;
+var JL = null;
+function spentByDate() { const m = new Map(); for (const x of allExpenses()) if (x.date) m.set(x.date, (m.get(x.date) || 0) + Number(x.amount || 0)); return m; }
+function jRows(n) {
+  const L = JL, q = L.q, end = Math.min(L.shown.length, L.n + n);
   const hl = s => { const x = esc(s); if (!q) return x; const i = x.toLowerCase().indexOf(esc(q)); return i < 0 ? x : x.slice(0, i) + "<mark>" + x.slice(i, i + esc(q).length) + "</mark>" + x.slice(i + esc(q).length); };
-  const snippet = b => { if (!q) return b; const i = b.toLowerCase().indexOf(q); return i > 60 ? "…" + b.slice(i - 40) : b; };
-  let cur = "";
-  for (const e of shown) {
-    const d = parse(e.date), mk = `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-    if (mk !== cur) { html += `${cur ? "</div>" : ""}<h2 class="section">${mk}</h2><div class="card">`; cur = mk; }
-    html += `<button class="jrow" data-act="open-entry" data-id="${e.id}"><div class="jd"><b class="num">${d.getDate()}</b><span>${WD[d.getDay()]}</span></div>
-      <div class="jx"><div class="jt ${e.title ? "" : "untitled"}">${e.title ? hl(e.title) : audioOf(e).length ? "Voice note" : "Untitled"}</div>${e.body ? `<div class="jp">${hl(snippet(e.body).replace(/\s+/g, " "))}</div>` : ""}${(() => { const sp = spentOn(e.date).reduce((a, x) => a + Number(x.amount), 0), vm = vmark(e); return sp || vm ? `<div class="jm num">${vm}${sp ? `<span>₹${inr(sp)} spent that day</span>` : ""}</div>` : ""; })()}</div></button>`;
+  const snippet = b => { b = b.length > 400 && !q ? b.slice(0, 400) : b; if (!q) return b; const i = b.toLowerCase().indexOf(q); return i > 60 ? "…" + b.slice(i - 40, i + 300) : b.slice(0, 400); };
+  let html = "";
+  for (let i = L.n; i < end; i++) {
+    const e = L.shown[i], d = parse(e.date), mk = e.date.slice(0, 7);
+    if (mk !== L.month) { html += `${L.month ? "</div>" : ""}<h2 class="section">${MONTHS[d.getMonth()]} ${d.getFullYear()}</h2><div class="card jcard" data-m="${mk}">`; L.month = mk; }
+    const sp = L.spent.get(e.date) || 0, vm = vmark(e);
+    html += `<button class="jrow" data-act="open-entry" data-id="${e.id}" data-k="${e.date}"><div class="jd"><b class="num">${d.getDate()}</b><span>${WD[d.getDay()]}</span></div>
+      <div class="jx"><div class="jt ${e.title ? "" : "untitled"}">${e.title ? hl(e.title) : audioOf(e).length ? "Voice note" : "Untitled"}</div>${e.body ? `<div class="jp">${hl(snippet(e.body).replace(/\s+/g, " "))}</div>` : ""}${sp || vm ? `<div class="jm num">${vm}${sp ? `<span>₹${inr(sp)} spent that day</span>` : ""}</div>` : ""}</div></button>`;
   }
-  return html + `</div>`;
+  L.n = end;
+  return html + (html ? "</div>" : "");
+}
+// Add the next slice to the list: rows of a month that's already showing go into its card.
+function jMore(n) {
+  const list = document.getElementById("jlist"); if (!list || !JL || JL.n >= JL.shown.length) return false;
+  const lastM = JL.month, tmp = document.createElement("div");
+  tmp.innerHTML = jRows(n || JL_STEP * 2);
+  const first = tmp.firstElementChild, last = list.lastElementChild;
+  if (first && first.classList.contains("jcard") && last && last.dataset.m === first.dataset.m && first.dataset.m === lastM) { while (first.firstChild) last.appendChild(first.firstChild); first.remove(); }
+  list.append(...tmp.childNodes);
+  ui.jShow = JL.n;
+  if (JL.n >= JL.shown.length) { const m = document.getElementById("jmore"); if (m) m.remove(); }
+  return true;
+}
+var jObs = null;
+function jWatch() {
+  if (jObs) { jObs.disconnect(); jObs = null; }
+  const m = document.getElementById("jmore"); if (!m || !window.IntersectionObserver) return;
+  jObs = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { jMore(); const mm = document.getElementById("jmore"); if (mm) { jObs.unobserve(m); jObs.observe(mm); } } }, { rootMargin: "1500px 0px" });
+  jObs.observe(m);
+}
+// Open a day from the heatmap: show its row in the list (drawing more rows if needed) and open the entry.
+function jumpToDay(k) {
+  const X = jIndex(), d = X.byDate.get(k); if (!d) return;
+  const id = d.ids[d.ids.length - 1];   // the first one written that day
+  if (ui.jq) { ui.jq = ""; ui.jShow = 0; rerender(); }
+  const e = db.journal.find(x => x.id === id);
+  if (e && !e.body && audioOf(e).length && (LAN || window.Android) && playable(audioOf(e)[0].id)) playEntry(e); else openWriter(id);
+  setTimeout(() => {   // after the writer has opened (which can redraw the list)
+    if (JL) { const i = JL.shown.findIndex(x => x.id === id); while (i >= 0 && JL.n <= i && jMore(Math.max(JL_STEP, i - JL.n + 20))) {} }
+    const row = document.querySelector(`.jrow[data-id="${CSS.escape(id)}"]`);
+    if (row && (document.body.classList.contains("jsplit") || !writerEl)) { row.scrollIntoView({ block: "center" }); row.classList.add("flash"); setTimeout(() => row.classList.remove("flash"), 1400); }
+  }, 60);
+}
+
+/* ----- the green journal heatmap (GitHub-style): one square a day, greener for more written ----- */
+function journalHeat(vertical) {
+  const X = jIndex(), ty = new Date().getFullYear();
+  const years = [...X.byDate.keys()].map(k => +k.slice(0, 4));
+  const minY = Math.min(ty, ...years);
+  const y = Math.min(ty, Math.max(minY, ui.jhY || ty));
+  const ws = db.settings.weekStart === 0 ? 0 : 1, t = todayKey();
+  const lvl = s => s <= 0 ? 0 : s < 40 ? 1 : s < 150 ? 2 : s < 400 ? 3 : 4;
+  const first = new Date(y, 0, 1), lead = (first.getDay() - ws + 7) % 7;
+  const start = new Date(y, 0, 1 - lead), last = new Date(y, 11, 31);
+  let cells = "", weeks = 0, days = 0, monthLabels = "";
+  for (let d = new Date(start); d <= last || (d.getDay() - ws + 7) % 7 !== 0; d.setDate(d.getDate() + 1)) {
+    const col = (d.getDay() - ws + 7) % 7;
+    if (col === 0) weeks++;
+    const k = key(d), inY = d.getFullYear() === y;
+    if (!inY) { cells += `<i class="o"></i>`; continue; }
+    if (d.getDate() === 1) monthLabels += `<span style="--w:${weeks}">${MON3[d.getMonth()]}</span>`;
+    const e = X.byDate.get(k);
+    if (e) days++;
+    cells += e ? `<button class="l${lvl(e.score)} ${k === t ? "t" : ""}" data-act="jheat-day" data-v="${k}" data-tip="${esc(`${fmtLong(k)}: ${e.n} entr${e.n === 1 ? "y" : "ies"}`)}" aria-label="${esc(fmtLong(k))}"></button>`
+               : `<i class="${k > t ? "f" : ""} ${k === t ? "t" : ""}"></i>`;
+  }
+  const wd = Array.from({ length: 7 }, (_, i) => WD[(i + ws) % 7][0]);
+  return `<div class="card pad jheat ${vertical ? "vert" : "horiz"}" style="--weeks:${weeks}">
+    <div class="jh-head"><div><div class="card-title">${y}</div><div class="card-sub num">${days} day${days === 1 ? "" : "s"} written</div></div>
+      <div class="month-nav"><button class="icon-btn plain" data-act="jheat-year" data-v="-1" ${y <= minY ? 'disabled style="opacity:.3"' : ""} aria-label="Previous year">${ICON.left}</button>
+      <button class="icon-btn plain" data-act="jheat-year" data-v="1" ${y >= ty ? 'disabled style="opacity:.3"' : ""} aria-label="Next year">${ICON.right}</button></div></div>
+    <div class="jh-scroll"><div class="jh-wrap"><div class="jh-wd">${wd.map(x => `<span>${x}</span>`).join("")}</div><div class="jh-months">${monthLabels}</div><div class="jh-grid">${cells}</div></div></div>
+    <div class="jh-key"><span>Less</span><i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><span>More</span></div></div>`;
 }
 
 /* ----- Month ----- */
@@ -2272,7 +2430,7 @@ function monthGrid(hs) {
   let head = `<tr><th class="hname"></th>`;
   for (let i = 1; i <= n; i++) {
     const k = key(new Date(y, m, i)), wd = new Date(y, m, i).getDay();
-    head += `<th class="${k === t ? "today" : ""} ${wd === 0 || wd === 6 ? "we" : ""}">${WD[wd][0]}<span class="dn num">${i}</span></th>`;
+    head += `<th class="${k === t ? "today" : ""} ${wd === 0 || wd === 6 ? "we" : ""} ${hasEntry(k) ? "j" : ""}">${WD[wd][0]}<span class="dn num">${i}</span></th>`;
   }
   head += `<th class="pct">%</th></tr>`;
   let body = "";
@@ -2548,6 +2706,7 @@ function viewSettings() {
     <div class="row tight click" data-act="export-journal"><div class="grow"><div class="name">Export journal as text</div><div class="meta">All entries in one file, newest first</div></div><span class="chev">${ICON.chev}</span></div>
     <div class="row tight click" data-act="backup"><div class="grow"><div class="name">Back up</div><div class="meta">Habits, journal and money, locked with a password you choose</div></div><span class="chev">${ICON.chev}</span></div>
     ${canImportAudio() ? `<div class="row tight click" data-act="import-audio"><div class="grow"><div class="name">Add recordings to the journal</div><div class="meta">From your phone's recorder app. Each goes on the day it was made</div></div><span class="chev">${ICON.chev}</span></div>` : ""}
+    <div class="row tight click" data-act="journal-dupes"><div class="grow"><div class="name">Remove duplicate journal entries</div><div class="meta">Finds copies of the same entry and shows them first</div></div><span class="chev">${ICON.chev}</span></div>
     <div class="row tight click" data-act="restore"><div class="grow"><div class="name">Restore from backup</div><div class="meta">Replaces what's on this phone</div></div><span class="chev">${ICON.chev}</span></div>
     </div><div class="hint">${cloudOn() ? "Everything is also kept in your account, so it's safe if this device is lost." : driveOn() ? "A locked copy goes to your Google Drive every day, so it's safe if this phone is lost." : "Everything stays on this phone. Uninstalling the app deletes it, so back up now and then."}</div>`;
   html += `<h2 class="section">More</h2><div class="list">
@@ -2697,6 +2856,8 @@ document.addEventListener("click", e => {
     case "export-expenses": requirePin("to export your expenses").then(ok => { if (ok) { externalOpen = true; exportExpensesCSV(); } }); break;
     case "day": { const nk = key(addDays(parse(ui.day), +v)); if (nk <= todayKey()) { ui.day = nk; rerender(); } break; }
     case "goto-day": ui.day = v; rerender(); break;
+    case "jheat-day": jumpToDay(v); break;
+    case "jheat-year": ui.jhY = Math.min(new Date().getFullYear(), (ui.jhY || new Date().getFullYear()) + Number(v)); rerender(); break;
     case "mark": { const k = b.dataset.k, nv = +v; setStatus(h, k, status(h, k) === nv ? undefined : nv); haptic(); rerender(); break; }
     case "cycle": { const k = b.dataset.k, s = status(h, k); setStatus(h, k, s === undefined ? 1 : s === 1 ? 0 : undefined); haptic(); rerender(); break; }
     case "pick-month": monthPicker(); break;
@@ -2745,6 +2906,7 @@ document.addEventListener("click", e => {
     case "export-csv": requirePin("to export your habits").then(ok => { if (ok) { externalOpen = true; exportMonthCSV(); } }); break;
     case "export-csv-all": requirePin("to export your habits").then(ok => { if (ok) { externalOpen = true; exportAllCSV(); } }); break;
     case "backup": requirePin("to make a backup").then(ok => ok && unlockJournal("to back up your journal", true)).then(ok => ok && makeBackup()); break;
+    case "journal-dupes": unlockJournal("to check your journal for duplicates", true).then(ok => ok && dedupeSheet()); break;
     case "import-audio": unlockJournal("to add recordings to your journal", true).then(ok => ok && importRecordings()); break;
     case "restore": requirePin("to restore a backup. It replaces what's on this phone.").then(ok => { if (ok) { externalOpen = true; openFile(); } }); break;
     case "demo":
@@ -2764,7 +2926,7 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("input", e => {
   if (e.target.id === "jsearch") {
-    ui.jq = e.target.value; const pos = e.target.selectionStart;
+    ui.jq = e.target.value; ui.jShow = 0; const pos = e.target.selectionStart;
     rerender(); const i = document.getElementById("jsearch"); if (i) { i.focus(); i.setSelectionRange(pos, pos); }
   }
 });
@@ -3332,6 +3494,56 @@ function deleteVoiceFiles(list) { if (localRecs()) for (const a of list || []) t
    one journal entry per day holding that day's recordings. Copies that aren't kept are deleted again.
    Each recording remembers where it came from (a.from = "name|size"), so picking the same file twice is caught. */
 const canImportAudio = () => !!(window.Android && Android.pickAudio) && !LAN;
+/* ---------- remove duplicate journal entries ----------
+   Exact copies: same day, heading, text and voice notes. The oldest copy stays.
+   WhatsApp copies on another day: imported entries with the same text but a different date, which happens when
+   the import was run again with the date order switched. Listed, but only removed if the person ticks them. */
+function findJournalDupes() {
+  const keepers = new Map(), exact = [], byText = new Map(), moved = [];
+  const order = db.journal.slice().sort((a, b) => (a.created || 0) - (b.created || 0) || String(a.id).localeCompare(String(b.id)));
+  for (const e of order) {
+    const title = (e.title || "").trim(), body = (e.body || "").trim(), au = audioOf(e).map(a => a.id).sort().join(",");
+    if (!title && !body && !au) continue;
+    const sig = `${e.date}\u0001${title}\u0001${body}\u0001${au}`;
+    if (keepers.has(sig)) { exact.push({ e, of: keepers.get(sig) }); continue; }
+    keepers.set(sig, e);
+    if (e.src === "whatsapp" && body.length + title.length >= 12) {
+      const tk = `${title}\u0001${body}`, prev = byText.get(tk);
+      if (prev && prev.date !== e.date) moved.push({ e, of: prev }); else if (!prev) byText.set(tk, e);
+    }
+  }
+  return { exact, moved };
+}
+function dedupeSheet() {
+  const { exact, moved } = findJournalDupes();
+  if (!exact.length && !moved.length) return toast("No duplicate journal entries found");
+  let useMoved = false;
+  const line = ({ e, of }) => `<div class="row tight"><div class="grow"><div class="name">${esc(e.title || (e.body || "").slice(0, 60) || "Voice note")}</div><div class="meta num">${fmtLong(e.date)}${of.date !== e.date ? ` · also on ${fmtLong(of.date)}` : ""}</div></div></div>`;
+  const count = () => exact.length + (useMoved ? moved.length : 0);
+  openSheet(`<div class="sheet-bar"><button data-sact="cancel">Cancel</button><h3>Duplicates</h3><button class="strong" data-sact="ok">Remove</button></div>
+    <div class="hint" style="margin-top:0">Found <b>${exact.length.toLocaleString()}</b> exact cop${exact.length === 1 ? "y" : "ies"} (same day, heading and text). One of each stays. You may want to make a backup first.</div>
+    ${exact.length ? `<div class="list">${exact.slice(0, 30).map(line).join("")}${exact.length > 30 ? `<div class="row tight"><div class="meta">and ${(exact.length - 30).toLocaleString()} more</div></div>` : ""}</div>` : ""}
+    ${moved.length ? `<h2 class="section">Same WhatsApp note on another day</h2>
+      <div class="hint" style="margin-top:0">${moved.length.toLocaleString()} imported entr${moved.length === 1 ? "y has" : "ies have"} the same text as an earlier one on a different date. That happens when the import ran twice with day and month swapped. The earlier copy is kept.</div>
+      <div class="list"><div class="row tight click" id="dd-moved"><div class="grow"><div class="name">Remove these too</div></div><span class="toggle"></span></div>${moved.slice(0, 20).map(line).join("")}</div>` : ""}
+    <div class="mt"><button class="btn danger block" data-sact="ok2"></button></div>`, el => {
+    const b = el.querySelector('[data-sact="ok2"]'), upd = () => { b.textContent = `Remove ${count().toLocaleString()} entr${count() === 1 ? "y" : "ies"}`; b.disabled = !count(); };
+    upd();
+    const mv = el.querySelector("#dd-moved");
+    if (mv) mv.addEventListener("click", () => { useMoved = !useMoved; mv.querySelector(".toggle").classList.toggle("on", useMoved); upd(); });
+    const go = () => {
+      const kill = new Set(exact.map(x => x.e.id)); if (useMoved) moved.forEach(x => kill.add(x.e.id));
+      if (!kill.size) return;
+      const before = db.journal.length;
+      db.journal = db.journal.filter(e => !kill.has(e.id));
+      save(); closeSheet(); rerender();
+      toast(`Removed ${(before - db.journal.length).toLocaleString()} duplicate entr${before - db.journal.length === 1 ? "y" : "ies"}`);
+    };
+    el.querySelector('[data-sact="cancel"]').addEventListener("click", () => closeSheet());
+    el.querySelector('[data-sact="ok"]').addEventListener("click", go); b.addEventListener("click", go);
+  });
+}
+
 function importRecordings() {
   if (!canImportAudio()) return;
   externalOpen = true; Android.pickAudio();
@@ -3628,7 +3840,7 @@ function closeWriter(instant) {
 }
 function exportJournal() {
   if (!db.journal.length) { toast("Your journal is empty"); return; }
-  const all = db.journal.slice().sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
+  const all = jIndex().sorted;
   const txt = "Journal\n\n" + all.map(e => `## ${fmtShort(e.date)}: ${e.title || (audioOf(e).length ? "Voice note" : "Untitled")}\n\n${audioOf(e).map(a => `(Voice note, ${fmtDur(a.ms)})\n`).join("")}${e.body}\n`).join("\n");
   saveFile(`journal-${todayKey()}.md`, "text/markdown", txt);
 }
@@ -4122,6 +4334,9 @@ window.onFileOpened = async text => {
 /* ---------- laptop extras (website and Wi-Fi mode on a wide screen; the phone never sees these) ---------- */
 const WIDE_MQ = window.matchMedia ? matchMedia("(min-width: 960px) and (hover: hover)") : null;
 const wideWeb = () => isWeb && !!(WIDE_MQ && WIDE_MQ.matches);
+// the journal's heatmap column only fits on a big screen: redraw when the window crosses that width
+let jWide = window.innerWidth >= 1500;
+window.addEventListener("resize", () => { const w = window.innerWidth >= 1500; if (w !== jWide) { jWide = w; if (!locked && ui.tab === "journal") rerender(); } });
 if (WIDE_MQ) WIDE_MQ.addEventListener("change", () => { if (!locked) { if (!wideWeb()) closeWriter(true); render(); } });
 
 // Today on a laptop: the 7 days up to the shown day as tick boxes on each habit row (click to cycle)
@@ -4175,7 +4390,7 @@ function yearSheet() {
     body += `<tr style="--hc:${h ? hcolor(h) : "var(--ink)"}"><td class="hname ${isNow ? "now" : ""}"><button class="n" data-act="ys-month" data-v="${m}"><span class="mlong">${MONTHS[m]}</span><span class="mshort">${MON3[m]}</span></button></td>`;
     for (let i = 1; i <= 31; i++) {
       if (i > n) { body += `<td class="c"></td>`; continue; }
-      const k = key(new Date(y, m, i)), fut = k > t, tc = k === t ? "tc" : "";
+      const k = key(new Date(y, m, i)), fut = k > t, tc = (k === t ? "tc" : "") + (!fut && hasEntry(k) ? " j" : "");
       if (h) {
         if (!active(h, k)) { body += `<td class="c ${tc}"><div class="cell x"></div></td>`; continue; }
         const s = status(h, k), cls = s === 1 ? "d" : s === 0 ? "m" : fut ? "f" : "";
