@@ -457,9 +457,9 @@ mark { background: var(--hi-soft); color: inherit; border-radius: 2px; }
 
 /* journal days: a yellow dot on the Year and Sheet grids, like the calendar's */
 .ysheet td.c.j { position: relative; }
-.ysheet td.c.j::after { content: ""; position: absolute; top: 1px; right: 0; width: 6px; height: 6px; border-radius: 3px; background: var(--hi); box-shadow: 0 0 0 1.5px var(--sheet); pointer-events: none; }
+.ysheet td.c.j::after { content: ""; position: absolute; top: 1px; right: 0; width: 6px; height: 6px; border-radius: 3px; background: var(--gh4, #2da44e); box-shadow: 0 0 0 1.5px var(--sheet); pointer-events: none; }
 .sheet thead th.j { position: relative; }
-.sheet thead th.j::after { content: ""; position: absolute; top: 3px; left: 50%; margin-left: 5px; width: 5px; height: 5px; border-radius: 3px; background: var(--hi); }
+.sheet thead th.j::after { content: ""; position: absolute; top: 3px; left: 50%; margin-left: 5px; width: 5px; height: 5px; border-radius: 3px; background: var(--gh4, #2da44e); }
 
 /* journal list: rows off screen skip layout and paint */
 .jcard .jrow { content-visibility: auto; contain-intrinsic-size: auto 96px; }
@@ -1002,9 +1002,9 @@ h2.sec-row small { margin-left: 0; }
   html.web body.narrow #app { max-width: 1120px; padding: 0 48px 56px; margin-left: max(var(--side), calc(var(--side) + (100vw - var(--side) - 1120px) / 2)); }
   html.web .ysheet .cell { width: 24px; height: 24px; } html.web .ysheet .cell svg { width: 16px; height: 16px; }
   html.web .ysheet .hname { min-width: 120px; max-width: 120px; } html.web .ysheet .mlong { display: inline; } html.web .ysheet .mshort { display: none; }
-  html.web .ys-split { display: grid; grid-template-columns: max-content minmax(240px, 340px); gap: 24px; align-items: start; }
+  html.web .ys-split { display: grid; grid-template-columns: max-content minmax(240px, 340px); gap: 24px; align-items: start; justify-content: center; }
   html.web .ys-split .ys-list { margin-top: 0; position: sticky; top: 20px; }
-  html.web .sheet-split { display: grid; grid-template-columns: minmax(0, max-content) minmax(260px, 360px); gap: 28px; align-items: start; }
+  html.web .sheet-split { display: grid; grid-template-columns: minmax(0, max-content) minmax(240px, 320px); gap: 24px; align-items: start; justify-content: center; }
   html.web .sheet-side h2.section:first-child { margin-top: 0; }
   html.web .sheet-side { position: sticky; top: 20px; }
   html.web .day-switch { max-width: none; justify-content: flex-start; gap: 8px; }
@@ -1376,33 +1376,52 @@ function moneyCharts() {
   const bsel = data.find(d => d.m === (ui.barSel || k)) || data[data.length - 1];
   html += `<div class="card pad mt"><div class="card-title">Income and money paid out</div><div class="card-sub">By month. Paid out means bank, UPI and cash.</div>
     <div class="legend-inline"><span><i style="background:${COLORS[0][isDark() ? "dark" : "light"]}"></i>Income</span><span><i style="background:${COLORS[1][isDark() ? "dark" : "light"]}"></i>Paid out</span></div>
-    ${data.length ? barsSvg(data, bsel && bsel.m) : '<div class="empty-state">No data yet.</div>'}
+    ${data.length ? moneyLines(data, bsel && bsel.m) : '<div class="empty-state">No data yet.</div>'}
     ${bsel ? `<div class="bartip"><b>${mLabel(bsel.m)}</b>: ₹${inr(bsel.income)} in, ₹${inr(Math.round(bsel.paid))} out, <b class="${bsel.left < 0 ? "neg" : "pos"}">${bsel.left < 0 ? "−" : ""}₹${inr(Math.abs(Math.round(bsel.left)))}</b> left over</div>` : ""}
     <button class="btn secondary block mt" data-act="toggle-table">${ui.showTable ? "Hide table" : "Show as table"}</button>
     ${ui.showTable ? `<table class="streak-table mini-table mt"><thead><tr><th>Month</th><th>Income</th><th>Paid out</th><th>Spent</th><th>Left</th></tr></thead><tbody>
       ${data.slice().reverse().map(d => `<tr><td>${mShort(d.m)}</td><td class="num">${inrShort(d.income)}</td><td class="num">${inrShort(d.paid)}</td><td class="num">${inrShort(d.spent)}</td><td class="num ${d.left < 0 ? "neg" : ""}">${d.left < 0 ? "−" : ""}${inrShort(Math.abs(d.left))}</td></tr>`).join("")}</tbody></table>` : ""}</div>`;
   return html;
 }
-function barsSvg(data, sel) {
-  const W = 340, H = 200, L = 34, B = 30, T = 8, pw = W - L - 4, ph = H - B - T;
+// Income vs paid out as a trading-style chart: two lines with soft fills, price tags on the right,
+// and a crosshair that follows the mouse (or your finger) with that month's numbers.
+function moneyLines(data, sel) {
+  const W = 340, H = 200, L = 34, R = 40, B = 30, T = 10, pw = W - L - R, ph = H - B - T;
   const max = Math.max(1, ...data.map(d => Math.max(d.income, d.paid)));
   const raw = max / 3, p10 = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / p10;
   const step = (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p10, top = Math.ceil(max / step) * step;
-  const y = v => T + ph - v / top * ph, slot = pw / data.length, bw = Math.max(3, Math.min(12, (slot - 6) / 2));
+  const y = v => T + ph - v / top * ph, x = i => L + 8 + (data.length <= 1 ? (pw - 14) / 2 : i * (pw - 14) / (data.length - 1));
   const c0 = COLORS[0][isDark() ? "dark" : "light"], c1 = COLORS[1][isDark() ? "dark" : "light"];
-  const bar = (x, yy, w, h, c, o) => { if (h <= .5) return ""; const r = Math.min(3, w / 2, h); return `<path d="M${x},${yy + h}V${yy + r}Q${x},${yy} ${x + r},${yy}H${x + w - r}Q${x + w},${yy} ${x + w},${yy + r}V${yy + h}Z" fill="${c}" opacity="${o}"/>`; };
   let g = "";
-  for (let v = 0; v <= top + 1; v += step) g += `<line x1="${L}" x2="${W - 4}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="var(--rule)"/><text x="${L - 6}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${v ? "₹" + inrShort(v) : "0"}</text>`;
+  for (let v = 0; v <= top + 1; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="var(--rule)" stroke-dasharray="${v ? "2 3" : ""}"/><text x="${L - 6}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${v ? "₹" + inrShort(v) : "0"}</text>`;
+  const line = f => data.map((d, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(f(d)).toFixed(1)}`).join("");
+  const area = f => `${line(f)}L${x(data.length - 1).toFixed(1)},${y(0)}L${x(0).toFixed(1)},${y(0)}Z`;
+  const si = data.findIndex(d => d.m === sel);
+  g += `<defs><linearGradient id="mlg0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c0}" stop-opacity=".28"/><stop offset="1" stop-color="${c0}" stop-opacity="0"/></linearGradient>
+    <linearGradient id="mlg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}" stop-opacity=".22"/><stop offset="1" stop-color="${c1}" stop-opacity="0"/></linearGradient></defs>`;
+  if (si >= 0) g += `<line x1="${x(si)}" x2="${x(si)}" y1="${T}" y2="${T + ph}" stroke="var(--ink3)" stroke-dasharray="3 3"/>`;
+  g += `<path d="${area(d => d.income)}" fill="url(#mlg0)"/><path d="${area(d => d.paid)}" fill="url(#mlg1)"/>
+    <path d="${line(d => d.income)}" fill="none" stroke="${c0}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path d="${line(d => d.paid)}" fill="none" stroke="${c1}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+  if (si >= 0) g += `<circle cx="${x(si)}" cy="${y(data[si].income)}" r="3.5" fill="${c0}" stroke="var(--sheet)" stroke-width="1.5"/><circle cx="${x(si)}" cy="${y(data[si].paid)}" r="3.5" fill="${c1}" stroke="var(--sheet)" stroke-width="1.5"/>`;
+  // price tags for the latest month, on the right edge like a trading chart
+  const lastD = data[data.length - 1];
+  let ty0 = y(lastD.income), ty1 = y(lastD.paid);
+  if (Math.abs(ty0 - ty1) < 13) { const mid = (ty0 + ty1) / 2, up = ty0 <= ty1 ? -1 : 1; ty0 = mid + up * 6.5; ty1 = mid - up * 6.5; }
+  const tag = (yy, c, v) => `<rect x="${W - R + 3}" y="${(yy - 6.5).toFixed(1)}" width="${R - 4}" height="13" rx="3" fill="${c}"/><text x="${W - R + 3 + (R - 4) / 2}" y="${(yy + 3.5).toFixed(1)}" text-anchor="middle" style="fill:#fff;font-weight:700;font-size:9px">${inrShort(Math.round(v))}</text>`;
+  g += tag(ty0, c0, lastD.income) + tag(ty1, c1, lastD.paid);
   data.forEach((d, i) => {
-    const x0 = L + i * slot + slot / 2, on = d.m === sel, o = on ? 1 : .5, mm = +d.m.slice(5);
-    g += `<g data-act="bar" data-v="${d.m}" style="cursor:pointer"><rect x="${x0 - slot / 2}" y="${T}" width="${slot}" height="${ph + B}" fill="transparent"/>
-      ${bar(x0 - bw - 1, y(d.income), bw, T + ph - y(d.income), c0, o)}${bar(x0 + 1, y(d.paid), bw, T + ph - y(d.paid), c1, o)}
-      <text x="${x0}" y="${T + ph + 14}" text-anchor="middle" style="${on ? "fill:var(--ink);font-weight:700" : ""}">${MONTHS[mm - 1][0]}</text>
-      ${mm === 1 || i === 0 ? `<text x="${x0}" y="${T + ph + 26}" text-anchor="middle" style="fill:var(--ink3)">'${d.m.slice(2, 4)}</text>` : ""}</g>`;
+    const mm = +d.m.slice(5), on = d.m === sel;
+    g += `<text x="${x(i)}" y="${T + ph + 14}" text-anchor="middle" style="${on ? "fill:var(--ink);font-weight:700" : ""}">${MONTHS[mm - 1][0]}</text>
+      ${mm === 1 || i === 0 ? `<text x="${x(i)}" y="${T + ph + 26}" text-anchor="middle" style="fill:var(--ink3)">'${d.m.slice(2, 4)}</text>` : ""}`;
   });
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Income and money paid out by month">${g}</svg>`;
+  g += `<line class="xh" x1="0" x2="0" y1="${T}" y2="${T + ph}" stroke="var(--ink2)" stroke-width="1" opacity="0"/>
+    <circle class="xh-dot" r="4" fill="${c0}" stroke="var(--sheet)" stroke-width="2" opacity="0"/><circle class="xh-dot2" r="4" fill="${c1}" stroke="var(--sheet)" stroke-width="2" opacity="0"/>`;
+  const slot = (pw - 14) / Math.max(1, data.length - 1);
+  g += data.map((d, i) => `<rect x="${(x(i) - slot / 2).toFixed(1)}" y="${T}" width="${slot.toFixed(1)}" height="${ph + B}" fill="transparent" style="cursor:pointer" data-act="bar" data-v="${d.m}"
+    data-tip="${esc(`${mLabel(d.m)}: ₹${inrShort(d.income)} in, ₹${inrShort(Math.round(d.paid))} out, ${d.left < 0 ? "−" : ""}₹${inrShort(Math.abs(Math.round(d.left)))} left`)}" data-cx="${x(i).toFixed(1)}" data-cy="${y(d.income).toFixed(1)}" data-cy2="${y(d.paid).toFixed(1)}"/>`).join("");
+  return `<svg class="chart line-chart money-lines" viewBox="0 0 ${W} ${H}" role="img" aria-label="Income and money paid out by month">${g}</svg>`;
 }
-
 /* ---------- add / edit a spend, income ---------- */
 function spendSheet(e, dateK) {
   const isNew = !e;
@@ -3000,6 +3019,8 @@ function showTip(target, cx, cy) {
     const xh = svg.querySelector(".xh"), dot = svg.querySelector(".xh-dot");
     xh.setAttribute("x1", target.dataset.cx); xh.setAttribute("x2", target.dataset.cx); xh.setAttribute("opacity", "1");
     dot.setAttribute("cx", target.dataset.cx); dot.setAttribute("cy", target.dataset.cy); dot.setAttribute("opacity", "1");
+    const d2 = svg.querySelector(".xh-dot2");
+    if (d2 && target.dataset.cy2) { d2.setAttribute("cx", target.dataset.cx); d2.setAttribute("cy", target.dataset.cy2); d2.setAttribute("opacity", "1"); }
   }
   const w = tipEl.offsetWidth;
   x = Math.min(Math.max(x, w / 2 + 6), window.innerWidth - w / 2 - 6);
@@ -3008,7 +3029,7 @@ function showTip(target, cx, cy) {
 }
 function hideTip() {
   tipEl.classList.remove("show");
-  document.querySelectorAll("svg.line-chart .xh, svg.line-chart .xh-dot").forEach(n => n.setAttribute("opacity", "0"));
+  document.querySelectorAll("svg.line-chart .xh, svg.line-chart .xh-dot, svg.line-chart .xh-dot2").forEach(n => n.setAttribute("opacity", "0"));
 }
 document.addEventListener("pointerdown", e => { const t = e.target.closest("[data-tip]"); if (t && t.dataset.tip) showTip(t); else hideTip(); });
 document.addEventListener("pointermove", e => {
