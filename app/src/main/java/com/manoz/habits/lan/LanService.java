@@ -219,7 +219,7 @@ public class LanService extends Service {
             if (parts.length < 2) return;
             String method = parts[0], target = parts[1];
             int len = 0;
-            String token = "";
+            String token = "", range = "";
             String h;
             while ((h = readLine(in)) != null && !h.isEmpty()) {
                 int i = h.indexOf(':');
@@ -227,6 +227,7 @@ public class LanService extends Service {
                 String k = h.substring(0, i).trim().toLowerCase(Locale.US), v = h.substring(i + 1).trim();
                 if (k.equals("content-length")) len = Integer.parseInt(v);
                 else if (k.equals("x-token")) token = v;
+                else if (k.equals("range")) range = v;
             }
             if (len < 0 || len > MAX_BODY) { send(sock, 413, "text/plain", "Too large".getBytes()); return; }
             byte[] body = new byte[len];
@@ -235,6 +236,7 @@ public class LanService extends Service {
             String path = target, query = "";
             int q = target.indexOf('?');
             if (q >= 0) { path = target.substring(0, q); query = target.substring(q + 1); }
+            if (method.equals("GET") && path.startsWith("/api/rec/")) { serveRecording(sock, path, query, token, range); return; }
             route(sock, method, path, query, token, new String(body, 0, got, StandardCharsets.UTF_8));
         } catch (Exception ignored) { }
     }
@@ -282,6 +284,51 @@ public class LanService extends Service {
             }
         }
         send(s, 404, "text/plain", "Not found".getBytes());
+    }
+
+    /** Streams a journal voice note to the laptop's audio player. The player can't add headers,
+     *  so the token may come in the link (?t=...). Supports Range so the laptop can seek. */
+    private void serveRecording(Socket s, String path, String query, String token, String range) throws Exception {
+        if (token.isEmpty()) for (String kv : query.split("&")) if (kv.startsWith("t=")) token = kv.substring(2);
+        if (token.isEmpty() || !tokens(this).contains(token)) { json(s, 401, "{\"error\":\"Not paired\"}"); return; }
+        lastSeen.put(token, System.currentTimeMillis());
+        String id = path.substring("/api/rec/".length());
+        if (id.endsWith(".m4a")) id = id.substring(0, id.length() - 4);
+        java.io.File f = com.manoz.habits.rec.Recorder.file(this, id);
+        if (f == null || !f.isFile()) { send(s, 404, "text/plain", "Not on the phone".getBytes()); return; }
+        long total = f.length(), from = 0, to = total - 1;
+        boolean partial = false;
+        if (range.startsWith("bytes=")) {
+            try {
+                String[] r = range.substring(6).split(",")[0].trim().split("-", -1);
+                if (r[0].isEmpty()) { from = Math.max(0, total - Long.parseLong(r[1])); }
+                else { from = Long.parseLong(r[0]); if (r.length > 1 && !r[1].isEmpty()) to = Math.min(total - 1, Long.parseLong(r[1])); }
+                partial = true;
+            } catch (Exception ignored) { from = 0; to = total - 1; }
+        }
+        if (from > to || from >= total) {
+            String head = "HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */" + total + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+            s.getOutputStream().write(head.getBytes(StandardCharsets.ISO_8859_1));
+            return;
+        }
+        long len = to - from + 1;
+        String head = "HTTP/1.1 " + (partial ? "206 Partial Content" : "200 OK") + "\r\nContent-Type: audio/mp4\r\nContent-Length: " + len
+                + "\r\nAccept-Ranges: bytes\r\n" + (partial ? "Content-Range: bytes " + from + "-" + to + "/" + total + "\r\n" : "")
+                + "Cache-Control: private, max-age=3600\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n";
+        OutputStream o = s.getOutputStream();
+        o.write(head.getBytes(StandardCharsets.ISO_8859_1));
+        try (java.io.RandomAccessFile r = new java.io.RandomAccessFile(f, "r")) {
+            r.seek(from);
+            byte[] b = new byte[65536];
+            long left = len;
+            while (left > 0) {
+                int n = r.read(b, 0, (int) Math.min(b.length, left));
+                if (n < 0) break;
+                o.write(b, 0, n);
+                left -= n;
+            }
+        }
+        o.flush();
     }
 
     private byte[] readAsset(String name) throws Exception {

@@ -8,6 +8,8 @@ Habits can keep a locked copy of your habits, journal and money in your Google D
 
 It takes about 5 minutes, easiest on a laptop.
 
+**Already set up, and want your journal voice notes backed up too?** Skip to [Update the script for voice notes](#update-the-script-for-voice-notes). It takes 2 minutes and keeps your link and passphrase.
+
 ## 1. Make the script
 
 1. Go to **[script.google.com](https://script.google.com)** and sign in with the Google account whose Drive you want to use.
@@ -45,12 +47,26 @@ From then on it backs up by itself once a day (when you open or leave the app, i
 
 You can also download a `.habits` file from the Drive folder and open it with **Settings > Your data > Restore from backup**, using the same passphrase.
 
+## Update the script for voice notes
+
+Voice notes you record in the journal are backed up to the same Drive, locked with the same passphrase, each one once, into a **Voice notes** folder inside **Habits backups**. Scripts made before voice notes don't know how to store them yet, and the app tells you so in **Settings > Google Drive backup**. To update:
+
+1. Open **[script.google.com](https://script.google.com)** and click your **Habits backup** project.
+2. Click in the editor, press **Ctrl+A** to select everything, and paste the whole new script from [the bottom of this page](#the-script) (or [`Code.gs`](Code.gs)). Press **Ctrl+S**.
+3. Click **Deploy > Manage deployments**, click the pencil (edit) on your deployment, set **Version: New version**, and click **Deploy**.
+
+Use **Manage deployments**, not **New deployment**: that keeps the same link, so there's nothing to change in the app. Your passphrase stays the same. The next time the app backs up (or when you tap **Back up now**) it uploads the voice notes that aren't in Drive yet.
+
+On a new phone, restoring a backup also brings back its voice notes from Drive.
+
 ## Good to know
 
 - **Forgot the passphrase or want a new one?** In the Apps Script editor pick `resetPassphrase` in the toolbar and press **Run**, then set up again in the app. Old backups can only be opened with the old passphrase.
 - **Keep more or fewer copies:** change `KEEP = 30` at the top of the script, save, then Deploy > Manage deployments > edit (pencil) > Version: New version > Deploy. The link stays the same.
 - **Free limits:** Apps Script and Drive's free 15 GB are far more than this needs.
 - Your app PIN and journal PIN aren't in the backup. Set them again on a new phone.
+- **Voice notes and space:** about 15 MB for an hour of talking. Ten minutes a day comes to about 1 GB a year, well within Drive's free 15 GB. Deleting a voice note in the app leaves its Drive copy, because older daily backups still point to it.
+- **"Back up" to a file** (Settings > Your data) holds your writing but not the sound of voice notes. Drive backup covers those.
 
 ## The script
 
@@ -66,7 +82,13 @@ You can also download a `.habits` file from the Drive folder and open it with **
  * Paste the Web app link (ends in /exec) into Habits > Settings > Google Drive backup.
  *
  * It is separate from the money sheet's script: it has its own link and touches only its own folder.
+ *
+ * Journal voice notes are backed up here too, each one once, locked on the phone the same way.
+ * They go into a "Voice notes" folder inside the backups folder, in pieces of about 1.5 MB
+ * (Apps Script handles big requests badly). Updating from an older version of this script keeps
+ * the same link and passphrase: see "Update the script" in SETUP.md.
  */
+var VERSION = 2;
 
 var FOLDER_NAME = 'Habits backups';   // the folder in your Drive
 var KEEP = 30;                        // how many backups to keep; older ones go to Drive's bin
@@ -83,7 +105,7 @@ function doPost(e) {
     switch (req.action) {
       case 'hello':
         var files = list_(folder);
-        return out_({ ok: true, app: 'habits-backup', fresh: !!req.fresh, count: files.length, latest: files[0] || null, keep: KEEP });
+        return out_({ ok: true, app: 'habits-backup', version: VERSION, fresh: !!req.fresh, count: files.length, latest: files[0] || null, keep: KEEP });
       case 'save':
         if (typeof req.file !== 'string' || req.file.indexOf('"habits-backup"') < 0) return out_({ ok: false, error: 'That is not a Habits backup' });
         var name = 'habits-backup-' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd-HHmmss') + '.habits';
@@ -98,6 +120,24 @@ function doPost(e) {
         var g = DriveApp.getFileById(String(req.id));
         if (!inFolder_(g, folder)) return out_({ ok: false, error: 'Backup not found' });
         return out_({ ok: true, name: g.getName(), file: g.getBlob().getDataAsString() });
+      // ---- voice notes: <id>.<part>of<parts>.hrec, each piece already encrypted by the app ----
+      case 'recPut':
+        var id = recId_(req.id), part = Number(req.part), parts = Number(req.parts);
+        if (!id || !(parts >= 1 && parts <= 2000) || !(part >= 0 && part < parts)) return out_({ ok: false, error: 'Bad voice note piece' });
+        if (typeof req.data !== 'string' || req.data.length > 12 * 1024 * 1024) return out_({ ok: false, error: 'Bad voice note piece' });
+        var rf = recFolder_(folder), pname = id + '.' + part + 'of' + parts + '.hrec';
+        var old = rf.getFilesByName(pname);
+        while (old.hasNext()) old.next().setTrashed(true);
+        rf.createFile(pname, req.data, MimeType.PLAIN_TEXT);
+        return out_({ ok: true, version: VERSION });
+      case 'recList':
+        return out_({ ok: true, version: VERSION, recordings: recList_(recFolder_(folder)) });
+      case 'recGet':
+        var gid = recId_(req.id), gpart = Number(req.part), gparts = Number(req.parts);
+        if (!gid) return out_({ ok: false, error: 'Bad voice note' });
+        var gf = recFolder_(folder).getFilesByName(gid + '.' + gpart + 'of' + gparts + '.hrec');
+        if (!gf.hasNext()) return out_({ ok: false, error: 'Voice note not in Drive' });
+        return out_({ ok: true, data: gf.next().getBlob().getDataAsString() });
       default:
         return out_({ ok: false, error: 'Unknown action' });
     }
@@ -148,6 +188,41 @@ function folder_() {
   var folder = it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER_NAME);
   props.setProperty('FOLDER_ID', folder.getId());
   return folder;
+}
+
+function recId_(id) {
+  id = String(id || '');
+  return /^[A-Za-z0-9_-]{4,48}$/.test(id) ? id : '';
+}
+
+function recFolder_(folder) {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty('REC_FOLDER_ID');
+  if (id) {
+    try { var f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) { }
+  }
+  var it = folder.getFoldersByName('Voice notes');
+  var rf = it.hasNext() ? it.next() : folder.createFolder('Voice notes');
+  props.setProperty('REC_FOLDER_ID', rf.getId());
+  return rf;
+}
+
+/* Voice notes whose pieces are all there: [{id, parts, size}] */
+function recList_(rf) {
+  var seen = {}, it = rf.getFiles();
+  while (it.hasNext()) {
+    var f = it.next(), m = /^([A-Za-z0-9_-]+)\.(\d+)of(\d+)\.hrec$/.exec(f.getName());
+    if (!m || f.isTrashed()) continue;
+    var r = seen[m[1]] || (seen[m[1]] = { id: m[1], parts: Number(m[3]), got: {}, size: 0 });
+    if (Number(m[3]) !== r.parts) continue;
+    r.got[m[2]] = 1; r.size += f.getSize();
+  }
+  var out = [];
+  for (var k in seen) {
+    var r2 = seen[k];
+    if (Object.keys(r2.got).length === r2.parts) out.push({ id: r2.id, parts: r2.parts, size: r2.size });
+  }
+  return out;
 }
 
 function list_(folder) {

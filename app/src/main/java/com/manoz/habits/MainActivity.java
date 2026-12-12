@@ -23,6 +23,8 @@ import android.widget.Toast;
 
 import com.manoz.habits.lan.LanService;
 import com.manoz.habits.lan.LanStore;
+import com.manoz.habits.rec.RecService;
+import com.manoz.habits.rec.Recorder;
 import com.manoz.habits.widget.WidgetStore;
 import com.manoz.habits.widget.Widgets;
 
@@ -49,6 +51,7 @@ public class MainActivity extends Activity {
 
     private static final int REQ_SAVE = 41;
     private static final int REQ_OPEN = 42;
+    private static final int REQ_MIC = 61;
 
     private WebView web;
     private final ExecutorService net = Executors.newFixedThreadPool(2);
@@ -202,6 +205,16 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 Toast.makeText(this, "Could not open file: " + e.getMessage(), Toast.LENGTH_LONG).show();
             }
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_MIC && web != null) {
+            boolean ok = grantResults.length > 0 && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            boolean ask = shouldShowRequestPermissionRationale(android.Manifest.permission.RECORD_AUDIO);
+            web.evaluateJavascript("window.onRecPermission && window.onRecPermission(" + ok + "," + ask + ")", null);
         }
     }
 
@@ -385,6 +398,71 @@ public class MainActivity extends Activity {
         public boolean batteryUnrestricted() {
             android.os.PowerManager pm = getSystemService(android.os.PowerManager.class);
             return pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
+        }
+
+        // ---- voice notes (see rec/Recorder) ----
+
+        /** "ok", "perm" (the microphone prompt is showing; the page hears back via onRecPermission) or "err:..." */
+        @JavascriptInterface
+        public String recStart(String id) {
+            if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread(() -> requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, REQ_MIC));
+                return "perm";
+            }
+            String r = Recorder.start(MainActivity.this, id);
+            if ("ok".equals(r)) RecService.start(MainActivity.this);
+            return r;
+        }
+
+        @JavascriptInterface
+        public boolean recPause() { boolean ok = Recorder.pause(); RecService.refresh(MainActivity.this); return ok; }
+
+        @JavascriptInterface
+        public boolean recResume() { boolean ok = Recorder.resume(); RecService.refresh(MainActivity.this); return ok; }
+
+        @JavascriptInterface
+        public int recLevel() { return Recorder.level(); }
+
+        @JavascriptInterface
+        public String recState() { return Recorder.state(); }
+
+        @JavascriptInterface
+        public String recStop() { String r = Recorder.stop(); RecService.stop(MainActivity.this); return r; }
+
+        @JavascriptInterface
+        public void recCancel() { Recorder.cancel(); RecService.stop(MainActivity.this); }
+
+        /** A file:// link the page's audio player can open, or "" when the file isn't on this phone. */
+        @JavascriptInterface
+        public String recUrl(String id) {
+            java.io.File f = Recorder.file(MainActivity.this, id);
+            return f != null && f.isFile() ? Uri.fromFile(f).toString() : "";
+        }
+
+        @JavascriptInterface
+        public double recSize(String id) { return Recorder.size(MainActivity.this, id); }
+
+        @JavascriptInterface
+        public boolean recDelete(String id) { return Recorder.delete(MainActivity.this, id); }
+
+        @JavascriptInterface
+        public String recList() { return Recorder.list(MainActivity.this); }
+
+        @JavascriptInterface
+        public String recRead(String id, double offset, int len) { return Recorder.read(MainActivity.this, id, (long) offset, len); }
+
+        @JavascriptInterface
+        public boolean recWrite(String id, String b64, boolean first) { return Recorder.writePart(MainActivity.this, id, b64, first); }
+
+        @JavascriptInterface
+        public boolean recFinish(String id, boolean keep) { return Recorder.finishPart(MainActivity.this, id, keep); }
+
+        @JavascriptInterface
+        public void openAppSettings() {
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
+                catch (Exception ignored) { }
+            });
         }
 
         @JavascriptInterface
