@@ -538,6 +538,53 @@ mark { background: var(--hi-soft); color: inherit; border-radius: 2px; }
 .vs-main svg { width: 30px; height: 30px; }
 .vs-main:active, .vs-sm:active { transform: scale(.94); }
 html.web .vstage { left: var(--side, 0); }
+.vs-sub { display: inline-flex; align-items: center; gap: 6px; color: var(--vs-ink); }
+.vs-sub svg { width: 15px; height: 15px; opacity: .6; flex: none; }
+.vs-right { gap: 8px; }
+.vs-icon { min-width: 0 !important; width: 36px; height: 36px; justify-content: center; border-radius: 18px; }
+.vs-icon svg { width: 22px !important; height: 22px !important; }
+.vstage.listing .vs-icon { color: var(--rose) !important; background: var(--rose-soft); }
+.vs-ctrl.five { max-width: 380px; }
+.vs-ctrl.five .vs-sm { width: 54px; height: 54px; }
+.vs-sm:disabled { opacity: .3; }
+.vs-list { flex: 1; width: 100%; max-width: 620px; overflow-y: auto; margin: 22px 0 8px; -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(transparent, #000 18px, #000 calc(100% - 24px), transparent); -webkit-mask-image: linear-gradient(transparent, #000 18px, #000 calc(100% - 24px), transparent); }
+.vs-list[hidden], .vs-wave[hidden] { display: none; }
+.vstage.listing .vs-times { display: none; }
+.vq-month { font-size: 13px; font-weight: 700; color: var(--vs-dim); margin: 16px 4px 4px; }
+.vq { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 10px 8px; border-radius: 12px; color: var(--vs-ink); }
+.vq:active { background: var(--rose-soft); }
+.vq.on { background: var(--rose-soft); }
+.vq.off { opacity: .45; }
+.vq-d { flex: none; width: 38px; text-align: center; font-size: 11px; font-weight: 600; color: var(--vs-dim); }
+.vq-d b { display: block; font-size: 24px; line-height: 1; font-weight: 400; color: var(--vs-ink); }
+.vq-x { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.vq-x b { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vq.on .vq-x b { color: var(--rose); }
+.vq-x span { font-size: 13px; color: var(--vs-dim); }
+.vq-eq { flex: none; width: 18px; height: 16px; display: flex; align-items: flex-end; gap: 2px; }
+.vq-eq i { flex: 1; background: var(--rose); height: 40%; border-radius: 1px; }
+.vq-eq.go i { animation: vqEq .9s ease-in-out infinite; } .vq-eq.go i:nth-child(2) { animation-delay: -.3s; } .vq-eq.go i:nth-child(3) { animation-delay: -.6s; }
+@keyframes vqEq { 50% { height: 100%; } }
+
+/* mini player above the tabs */
+.vmini { position: fixed; left: 10px; right: 10px; z-index: 35; max-width: 700px; margin: 0 auto; display: flex; align-items: center; gap: 2px; padding: 8px 6px 8px 8px;
+  border-radius: 16px; background: color-mix(in srgb, var(--sheet) 88%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 10px 30px rgba(10,16,40,.16), inset 0 0 0 1px var(--rule); overflow: hidden; animation: vmIn .3s cubic-bezier(.2,.8,.2,1); }
+@keyframes vmIn { from { transform: translateY(16px); opacity: 0; } }
+.vm-bar { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--rose-soft); }
+.vm-bar i { display: block; height: 100%; width: 0; background: var(--rose); }
+.vm-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left; }
+.vm-ic { width: 40px; height: 40px; border-radius: 10px; flex: none; display: flex; align-items: center; justify-content: center; background: var(--rose-soft); color: var(--rose); }
+.vm-ic svg { width: 20px; height: 20px; }
+.vm-x { min-width: 0; display: flex; flex-direction: column; }
+.vm-x b { font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vm-x span { font-size: 12px; color: var(--ink2); white-space: nowrap; }
+.vm-btn { width: 40px; height: 40px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--ink); border-radius: 20px; }
+.vm-btn svg { width: 24px; height: 24px; }
+.vm-btn.sm { color: var(--ink3); } .vm-btn.sm svg { width: 18px; height: 18px; }
+body.has-mini #app { padding-bottom: 170px; }
+html.web .vmini { left: calc(var(--side, 0px) + 24px); right: 24px; }
 
 /* month & year picker */
 .month-nav .label.pick { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 6px 4px; border-radius: 6px; }
@@ -2649,7 +2696,8 @@ document.addEventListener("click", e => {
     case "msort": ui.mSort = v; rerender(); break;
     case "shortcuts": shortcutHelp(); break;
     case "write": if (journalLocked()) unlockJournal().then(ok => ok && openWriter(null, b.dataset.k || todayKey())); else openWriter(null, b.dataset.k || todayKey()); break;
-    case "open-entry": if (!journalLocked()) openWriter(b.dataset.id); break;
+    case "open-entry": { if (journalLocked()) break; const e = db.journal.find(x => x.id === b.dataset.id);
+      if (e && !e.body && audioOf(e).length && (LAN || window.Android) && playable(audioOf(e)[0].id)) playEntry(e); else openWriter(b.dataset.id); break; }
     case "record": { const k = b.dataset.k || todayKey(); if (sheetEl) closeSheet(true); (journalLocked() ? unlockJournal() : Promise.resolve(true)).then(ok => ok && openWriter(null, k, { record: true })); break; }
     case "drive-guide-voice": externalOpen = true; if (window.Android && Android.openUrl) Android.openUrl(DRIVE_GUIDE + "#update-the-script-for-voice-notes"); break;
     case "drive-voice-now": driveRecSync(true); rerender(); break;
@@ -2791,6 +2839,11 @@ const VICON = {
   play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.6v12.8c0 .8.9 1.3 1.6.9l10-6.4c.6-.4.6-1.4 0-1.8l-10-6.4C8.9 4.3 8 4.8 8 5.6z"/></svg>',
   pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1.4"/><rect x="13.5" y="5" width="4" height="14" rx="1.4"/></svg>',
   stop: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5.5" y="5.5" width="13" height="13" rx="2.2"/></svg>',
+  prev: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="4.5" y="5" width="2.6" height="14" rx="1.1"/><path d="M19.5 6.2v11.6c0 .8-.9 1.3-1.6.8l-8.6-5.8a1 1 0 0 1 0-1.6l8.6-5.8c.7-.5 1.6 0 1.6.8z"/></svg>',
+  next: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="16.9" y="5" width="2.6" height="14" rx="1.1"/><path d="M4.5 6.2v11.6c0 .8.9 1.3 1.6.8l8.6-5.8a1 1 0 0 0 0-1.6L6.1 5.4c-.7-.5-1.6 0-1.6.8z"/></svg>',
+  list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 6.5h11M4 12h11M4 17.5h7"/><path d="M18.5 13.5v6"/><circle cx="17" cy="19.5" r="1.7" fill="currentColor"/><path d="M18.5 13.5l2 1"/></svg>',
+  close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+  pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/></svg>',
   rec: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="var(--rose)"/></svg>',
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M10 7V4.8h4V7M6.5 7l.9 12.2a1.6 1.6 0 0 0 1.6 1.5h6a1.6 1.6 0 0 0 1.6-1.5L17.5 7"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -2864,7 +2917,7 @@ function drawWave(cv, vals, f, o = {}) {
     else v = pkAt(vals, (i + .5) / n);
     const bh = v * h * (o.live ? .92 : .9); if (bh < 2.5) continue;
     const x = i * step + (step - lw) / 2, played = o.live || f == null || (i + .5) / n <= f;
-    ctx.globalAlpha = played ? 1 : .3;
+    ctx.globalAlpha = played ? 1 : .38;
     ctx.fillStyle = g; ctx.fillRect(x, mid - bh / 2, lw, bh);
   }
   ctx.globalAlpha = 1;
@@ -2892,7 +2945,7 @@ function vpAudio() {
   a.preload = "auto";
   const sync = () => vpKick();
   ["play", "pause", "ended", "seeked", "loadedmetadata"].forEach(ev => a.addEventListener(ev, sync));
-  a.addEventListener("ended", () => { a.currentTime = 0; vpPaint(); });
+  a.addEventListener("ended", () => { if (!vpSkip(1, true)) { a.currentTime = 0; vpPaint(); } });
   a.addEventListener("error", () => { if (VP.id) toast(LAN ? "Couldn't play it. Is the phone still in Wi-Fi mode?" : "Couldn't play this voice note"); vpStop(); });
   return a;
 }
@@ -2924,6 +2977,7 @@ function vpStop() {
   if (VP.audio) { VP.audio.pause(); VP.audio.removeAttribute("src"); try { VP.audio.load(); } catch (e) {} }
   const old = VP.id; VP.id = null;
   if (old) document.querySelectorAll(`.vcard[data-aid="${old}"]`).forEach(c => paintCard(c));
+  paintMini();
 }
 function voiceMissing(id) {
   if (!window.Android && !LAN) return toast("This voice note lives on your phone. Play it there, or here in Wi-Fi mode.");
@@ -2951,6 +3005,7 @@ function vpPaint(now) {
   const t = (now || performance.now()) / 1000;
   if (VP.id) document.querySelectorAll(`.vcard[data-aid="${VP.id}"]`).forEach(c => paintCard(c));
   if (VP.stage && VP.stage.isConnected) paintPlayerStage();
+  paintMini();
 }
 function paintCard(c) {
   const id = c.dataset.aid, cur = id === VP.id, playing = cur && vpPlaying(), ms = Number(c.dataset.ms) || 0;
@@ -3009,49 +3064,142 @@ document.addEventListener("click", e => {
 }, true);
 
 /* the full-screen player: same look as the recorder; scrub the waveform, skip 10 seconds, change speed */
+/* All recordings, oldest first: what previous / next step through, and the list in the full player. */
+function voiceQueue() {
+  const out = [];
+  for (const e of db.journal) for (const a of audioOf(e)) out.push({ e, a });
+  return out.sort((x, y) => x.e.date.localeCompare(y.e.date) || (x.a.at || 0) - (y.a.at || 0));
+}
+const playable = id => LAN || recHas(id);
+// Moves to the previous (-1) or next (1) recording that can play here. false when there's none.
+function vpSkip(dir, auto) {
+  const q = voiceQueue(); let i = q.findIndex(x => x.a.id === VP.id);
+  if (i < 0) return false;
+  if (dir < 0 && !auto && vpPos() > 3000) { VP.audio.currentTime = 0; vpKick(); return true; }   // like a music app: first press goes back to the start
+  for (i += dir; i >= 0 && i < q.length; i += dir) if (playable(q[i].a.id)) { vpToggle(q[i].a.id); return true; }
+  if (!auto) toast(dir < 0 ? "This is the first recording" : "This is the latest recording");
+  return false;
+}
+function playEntry(e) { const a = audioOf(e)[0]; if (!a) return; if (VP.id !== a.id) vpToggle(a.id); openPlayerStage(a.id); }
+
+/* the full-screen player: same look as the recorder. Previous / next go through every recording in date order;
+   the list button swaps the waveform for all recordings. It follows whatever is playing. */
 function openPlayerStage(id) {
+  id = id || VP.id;
   const v = findVoice(id); if (!v) return;
-  if (!LAN && window.Android && !recHas(id)) return voiceMissing(id);
   if (!window.Android && !LAN) return voiceMissing(id);
+  if (!playable(id)) return voiceMissing(id);
   closePlayerStage(true);
   const el = VP.stage = document.createElement("div");
-  el.className = "vstage player"; el.dataset.aid = id;
-  const d = parse(v.e.date);
-  el.innerHTML = `<div class="vs-top"><button data-ps="close" aria-label="Close">${VICON.down}</button><span class="vs-when">${WD_FULL[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}${v.a.at ? ", " + fmtClock(v.a.at) : ""}</span><span class="vs-right"><button class="vs-speed num ${VP.rate !== 1 ? "fast" : ""}" data-vp="speed" aria-label="Playback speed">${speedLabel()}</button></span></div>
+  el.className = "vstage player";
+  el.innerHTML = `<div class="vs-top"><button data-ps="close" aria-label="Close">${VICON.down}</button><span class="vs-when"></span><span class="vs-right"><button class="vs-icon" data-ps="list" aria-label="All recordings">${VICON.list}</button><button class="vs-speed num ${VP.rate !== 1 ? "fast" : ""}" data-vp="speed" aria-label="Playback speed">${speedLabel()}</button></span></div>
     <div class="vs-clock num"></div>
-    <div class="vs-sub">${esc(v.e.title || "Voice note")}</div>
+    <button class="vs-sub" data-ps="open"></button>
     <div class="vs-wave" data-vp="seek"><canvas></canvas></div>
-    <div class="vs-times num"><span>${fmtDur(v.a.ms)}</span><span>${fmtSize(voiceBytes(v.a))}</span></div>
-    <div class="vs-ctrl"><button class="vs-sm" data-ps="back" aria-label="Back 10 seconds">${VICON.back10}</button>
+    <div class="vs-list" hidden></div>
+    <div class="vs-times num"><span></span><span></span></div>
+    <div class="vs-ctrl five"><button class="vs-sm" data-ps="back" aria-label="Back 10 seconds">${VICON.back10}</button>
+      <button class="vs-sm" data-ps="prev" aria-label="Previous recording">${VICON.prev}</button>
       <button class="vs-main" data-ps="play" aria-label="Play or pause">${VICON.play}</button>
+      <button class="vs-sm" data-ps="next" aria-label="Next recording">${VICON.next}</button>
       <button class="vs-sm" data-ps="fwd" aria-label="Forward 10 seconds">${VICON.fwd10}</button></div>`;
   document.body.appendChild(el);
   el.addEventListener("click", e => {
+    const r = e.target.closest("[data-qid]");
+    if (r) { if (playable(r.dataset.qid)) vpToggle(r.dataset.qid); else voiceMissing(r.dataset.qid); return; }
     const b = e.target.closest("[data-ps]"); if (!b) return;
     const a = b.dataset.ps;
     if (a === "close") return closePlayerStage();
-    if (a === "play") return vpToggle(id);
-    if ((a === "back" || a === "fwd") && VP.id === id && VP.audio) { VP.audio.currentTime = Math.max(0, Math.min(VP.ms / 1000, VP.audio.currentTime + (a === "back" ? -10 : 10))); vpKick(); }
+    if (a === "play") return VP.id ? vpToggle(VP.id) : null;
+    if (a === "prev") return vpSkip(-1);
+    if (a === "next") return vpSkip(1);
+    if (a === "list") { el.classList.toggle("listing"); el.querySelector(".vs-list").hidden = !el.classList.contains("listing"); el.querySelector(".vs-wave").hidden = el.classList.contains("listing"); el._qid = null; return vpPaint(); }
+    if (a === "open") { const v2 = findVoice(VP.id); if (!v2) return; closePlayerStage(true); if (!journalLocked()) openWriter(v2.e.id); return; }
+    if ((a === "back" || a === "fwd") && VP.id && VP.audio) { VP.audio.currentTime = Math.max(0, Math.min(VP.ms / 1000, VP.audio.currentTime + (a === "back" ? -10 : 10))); vpKick(); }
   });
   requestAnimationFrame(() => el.classList.add("show"));
-  if (VP.id !== id || !vpPlaying()) vpToggle(id);
+  if (VP.id !== id) vpToggle(id); else if (!vpPlaying()) vpToggle(id);
   vpKick();
 }
 function closePlayerStage(instant) {
   const el = VP.stage; if (!el) return false;
   VP.stage = null;
   if (instant) el.remove(); else { el.classList.remove("show"); setTimeout(() => el.remove(), 300); }
+  paintMini();
   return true;
 }
+const whenOf = v => { const d = parse(v.e.date); return `${WD[d.getDay()]}, ${d.getDate()} ${MON3[d.getMonth()]}${v.a.at ? " · " + fmtClock(v.a.at) : ""}`; };
 function paintPlayerStage() {
-  const el = VP.stage, id = el.dataset.aid, cur = VP.id === id, v = findVoice(id); if (!v) return;
-  const ms = v.a.ms || 0, pos = cur ? vpPos() : 0, playing = cur && vpPlaying();
+  const el = VP.stage, v = VP.id && findVoice(VP.id);
+  if (!v) { const m = el.querySelector(".vs-main"); if (m.dataset.i !== "play") { m.dataset.i = "play"; m.innerHTML = VICON.play; } return; }
+  if (el.dataset.aid !== VP.id) {   // a new recording: fill in its details
+    el.dataset.aid = VP.id; el._pk = pkDecode(v.a.pk);
+    el.querySelector(".vs-when").textContent = whenOf(v);
+    el.querySelector(".vs-sub").innerHTML = `${esc(v.e.title || "Voice note")}${journalLocked() ? "" : VICON.pen}`;
+    el.querySelector(".vs-times").innerHTML = `<span>${fmtDur(v.a.ms)}</span><span>${fmtSize(voiceBytes(v.a))}</span>`;
+    const q = voiceQueue(), i = q.findIndex(x => x.a.id === VP.id);
+    el.querySelector('[data-ps="prev"]').disabled = i <= 0; el.querySelector('[data-ps="next"]').disabled = i < 0 || i >= q.length - 1;
+  }
+  const ms = v.a.ms || 0, pos = vpPos(), playing = vpPlaying();
   el.classList.toggle("paused", !playing);
-  drawWave(el.querySelector(".vs-wave canvas"), el._pk || (el._pk = pkDecode(v.a.pk)), ms ? Math.min(1, pos / ms) : 0, { step: 3.6, lw: 1.6 });
+  if (el.classList.contains("listing")) paintQueue(el);
+  else drawWave(el.querySelector(".vs-wave canvas"), el._pk, ms ? Math.min(1, pos / ms) : 0, { step: 3.6, lw: 1.6 });
   const c = clockHTML(pos), ce = el.querySelector(".vs-clock"); if (ce._v !== c) { ce._v = c; ce.innerHTML = c; }
   const m = el.querySelector(".vs-main"), want = playing ? "pause" : "play";
   if (m.dataset.i !== want) { m.dataset.i = want; m.innerHTML = VICON[want]; }
 }
+// The list in the full player: newest first, the playing one marked, everything else a tap away.
+function paintQueue(el) {
+  const box = el.querySelector(".vs-list"), key2 = VP.id + (vpPlaying() ? "p" : "");
+  if (el._qid === key2) return; el._qid = key2;
+  const q = voiceQueue().reverse();
+  let cur = "", html = "";
+  for (const { e, a } of q) {
+    const d = parse(e.date), mk = `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+    if (mk !== cur) { html += `<div class="vq-month">${mk}</div>`; cur = mk; }
+    const on = a.id === VP.id;
+    html += `<button class="vq ${on ? "on" : ""} ${playable(a.id) ? "" : "off"}" data-qid="${esc(a.id)}"><span class="vq-d"><b class="num">${d.getDate()}</b>${WD[d.getDay()]}</span>
+      <span class="vq-x"><b>${esc(e.title || "Voice note")}</b><span class="num">${a.at ? fmtClock(a.at) + " · " : ""}${fmtDur(a.ms)}${voiceBytes(a) ? " · " + fmtSize(voiceBytes(a)) : ""}</span></span>
+      <span class="vq-eq ${on && vpPlaying() ? "go" : ""}">${on ? "<i></i><i></i><i></i>" : ""}</span></button>`;
+  }
+  box.innerHTML = html || `<div class="vq-month">No recordings yet</div>`;
+  const on = box.querySelector(".vq.on"); if (on && !box._scrolled) { box._scrolled = 1; on.scrollIntoView({ block: "center" }); }
+}
+
+/* the mini player: a bar above the tabs while something is loaded, on every page. Tap it for the full player. */
+let miniEl = null;
+function paintMini() {
+  const v = VP.id && !(VP.stage && VP.stage.isConnected) && !RS ? findVoice(VP.id) : null;
+  document.body.classList.toggle("has-mini", !!v);
+  if (!v) { if (miniEl) { miniEl.remove(); miniEl = null; } return; }
+  if (!miniEl) {
+    miniEl = document.createElement("div"); miniEl.className = "vmini";
+    miniEl.innerHTML = `<i class="vm-bar"><i></i></i><button class="vm-open" data-m="open"><span class="vm-ic">${VICON.mic}</span><span class="vm-x"><b></b><span class="num"></span></span></button>
+      <button class="vm-btn" data-m="play" aria-label="Play or pause"></button><button class="vm-btn" data-m="next" aria-label="Next recording">${VICON.next}</button><button class="vm-btn sm" data-m="close" aria-label="Stop">${VICON.close}</button>`;
+    miniEl.addEventListener("click", e => {
+      const b = e.target.closest("[data-m]"); if (!b) return;
+      const a = b.dataset.m;
+      if (a === "open") openPlayerStage(VP.id);
+      else if (a === "play") vpToggle(VP.id);
+      else if (a === "next") vpSkip(1);
+      else if (a === "close") vpStop();
+    });
+    document.body.appendChild(miniEl);
+  }
+  const nav = document.querySelector("nav.tabs");
+  miniEl.style.bottom = (nav && getComputedStyle(nav).position === "fixed" && nav.getBoundingClientRect().top > innerHeight / 2 ? innerHeight - nav.getBoundingClientRect().top : 0) + 8 + "px";
+  if (miniEl.dataset.aid !== VP.id) {
+    miniEl.dataset.aid = VP.id;
+    miniEl.querySelector(".vm-x b").textContent = v.e.title || "Voice note";
+  }
+  const pos = vpPos(), ms = v.a.ms || 1, t = `${fmtShortDate(v.e.date)} · ${fmtDur(pos)} / ${fmtDur(v.a.ms)}`;
+  const sp = miniEl.querySelector(".vm-x span"); if (sp.textContent !== t) sp.textContent = t;
+  miniEl.querySelector(".vm-bar i").style.width = Math.min(100, pos / ms * 100) + "%";
+  const pb = miniEl.querySelector('[data-m="play"]'), want = vpPlaying() ? "pause" : "play";
+  if (pb.dataset.i !== want) { pb.dataset.i = want; pb.innerHTML = VICON[want]; }
+}
+const fmtShortDate = k => { const d = parse(k); return `${d.getDate()} ${MON3[d.getMonth()]}`; };
+
 /* ----- the recorder ----- */
 const REC_PENDING = "habits.recPending";
 let recWant = null, RS = null;
@@ -3087,6 +3235,7 @@ function openRecStage(s) {
       <button class="vs-main" data-rs="pause" aria-label="Pause">${VICON.pause}</button>
       <button class="vs-sm" data-rs="done" aria-label="Stop and save">${VICON.stop}<span class="l">Save</span></button></div>`;
   document.body.appendChild(el);
+  setTimeout(paintMini, 0);
   RS = { ...s, el, live: [], pk: [], win: 0, winT: 0, ms: 0, msT: performance.now(), paused: false, raf: 0 };
   el.addEventListener("click", e => {
     const b = e.target.closest("[data-rs]"); if (!b || !RS) return;
@@ -3133,7 +3282,7 @@ function recFrame(now) {
 }
 function closeRecStage(instant) {
   if (!RS) return false;
-  const el = RS.el; cancelAnimationFrame(RS.raf); RS = null;
+  const el = RS.el; cancelAnimationFrame(RS.raf); RS = null; paintMini();
   if (instant) el.remove(); else { el.classList.remove("show"); setTimeout(() => el.remove(), 300); }
   return true;
 }
@@ -3260,7 +3409,7 @@ function openWriter(id, dateK, opts) {
       <input class="w-title" id="w-title" placeholder="Give it a heading" maxlength="120" value="${esc(draft.title)}" enterkeyhint="next" autocomplete="off">
       <div class="w-voices" id="w-voices"></div>
       <div class="prompts" id="w-prompts" ${draft.title || draft.body || draft.audio.length ? "hidden" : ""}>${PROMPTS.map(p => `<button data-w="prompt">${esc(p)}</button>`).join("")}</div>
-      <textarea class="w-body" id="w-body" placeholder="Write freely. Only you will read this.">${esc(draft.body)}</textarea>
+      <textarea class="w-body" id="w-body" placeholder="${draft.audio.length ? "" : "Write freely. Only you will read this."}">${esc(draft.body)}</textarea>
     </div></div>
     <div class="w-foot"><span id="w-count" class="num"></span><span id="w-saved"></span></div>
     ${canRecord() ? `<button class="w-mic" data-w="rec" aria-label="Record a voice note">${VICON.mic}</button>` : ""}`;
@@ -3288,7 +3437,7 @@ function openWriter(id, dateK, opts) {
   };
   writerEl._persist = () => { clearTimeout(timer); persist(); };
   writerEl._draft = draft;
-  writerEl._addAudio = a => { draft.audio.push(a); drawVoices(); writerEl.querySelector("#w-prompts").hidden = true; clearTimeout(timer); persist(); };
+  writerEl._addAudio = a => { draft.audio.push(a); drawVoices(); bodyI.placeholder = ""; writerEl.querySelector("#w-prompts").hidden = true; clearTimeout(timer); persist(); };
   writerEl._removeAudio = id => { draft.audio = draft.audio.filter(a => a.id !== id); deleteVoiceFiles([{ id }]); drawVoices(); clearTimeout(timer); persist(); toast("Voice note deleted"); };
   titleI.addEventListener("input", onType);
   titleI.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); bodyI.focus(); } });
@@ -3320,7 +3469,6 @@ function closeWriter(instant) {
   if (!writerEl) return false;
   const w = writerEl; writerEl = null;
   if (w._persist) w._persist();
-  if (VP.id && w._draft && audioOf(w._draft).some(a => a.id === VP.id) && !VP.stage) vpStop();
   document.activeElement && document.activeElement.blur && document.activeElement.blur();
   if (instant) w.remove(); else { w.classList.remove("show"); setTimeout(() => w.remove(), 260); }
   rerender();
