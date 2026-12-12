@@ -1303,11 +1303,13 @@ function moneySettings() {
   let html = `<h2 class="section" id="money-settings">Money</h2>
     <div class="dens-pick">${opt("a", "Comfortable", [12, 12, 12])}${opt("b", "Compact", [7, 7, 7, 7, 7])}${opt("c", "Ledger", [4, 4, 4, 4, 4, 4, 4])}</div>
     <div class="hint">How spends are listed in Money.</div>
-    <h2 class="section">Google Sheet</h2>`;
-  if (on) html += `<div class="list"><div class="status-card">Connected to <b>${esc((M().sync.sheetName || "your sheet").trim())}</b><br>Last synced <b>${timeAgo(M().sync.lastSync)}</b>, ${(M().sheetTx || []).length} entries
+    <h2 class="section">Google Sheet</h2>
+    <div class="list">${foldRow("sheet", "Google Sheet sync", on ? `Connected${q ? `, ${q} waiting` : `, synced ${timeAgo(M().sync.lastSync)}`}${syncError ? ". Last sync failed" : ""}. Tap for options.` : "Not connected. Tap to connect your expense sheet.")}</div>`;
+  if (!ui.fold_sheet) { /* folded: nothing to tap by accident while scrolling */ }
+  else if (on) html += `<div class="list mt fold-body"><div class="status-card">Connected to <b>${esc((M().sync.sheetName || "your sheet").trim())}</b><br>Last synced <b>${timeAgo(M().sync.lastSync)}</b>, ${(M().sheetTx || []).length} entries
       ${q ? `<br>Waiting to sync: <b>${q} change${q === 1 ? "" : "s"}</b>` : ""}${syncError ? `<br><span style="color:var(--red)">${esc(syncError)}</span>` : ""}</div></div>
-    <div class="mt row-btns"><button class="btn" data-act="sync-now">Sync now</button><button class="btn danger" data-act="sheet-disconnect">Disconnect</button></div>`;
-  else html += `<div class="hint" style="margin:0 4px 10px">Connect your expense sheet once. Spends you add here are written to the month's tab, and the sheet's full history shows in Money.</div>
+    <div class="mt row-btns fold-body"><button class="btn" data-act="sync-now">Sync now</button><button class="btn danger" data-act="sheet-disconnect">Disconnect</button></div>`;
+  else html += `<div class="hint fold-body" style="margin:10px 4px 10px">Connect your expense sheet once. Spends you add here are written to the month's tab, and the sheet's full history shows in Money.</div>
     <div class="list"><div class="field"><input type="url" id="syncUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></div></div>
     <div class="mt row-btns"><button class="btn" data-act="sheet-connect">Connect</button><button class="btn secondary" data-act="sheet-guide">Setup guide</button></div>`;
   const nc = M().categories.length, off = M().categories.filter(c => !c.counted).length;
@@ -3139,14 +3141,17 @@ async function decryptBackup(d, key, hint) {
 function driveSettings() {
   if (!canDrive()) return "";
   const c = driveCfg();
-  let html = `<h2 class="section" id="drive-settings">Google Drive backup</h2>`;
-  if (c && c.key) {
-    html += `<div class="list"><div class="status-card">${driveBusy ? "Backing up…" : `Last backup <b>${c.last ? timeAgo(c.last) : "not yet"}</b>`}${c.count ? `, <b>${c.count}</b> kept in your Drive` : ""}${c.err ? `<br><span style="color:var(--red)">${esc(c.err)}</span>` : ""}</div>
+  const on = !!(c && c.key);
+  let html = `<h2 class="section" id="drive-settings">Google Drive backup</h2>
+    <div class="list">${foldRow("drive", "Google Drive backup", on ? `${driveBusy ? "Backing up now" : c.last ? `Last backup ${timeAgo(c.last)}` : "On"}${c.err ? ". Last backup failed" : ""}. Tap for options.` : "Off. Tap to set up daily backups.")}</div>`;
+  if (!ui.fold_drive) return html;
+  if (on) {
+    html += `<div class="list mt fold-body"><div class="status-card">${driveBusy ? "Backing up…" : `Last backup <b>${c.last ? timeAgo(c.last) : "not yet"}</b>`}${c.count ? `, <b>${c.count}</b> kept in your Drive` : ""}${c.err ? `<br><span style="color:var(--red)">${esc(c.err)}</span>` : ""}</div>
       <div class="row tight click" data-act="drive-auto"><div class="grow"><div class="name">Back up every day</div><div class="meta">When you open or leave the app, if something changed since the last one</div></div><span class="toggle ${c.auto !== false ? "on" : ""}"></span></div>
       <div class="row tight click" data-act="drive-off"><div class="grow"><div class="name" style="color:var(--red)">Turn off</div><div class="meta">Backups already in your Drive stay there</div></div></div></div>
       <div class="mt row-btns"><button class="btn" data-act="drive-now" ${driveBusy ? "disabled" : ""}>Back up now</button><button class="btn secondary" data-act="drive-restore">Restore</button></div>
       <div class="hint">Each backup is locked on this phone with your passphrase before it's sent, so Google only stores scrambled data. The last 30 are kept in the "Habits backups" folder.</div>`;
-  } else html += `<div class="hint" style="margin:0 4px 10px">Keep a locked copy of your habits, journal and money in your Google Drive, backed up every day, so you can get it all back on a new phone. Set up the backup script once (it's separate from the money sheet), then paste its link here.</div>
+  } else html += `<div class="hint fold-body" style="margin:10px 4px 10px">Keep a locked copy of your habits, journal and money in your Google Drive, backed up every day, so you can get it all back on a new phone. Set up the backup script once (it's separate from the money sheet), then paste its link here.</div>
     <div class="list"><div class="field"><input type="url" id="driveUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></div></div>
     <div class="mt row-btns"><button class="btn" data-act="drive-connect">Set up</button><button class="btn secondary" data-act="drive-guide">Setup guide</button></div>`;
   return html;
