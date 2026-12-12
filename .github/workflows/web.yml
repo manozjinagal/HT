@@ -4,7 +4,7 @@ name: Publish website
 # gh-pages branch, which GitHub Pages serves at https://manozjinagal.github.io/HT/
 on:
   push:
-    branches: [claude/project-thread-bcms8m]
+    branches: [claude/project-thread-it59ok]
     paths: ["app/src/main/assets/**", "web/**", ".github/workflows/web.yml"]
   workflow_dispatch:
 
