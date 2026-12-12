@@ -832,10 +832,10 @@ h2.sec-row small { margin-left: 0; }
   /* money charts: big donut, small colour key; the table on the right has the details */
   html.web .mchart-grid .lrow, html.web .mchart-grid .cat-detail, html.web .mchart-grid .card > .hint { display: none; }
   html.web .mchart-grid .donut svg { width: min(440px, 100%); height: auto; }
-  html.web .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 6px; }
-  html.web .chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 14px; font-size: 13px; box-shadow: inset 0 0 0 1px var(--rule); background: var(--paper); }
-  html.web .chip i { width: 9px; height: 9px; border-radius: 3px; } html.web .chip span { color: var(--ink3); }
-  html.web .chip.on { box-shadow: inset 0 0 0 1.5px var(--ink); font-weight: 600; } html.web .chip.dim { opacity: .45; }
+  html.web .mchart-grid .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 6px; }
+  html.web .mchart-grid .chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 14px; font-size: 13px; box-shadow: inset 0 0 0 1px var(--rule); background: var(--paper); }
+  html.web .mchart-grid .chip i { width: 9px; height: 9px; border-radius: 3px; } html.web .mchart-grid .chip span { color: var(--ink3); }
+  html.web .mchart-grid .chip.on { box-shadow: inset 0 0 0 1.5px var(--ink); font-weight: 600; } html.web .mchart-grid .chip.dim { opacity: .45; }
   /* sheets open as centred dialogs instead of sliding up from the bottom */
   html.web .sheet-modal { left: var(--side); right: 0; top: 50%; bottom: auto; width: min(560px, calc(100vw - var(--side) - 48px)); max-height: 86vh;
     border-radius: 14px; transform: translateY(-46%); opacity: 0; transition: transform .2s, opacity .2s; box-shadow: 0 24px 60px rgba(10,16,40,.25); }
@@ -1929,7 +1929,7 @@ function render() {
   const views = { today: viewToday, month: viewMonth, journal: viewJournal, insights: () => { ui.tab = "month"; ui.monthView = "insights"; return viewMonth(); }, money: viewMoney, settings: viewSettings, habits: viewSettings };
   const split = ui.tab === "journal" && wideWeb() && !journalLocked();
   document.body.classList.toggle("jsplit", split);
-  document.body.classList.toggle("narrow", ui.tab === "settings" || ui.tab === "habits");
+  document.body.classList.toggle("narrow", ui.tab === "settings" || ui.tab === "habits" || (ui.tab === "month" && ui.monthView === "timeline"));
   $app.innerHTML = views[ui.tab]();
   renderTabs();
   if (split && !render.sameView && !writerEl) {   // laptop: open the newest entry beside the list
