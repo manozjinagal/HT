@@ -466,6 +466,20 @@ mark { background: var(--hi-soft); color: inherit; border-radius: 2px; }
 .jmore { text-align: center; color: var(--ink3); font-size: 14px; padding: 18px 0; }
 .jrow.flash { background: var(--hi-soft) !important; transition: background .6s; }
 
+/* folded journal list: years and months as headers */
+.jfold-y, .jfold-m { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; }
+.jfold-y { margin-top: 12px; padding: 14px 16px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; }
+.jfold-y b { font-size: 24px; font-weight: 800; font-stretch: 75%; line-height: 1; }
+.jfold-y span, .jfold-m span + span { flex: 1; color: var(--ink2); font-size: 14px; }
+.jfold-y svg, .jfold-m svg { width: 8px; height: 14px; flex: none; color: var(--ink3); transition: transform .18s; }
+.jfold-y.on svg, .jfold-m.on svg { transform: rotate(90deg); }
+.jfold-ms { padding-left: 0; }
+.jfold-y.on + .jfold-ms { border-left: 3px solid var(--rule); margin: 6px 0 0 8px; padding-left: 10px; }
+.jfold-m { padding: 14px 4px 8px; font-size: 17px; font-weight: 700; }
+.jfold-m span:first-child { flex: none; }
+.jfold-m span + span { text-align: right; font-weight: 400; }
+.jfold-m + .jcard { margin-bottom: 4px; }
+
 /* the green journal heatmap */
 :root { --g0: #e2e8ef; --g1: #a8e3b4; --g2: #5cc97a; --g3: #2e9d52; --g4: #1c6b37; }
 :root[data-theme="dark"] { --g0: #22324f; --g1: #0e4429; --g2: #006d32; --g3: #26a641; --g4: #39d353; }
@@ -2282,27 +2296,62 @@ function viewJournal() {
   html += `<label class="search">${ICON.search}<input type="search" id="jsearch" placeholder="Search your entries" value="${esc(ui.jq || "")}"></label>`;
   const shown = q ? all.filter(e => jText(e).includes(q)) : all;
   if (!shown.length) return html + `<div class="card pad empty-state mt">No entries match "${esc(ui.jq)}".</div>`;
-  // Long lists are drawn a slice at a time as you scroll (jMore), so 6,000 entries scroll like 60.
+  if (!q) return html + jFolded(all);
+  // Search results are drawn a slice at a time as you scroll (jMore), so thousands of matches scroll smoothly.
   JL = { shown, q, n: 0, month: "", spent: spentByDate() };
   const want = Math.max(JL_STEP, ui.jShow || 0);
   html += `<div id="jlist">${jRows(want)}</div>${JL.n < shown.length ? `<div id="jmore" class="jmore">Loading more…</div>` : ""}`;
   if (q) html += `<div class="hint">${shown.length.toLocaleString()} match${shown.length === 1 ? "" : "es"}</div>`;
   return html;
 }
+// Without a search, the list is folded: this month open, earlier months of this year as headers, and earlier
+// years as one header each. Tap a year for its months, tap a month for its entries. ui.jOpen remembers what's open.
+function jOpenSet() {
+  if (!ui.jOpen) { const now = new Date(); ui.jOpen = new Set([`${now.getFullYear()}`, `${now.getFullYear()}-${pad(now.getMonth() + 1)}`]); }
+  return ui.jOpen;
+}
+function jFolded(all) {
+  const open = jOpenSet(), spent = spentByDate(), ty = String(new Date().getFullYear());
+  const years = new Map();   // "2024" -> Map("2024-05" -> [entries])
+  for (const e of all) {
+    const y = e.date.slice(0, 4), m = e.date.slice(0, 7);
+    let ym = years.get(y); if (!ym) years.set(y, ym = new Map());
+    let l = ym.get(m); if (!l) ym.set(m, l = []); l.push(e);
+  }
+  const cnt = n => `${n.toLocaleString()} entr${n === 1 ? "y" : "ies"}`;
+  let html = `<div id="jlist" class="jfold">`;
+  for (const [y, ym] of years) {
+    const yOpen = open.has(y) || y > ty, total = [...ym.values()].reduce((n, l) => n + l.length, 0);
+    if (y !== ty) html += `<button class="jfold-y ${yOpen ? "on" : ""}" data-act="jfold" data-v="${y}" aria-expanded="${yOpen}"><b class="num">${y}</b><span class="num">${cnt(total)}</span>${ICON.chev}</button>`;
+    if (!yOpen) continue;
+    html += `<div class="jfold-ms">`;
+    for (const [m, list] of ym) {
+      const mo = open.has(m), d = parse(m + "-01");
+      html += `<button class="jfold-m ${mo ? "on" : ""}" data-act="jfold" data-v="${m}" aria-expanded="${mo}"><span>${MONTHS[d.getMonth()]}</span><span class="num">${cnt(list.length)}</span>${ICON.chev}</button>`;
+      if (mo) html += `<div class="card jcard" data-m="${m}">${list.map(e => jRow(e, "", spent)).join("")}</div>`;
+    }
+    html += `</div>`;
+  }
+  return html + `</div>`;
+}
+function jRow(e, q, spent) {
+  const d = parse(e.date);
+  const hl = s => { const x = esc(s); if (!q) return x; const i = x.toLowerCase().indexOf(esc(q)); return i < 0 ? x : x.slice(0, i) + "<mark>" + x.slice(i, i + esc(q).length) + "</mark>" + x.slice(i + esc(q).length); };
+  const snippet = b => { if (!q) return b.slice(0, 400); const i = b.toLowerCase().indexOf(q); return i > 60 ? "…" + b.slice(i - 40, i + 300) : b.slice(0, 400); };
+  const sp = spent.get(e.date) || 0, vm = vmark(e);
+  return `<button class="jrow" data-act="open-entry" data-id="${e.id}" data-k="${e.date}"><div class="jd"><b class="num">${d.getDate()}</b><span>${WD[d.getDay()]}</span></div>
+      <div class="jx"><div class="jt ${e.title ? "" : "untitled"}">${e.title ? hl(e.title) : audioOf(e).length ? "Voice note" : "Untitled"}</div>${e.body ? `<div class="jp">${hl(snippet(e.body).replace(/\s+/g, " "))}</div>` : ""}${sp || vm ? `<div class="jm num">${vm}${sp ? `<span>₹${inr(sp)} spent that day</span>` : ""}</div>` : ""}</div></button>`;
+}
 var JL_STEP = 80;
 var JL = null;
 function spentByDate() { const m = new Map(); for (const x of allExpenses()) if (x.date) m.set(x.date, (m.get(x.date) || 0) + Number(x.amount || 0)); return m; }
 function jRows(n) {
-  const L = JL, q = L.q, end = Math.min(L.shown.length, L.n + n);
-  const hl = s => { const x = esc(s); if (!q) return x; const i = x.toLowerCase().indexOf(esc(q)); return i < 0 ? x : x.slice(0, i) + "<mark>" + x.slice(i, i + esc(q).length) + "</mark>" + x.slice(i + esc(q).length); };
-  const snippet = b => { b = b.length > 400 && !q ? b.slice(0, 400) : b; if (!q) return b; const i = b.toLowerCase().indexOf(q); return i > 60 ? "…" + b.slice(i - 40, i + 300) : b.slice(0, 400); };
+  const L = JL, end = Math.min(L.shown.length, L.n + n);
   let html = "";
   for (let i = L.n; i < end; i++) {
     const e = L.shown[i], d = parse(e.date), mk = e.date.slice(0, 7);
     if (mk !== L.month) { html += `${L.month ? "</div>" : ""}<h2 class="section">${MONTHS[d.getMonth()]} ${d.getFullYear()}</h2><div class="card jcard" data-m="${mk}">`; L.month = mk; }
-    const sp = L.spent.get(e.date) || 0, vm = vmark(e);
-    html += `<button class="jrow" data-act="open-entry" data-id="${e.id}" data-k="${e.date}"><div class="jd"><b class="num">${d.getDate()}</b><span>${WD[d.getDay()]}</span></div>
-      <div class="jx"><div class="jt ${e.title ? "" : "untitled"}">${e.title ? hl(e.title) : audioOf(e).length ? "Voice note" : "Untitled"}</div>${e.body ? `<div class="jp">${hl(snippet(e.body).replace(/\s+/g, " "))}</div>` : ""}${sp || vm ? `<div class="jm num">${vm}${sp ? `<span>₹${inr(sp)} spent that day</span>` : ""}</div>` : ""}</div></button>`;
+    html += jRow(e, L.q, L.spent);
   }
   L.n = end;
   return html + (html ? "</div>" : "");
@@ -2330,7 +2379,8 @@ function jWatch() {
 function jumpToDay(k) {
   const X = jIndex(), d = X.byDate.get(k); if (!d) return;
   const id = d.ids[d.ids.length - 1];   // the first one written that day
-  if (ui.jq) { ui.jq = ""; ui.jShow = 0; rerender(); }
+  const open = jOpenSet(), was = open.size; open.add(k.slice(0, 4)); open.add(k.slice(0, 7));
+  if (ui.jq || open.size !== was) { ui.jq = ""; ui.jShow = 0; rerender(); }
   const e = db.journal.find(x => x.id === id);
   if (e && !e.body && audioOf(e).length && (LAN || window.Android) && playable(audioOf(e)[0].id)) playEntry(e); else openWriter(id);
   setTimeout(() => {   // after the writer has opened (which can redraw the list)
@@ -2857,6 +2907,7 @@ document.addEventListener("click", e => {
     case "day": { const nk = key(addDays(parse(ui.day), +v)); if (nk <= todayKey()) { ui.day = nk; rerender(); } break; }
     case "goto-day": ui.day = v; rerender(); break;
     case "jheat-day": jumpToDay(v); break;
+    case "jfold": { const o = jOpenSet(); o.has(v) ? o.delete(v) : o.add(v); rerender(); break; }
     case "jheat-year": ui.jhY = Math.min(new Date().getFullYear(), (ui.jhY || new Date().getFullYear()) + Number(v)); rerender(); break;
     case "mark": { const k = b.dataset.k, nv = +v; setStatus(h, k, status(h, k) === nv ? undefined : nv); haptic(); rerender(); break; }
     case "cycle": { const k = b.dataset.k, s = status(h, k); setStatus(h, k, s === undefined ? 1 : s === 1 ? 0 : undefined); haptic(); rerender(); break; }
