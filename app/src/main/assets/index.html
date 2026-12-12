@@ -375,6 +375,17 @@ select.pill { appearance: none; -webkit-appearance: none; background: transparen
   max-height: 92vh; overflow-y: auto; transform: translateY(100%); transition: transform .28s cubic-bezier(.2,.8,.2,1);
   max-width: 720px; margin: 0 auto; padding: 8px 18px 26px; }
 .sheet-modal.show { transform: none; }
+.imp-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; }
+.imp-row + .imp-row { border-top: 1px solid var(--rule); }
+.imp-row.off { opacity: .55; }
+.imp-row .grow { flex: 1; min-width: 0; }
+.imp-row .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imp-row .meta { font-size: 13.5px; color: var(--ink2); }
+.imp-on { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
+.imp-when { display: flex; gap: 8px; margin-top: 6px; }
+.imp-when input { border: 1px solid var(--rule); background: var(--sheet); border-radius: 8px; padding: 5px 8px; font-size: 14px; color: var(--ink); min-width: 0; }
+.imp-play { width: 36px; height: 36px; border-radius: 18px; background: var(--ink); color: var(--paper); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.imp-play svg { width: 16px; height: 16px; }
 .grabber { width: 36px; height: 4px; border-radius: 2px; background: var(--ink3); opacity: .6; margin: 2px auto 10px; }
 .sheet-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 .sheet-bar h3 { margin: 0; font-size: 22px; font-weight: 800; font-stretch: 80%; }
@@ -2536,6 +2547,7 @@ function viewSettings() {
     <div class="row tight click" data-act="export-expenses"><div class="grow"><div class="name">Export expenses to CSV</div><div class="meta">Every spend, plus income by month</div></div><span class="chev">${ICON.chev}</span></div>
     <div class="row tight click" data-act="export-journal"><div class="grow"><div class="name">Export journal as text</div><div class="meta">All entries in one file, newest first</div></div><span class="chev">${ICON.chev}</span></div>
     <div class="row tight click" data-act="backup"><div class="grow"><div class="name">Back up</div><div class="meta">Habits, journal and money, locked with a password you choose</div></div><span class="chev">${ICON.chev}</span></div>
+    ${canImportAudio() ? `<div class="row tight click" data-act="import-audio"><div class="grow"><div class="name">Add recordings to the journal</div><div class="meta">From your phone's recorder app. Each goes on the day it was made</div></div><span class="chev">${ICON.chev}</span></div>` : ""}
     <div class="row tight click" data-act="restore"><div class="grow"><div class="name">Restore from backup</div><div class="meta">Replaces what's on this phone</div></div><span class="chev">${ICON.chev}</span></div>
     </div><div class="hint">${cloudOn() ? "Everything is also kept in your account, so it's safe if this device is lost." : driveOn() ? "A locked copy goes to your Google Drive every day, so it's safe if this phone is lost." : "Everything stays on this phone. Uninstalling the app deletes it, so back up now and then."}</div>`;
   html += `<h2 class="section">More</h2><div class="list">
@@ -2733,6 +2745,7 @@ document.addEventListener("click", e => {
     case "export-csv": requirePin("to export your habits").then(ok => { if (ok) { externalOpen = true; exportMonthCSV(); } }); break;
     case "export-csv-all": requirePin("to export your habits").then(ok => { if (ok) { externalOpen = true; exportAllCSV(); } }); break;
     case "backup": requirePin("to make a backup").then(ok => ok && unlockJournal("to back up your journal", true)).then(ok => ok && makeBackup()); break;
+    case "import-audio": unlockJournal("to add recordings to your journal", true).then(ok => ok && importRecordings()); break;
     case "restore": requirePin("to restore a backup. It replaces what's on this phone.").then(ok => { if (ok) { externalOpen = true; openFile(); } }); break;
     case "demo":
       if ((db.habits.length || M().expenses.some(e => !e.seed)) && !b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = "This replaces your habits and spends. Tap again to continue."; break; }
@@ -3310,6 +3323,141 @@ function attachAudio(entryId, date, a) {
   save(); rerender();
 }
 function deleteVoiceFiles(list) { if (localRecs()) for (const a of list || []) try { Android.recDelete(a.id); } catch (e) {} }
+
+/* ---------- import recordings (e.g. from the phone's voice recorder app) ----------
+   Android.pickAudio() opens the file picker for one or more audio files. MainActivity copies each into
+   files/recordings/<id>.m4a (the WebView plays mp3, aac, ogg/opus and m4a whatever the name says) and calls
+   onAudioPicked([{id, name, size, modified, ok, bytes}]). The sheet below dates each one from its file name
+   (recorder apps put the date and time there) or else the file's time, lets the person fix the dates, then adds
+   one journal entry per day holding that day's recordings. Copies that aren't kept are deleted again.
+   Each recording remembers where it came from (a.from = "name|size"), so picking the same file twice is caught. */
+const canImportAudio = () => !!(window.Android && Android.pickAudio) && !LAN;
+function importRecordings() {
+  if (!canImportAudio()) return;
+  externalOpen = true; Android.pickAudio();
+}
+window.onAudioCopying = n => toast(`Copying ${n} recording${n === 1 ? "" : "s"}…`);
+// Date and time from a file name: 2025-03-14 08-12-30, 20250314_081230, 250314_081230, 14-03-2025 08.12 …
+function dateFromName(name) {
+  const n = String(name).replace(/\.[a-z0-9]{2,5}$/i, "");
+  const mk = (y, mo, d, h, mi, s) => {
+    y = +y; mo = +mo; d = +d; h = +(h || 12); mi = +(mi || 0); s = +(s || 0);
+    if (y < 2000 || mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || s > 59) return null;
+    const t = new Date(y, mo - 1, d, h, mi, s);
+    if (t.getMonth() !== mo - 1 || t.getTime() > Date.now() + 864e5) return null;
+    return { ts: t.getTime(), timed: h !== 12 || mi || s ? true : false };
+  };
+  let m;
+  const T = String.raw`(?:[ _T.,-]+(?:at[ _]+)?(\d{1,2})[-_.:h ]?(\d{2})(?:[-_.:m ]?(\d{2}))?)?(?!\d)`;
+  if ((m = new RegExp(String.raw`(?<!\d)(20\d{2})[-_. ]?(\d{2})[-_. ]?(\d{2})` + T).exec(n))) { const r = mk(m[1], m[2], m[3], m[4], m[5], m[6]); if (r) return { ...r, timed: m[4] != null }; }
+  if ((m = new RegExp(String.raw`(?<!\d)(\d{1,2})[-_.](\d{1,2})[-_.](20\d{2})` + T).exec(n))) { const r = mk(m[3], m[2], m[1], m[4], m[5], m[6]); if (r) return { ...r, timed: m[4] != null }; }
+  if ((m = /(?<!\d)(\d{2})(\d{2})(\d{2})[_-](\d{2})(\d{2})(\d{2})(?!\d)/.exec(n))) { const r = mk("20" + m[1], m[2], m[3], m[4], m[5], m[6]); if (r) return { ...r, timed: true }; }
+  return null;
+}
+// Length and loudness outline. Small files are decoded for a real waveform; big ones only get their length.
+async function audioFacts(id, bytes) {
+  const viaPlayer = () => new Promise(res => {
+    const a = new Audio(); let done = false;
+    const fin = v => { if (!done) { done = true; a.removeAttribute("src"); try { a.load(); } catch (e) {} res(v); } };
+    a.preload = "metadata"; a.onloadedmetadata = () => {
+      if (isFinite(a.duration) && a.duration > 0) return fin({ ms: Math.round(a.duration * 1000), pk: "" });
+      a.ondurationchange = () => isFinite(a.duration) && fin({ ms: Math.round(a.duration * 1000), pk: "" }); a.currentTime = 1e7;   // some mp3s only know their length after a seek
+    };
+    a.onerror = () => fin(null); setTimeout(() => fin(null), 15000); a.src = recSrc(id);
+  });
+  if (bytes > 0 && bytes <= 4 * 1048576 && (window.AudioContext || window.webkitAudioContext)) {
+    try {
+      const parts = []; for (let off = 0; off < bytes; off += 1048576) parts.push(fromB64(Android.recRead(id, off, 1048576)));
+      const buf = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of parts) { buf.set(p, o); o += p.length; }
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      let ab; try { ab = await ctx.decodeAudioData(buf.buffer); } finally { try { ctx.close(); } catch (e) {} }
+      const ch = ab.getChannelData(0), step = Math.max(1, Math.round(ab.sampleRate * .045)), vals = [];
+      for (let i = 0; i < ch.length; i += step) {
+        let m = 0; for (let j = i, e = Math.min(ch.length, i + step); j < e; j++) { const v = Math.abs(ch[j]); if (v > m) m = v; }
+        vals.push(m > 0 ? Math.min(1, Math.max(0, (20 * Math.log10(m) + 46) / 46)) : 0);
+      }
+      return { ms: Math.round(ab.duration * 1000), pk: pkEncode(vals, 160) };
+    } catch (e) { /* fall back to the player */ }
+  }
+  return viaPlayer();
+}
+window.onAudioPicked = async list => {
+  externalOpen = false;
+  list = Array.isArray(list) ? list : [];
+  const bad = list.filter(f => !f.ok), good = list.filter(f => f.ok);
+  if (!good.length) { if (bad.length) toast("Couldn't copy those files"); return; }
+  toast("Reading your recordings…");
+  const have = new Set(db.journal.flatMap(e => audioOf(e).map(a => a.from).filter(Boolean)));
+  const items = [];
+  for (const f of good) {
+    const facts = await audioFacts(f.id, f.bytes);
+    const fromName = dateFromName(f.name);
+    let ts = fromName ? fromName.ts : f.modified > 0 ? f.modified : Date.now();
+    // a name with only a date: take the time from the file if it was saved that same day
+    if (fromName && !fromName.timed && f.modified > 0 && key(new Date(f.modified)) === key(new Date(ts))) ts = f.modified;
+    const from = `${f.name}|${f.bytes}`;
+    items.push({ id: f.id, name: f.name, bytes: f.bytes, ms: facts ? facts.ms : 0, pk: facts ? facts.pk : "", ok: !!facts, ts,
+      how: fromName ? "name" : f.modified > 0 ? "file" : "none", dup: have.has(from), from, on: !!facts && !have.has(from) });
+  }
+  items.sort((a, b) => a.ts - b.ts);
+  importSheet(items, bad.length);
+};
+function importSheet(items, failed) {
+  const dk = ts => key(new Date(ts)), hm = ts => { const d = new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  let player = null, playing = null, committed = false;
+  const stop = () => { if (player) { player.pause(); player.removeAttribute("src"); try { player.load(); } catch (e) {} } playing = null; };
+  const cleanup = () => { stop(); if (!committed) for (const it of items) try { Android.recDelete(it.id); } catch (e) {} };
+  const why = it => !it.ok ? `<span style="color:var(--red)">This kind of file can't play in the app</span>` : it.dup ? "Already in your journal" :
+    it.how === "name" ? "Date from the file name" : it.how === "file" ? "Date from when the file was saved. Check it" : "No date found. Set it";
+  const row = (it, i) => `<div class="imp-row ${it.on ? "" : "off"}" data-i="${i}">
+      <input type="checkbox" class="imp-on" ${it.on ? "checked" : ""} ${it.ok ? "" : "disabled"} aria-label="Add ${esc(it.name)}">
+      <div class="grow"><div class="name">${esc(it.name)}</div>
+        <div class="meta num">${it.ms ? fmtDur(it.ms) : "?"}${it.bytes ? ` · ${fmtSize(it.bytes)}` : ""} · ${why(it)}</div>
+        ${it.ok ? `<div class="imp-when"><input type="date" class="imp-d" value="${dk(it.ts)}" max="${todayKey()}"><input type="time" class="imp-t" value="${hm(it.ts)}"></div>` : ""}</div>
+      ${it.ok ? `<button class="imp-play" aria-label="Play">${VICON.play}</button>` : ""}</div>`;
+  const summary = () => { const on = items.filter(it => it.on), days = new Set(on.map(it => dk(it.ts)));
+    return on.length ? `Add ${on.length} recording${on.length === 1 ? "" : "s"} to ${days.size} day${days.size === 1 ? "" : "s"}` : "Tick the recordings to add"; };
+  openSheet(`<div class="sheet-bar"><button data-sact="cancel">Cancel</button><h3>Recordings</h3><button class="strong" data-sact="ok">Add</button></div>
+    <div class="hint" style="margin-top:0">Each recording goes on the day it was made, in a journal entry for that day. Fix any date that looks wrong.${failed ? ` ${failed} file${failed === 1 ? "" : "s"} couldn't be copied.` : ""}</div>
+    <div class="list imp-list">${items.map(row).join("")}</div>
+    <div class="hint" id="imp-sum"></div>`, el => {
+    const sum = el.querySelector("#imp-sum"), upd = () => { sum.textContent = summary(); };
+    upd();
+    el.querySelector(".imp-list").addEventListener("change", e => {
+      const r = e.target.closest(".imp-row"); if (!r) return; const it = items[+r.dataset.i];
+      if (e.target.classList.contains("imp-on")) { it.on = e.target.checked; r.classList.toggle("off", !it.on); }
+      else {
+        const d = r.querySelector(".imp-d").value, t = r.querySelector(".imp-t").value || "12:00";
+        if (/^\d{4}-\d{2}-\d{2}$/.test(d)) { const [h, m] = t.split(":").map(Number); const x = parse(d); x.setHours(h || 0, m || 0); it.ts = x.getTime(); it.how = "set"; }
+      }
+      upd();
+    });
+    el.querySelector(".imp-list").addEventListener("click", e => {
+      const b = e.target.closest(".imp-play"); if (!b) return;
+      const it = items[+b.closest(".imp-row").dataset.i];
+      el.querySelectorAll(".imp-play").forEach(x => x.innerHTML = VICON.play);
+      if (playing === it.id) return stop();
+      if (vpPlaying()) try { VP.audio.pause(); } catch (err) {}
+      player = player || new Audio(); stop(); player.src = recSrc(it.id); player.play().catch(() => {}); playing = it.id; b.innerHTML = VICON.pause;
+      player.onended = () => { b.innerHTML = VICON.play; playing = null; };
+    });
+    el.querySelector('[data-sact="cancel"]').addEventListener("click", () => { cleanup(); closeSheet(); });
+    el.querySelector('[data-sact="ok"]').addEventListener("click", () => {
+      const on = items.filter(it => it.on); if (!on.length) return toast("Tick the recordings to add");
+      committed = true; stop();
+      for (const it of items) if (!it.on) try { Android.recDelete(it.id); } catch (e) {}
+      const byDay = new Map(); for (const it of on) { const k = dk(it.ts); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(it); }
+      for (const [k, list] of byDay) {
+        list.sort((a, b) => a.ts - b.ts);
+        db.journal.push({ id: uid(), date: k, title: "", body: "", created: list[0].ts, updated: Date.now(),
+          audio: list.map(it => ({ id: it.id, ms: it.ms, at: it.ts, b: it.bytes, pk: it.pk, from: it.from })) });
+      }
+      save(); closeSheet(); rerender(); haptic();
+      toast(`Added ${on.length} recording${on.length === 1 ? "" : "s"} to ${byDay.size} day${byDay.size === 1 ? "" : "s"}`);
+      setTimeout(() => typeof driveRecSync === "function" && driveRecSync(), 2500);
+    });
+  }, cleanup);
+}
 // Back on screen after Android closed the page mid-recording: pick the recording up again.
 function resumeRecordingIfAny() {
   if (!canRecord()) return;
