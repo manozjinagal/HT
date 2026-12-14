@@ -147,8 +147,6 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "Android");
         web.loadUrl("file:///android_asset/index.html");
 
-    }
-
         // Android 16 stops calling onBackPressed for apps that target it, so back is handled
         // through the newer callback there (and on 13+), and through onBackPressed before that.
         if (Build.VERSION.SDK_INT >= 33) {
