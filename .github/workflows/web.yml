@@ -1,0 +1,40 @@
+name: Publish website
+
+# Builds the web version (the same app page the phone uses) and publishes it to the
+# gh-pages branch, which GitHub Pages serves at https://manozjinagal.github.io/HT/
+on:
+  push:
+    branches: [claude/project-thread-bcms8m]
+    paths: ["app/src/main/assets/**", "web/**", ".github/workflows/web.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: website
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build site
+        run: |
+          mkdir -p site
+          cp -r app/src/main/assets/. site/
+          cp web/* site/
+          touch site/.nojekyll
+          sed -i 's#<title>Habits</title>#<title>Habits</title>\n<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" href="icon-512.png">\n<link rel="apple-touch-icon" href="icon-512.png">\n<meta name="theme-color" content="\#e9eef3">#' site/index.html
+
+      - name: Push to gh-pages
+        run: |
+          cd site
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Website from ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages

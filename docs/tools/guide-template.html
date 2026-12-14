@@ -54,6 +54,11 @@ h1 { font-size: clamp(44px, 7vw, 84px); line-height: .9; font-weight: 800; font-
 .phone { width: 340px; margin: 0 auto; border-radius: 44px; padding: 12px; background: #11163a; box-shadow: 0 1px 0 rgba(255,255,255,.08) inset, 0 20px 40px -20px rgba(27,37,89,.45); }
 .screen { position: relative; height: min(640px, calc(100vh - 290px)); overflow-y: auto; border-radius: 33px; background: var(--paper); scrollbar-width: none; }
 .screen::-webkit-scrollbar { display: none; }
+/* laptop screens: a wide frame above the topics */
+.layout.wide { grid-template-columns: minmax(0, 1fr); }
+.layout.wide .phone-col { position: static; }
+.layout.wide .phone { width: min(100%, 1000px); border-radius: 16px; padding: 8px; }
+.layout.wide .screen { height: auto; border-radius: 10px; }
 .screen img { display: block; width: 100%; }
 .shot { position: relative; }
 .spot { position: absolute; border-radius: 8px; box-shadow: inset 0 0 0 2px rgba(246,225,91,0); transition: box-shadow .15s, background .15s; }
@@ -172,10 +177,12 @@ function renderTopics() {
 function renderPhone() {
   const s = DATA.screens.find(x => x.id === state.screen);
   document.getElementById("screens").innerHTML = DATA.screens.map(x => `<button class="${x.id === s.id ? "on" : ""}" data-screen="${x.id}">${esc(x.label)}</button>`).join("");
+  const W = s.w || 390;
+  document.querySelector(".layout").classList.toggle("wide", W > 390);
   const el = document.getElementById("screen");
   el.innerHTML = `<div class="shot"><img src="${s[state.theme]}" alt="${esc(s.label)} screen">` + s.spots.map((sp, i) => {
     const e = DATA.entries.find(x => x.id === sp.id);
-    return `<button class="spot" data-go="${sp.id}" data-n="${i + 1}" title="${esc(e.title)}" style="left:${sp.x / 390 * 100}%;top:${sp.y / s.h * 100}%;width:${sp.w / 390 * 100}%;height:${sp.h / s.h * 100}%"><b>${i + 1}</b></button>`;
+    return `<button class="spot" data-go="${sp.id}" data-n="${i + 1}" title="${esc(e.title)}" style="left:${sp.x / W * 100}%;top:${sp.y / s.h * 100}%;width:${sp.w / W * 100}%;height:${sp.h / s.h * 100}%"><b>${i + 1}</b></button>`;
   }).join("") + `</div>`;
   document.getElementById("spotlist").innerHTML = s.spots.map((sp, i) => {
     const e = DATA.entries.find(x => x.id === sp.id);
