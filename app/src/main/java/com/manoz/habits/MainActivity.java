@@ -25,11 +25,14 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
+import com.manoz.habits.rec.RecService;
+import com.manoz.habits.rec.Recorder;
 import com.manoz.habits.widget.WidgetStore;
 import com.manoz.habits.widget.Widgets;
 
 import org.json.JSONObject;
 
+import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -37,6 +40,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Hosts the habit tracker UI (assets/index.html) in a full-screen WebView.
@@ -48,8 +53,11 @@ public class MainActivity extends Activity {
 
     private static final int REQ_SAVE = 41;
     private static final int REQ_OPEN = 42;
+    private static final int REQ_AUDIO = 43;
+    private static final int REQ_MIC = 61;
 
     private WebView web;
+    private final ExecutorService net = Executors.newFixedThreadPool(2);
     private FrameLayout root;
     /** Biggest file the app will open (a backup with decades of journal entries is far smaller). */
     private static final int MAX_OPEN_BYTES = 150 * 1024 * 1024;
@@ -112,9 +120,12 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
-        // The page is a bundled asset: it needs no file system or content access of its own
-        // (assets load regardless), and it never navigates anywhere else.
-        s.setAllowFileAccess(false);
+        // The page is a bundled asset and never navigates anywhere else. File access stays on only
+        // so the audio player can open voice notes (file:// links from recUrl); the page itself can't
+        // read files by script (file-URL access is off) and has no content:// access.
+        s.setAllowFileAccess(true);
+        s.setAllowFileAccessFromFileURLs(false);
+        s.setAllowUniversalAccessFromFileURLs(false);
         s.setAllowContentAccess(false);
         s.setTextZoom(100);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -135,6 +146,8 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient());
         web.addJavascriptInterface(new Bridge(), "Android");
         web.loadUrl("file:///android_asset/index.html");
+
+    }
 
         // Android 16 stops calling onBackPressed for apps that target it, so back is handled
         // through the newer callback there (and on 13+), and through onBackPressed before that.
@@ -206,6 +219,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_AUDIO) { importAudio(resultCode == RESULT_OK ? data : null); return; }
         if (resultCode != RESULT_OK || data == null || data.getData() == null) {
             if (requestCode == REQ_SAVE) { pendingSave = null; exportFile().delete(); }
             return;
@@ -248,6 +262,74 @@ public class MainActivity extends Activity {
         }
     }
 
+    /**
+     * Copies audio files the person picked (e.g. from the phone's recorder app) into the journal's
+     * recordings folder, then tells the page their ids, names, sizes and file times so it can show a
+     * preview and date them. Nothing is attached to the journal until the page says so; it deletes the
+     * copies of files that aren't kept. Copying runs off the main thread, since recordings can be large.
+     */
+    private void importAudio(Intent data) {
+        final java.util.List<Uri> uris = new java.util.ArrayList<>();
+        if (data != null) {
+            android.content.ClipData clip = data.getClipData();
+            if (clip != null) for (int i = 0; i < clip.getItemCount(); i++) uris.add(clip.getItemAt(i).getUri());
+            else if (data.getData() != null) uris.add(data.getData());
+        }
+        if (uris.isEmpty()) { web.evaluateJavascript("window.onAudioPicked && window.onAudioPicked([])", null); return; }
+        web.evaluateJavascript("window.onAudioCopying && window.onAudioCopying(" + uris.size() + ")", null);
+        net.execute(() -> {
+            org.json.JSONArray out = new org.json.JSONArray();
+            String base = Long.toString(System.currentTimeMillis(), 36);
+            for (int i = 0; i < uris.size(); i++) {
+                Uri u = uris.get(i);
+                String name = "Recording " + (i + 1);
+                long size = -1, modified = 0;
+                try (android.database.Cursor c = getContentResolver().query(u, null, null, null, null)) {
+                    if (c != null && c.moveToFirst()) {
+                        int n = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);
+                        int z = c.getColumnIndex(android.provider.OpenableColumns.SIZE);
+                        int m = c.getColumnIndex(android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED);
+                        if (n >= 0 && !c.isNull(n)) name = c.getString(n);
+                        if (z >= 0 && !c.isNull(z)) size = c.getLong(z);
+                        if (m >= 0 && !c.isNull(m)) modified = c.getLong(m);
+                    }
+                } catch (Exception ignored) { }
+                String id = "imp" + base + Integer.toString(i, 36);
+                JSONObject o = new JSONObject();
+                try {
+                    o.put("id", id).put("name", name).put("size", size).put("modified", modified);
+                    java.io.File part = new java.io.File(Recorder.dir(this), id + ".m4a.part");
+                    long bytes = 0;
+                    try (InputStream in = getContentResolver().openInputStream(u);
+                         OutputStream o2 = new java.io.FileOutputStream(part)) {
+                        byte[] buf = new byte[64 * 1024];
+                        int r;
+                        while ((r = in.read(buf)) > 0) { o2.write(buf, 0, r); bytes += r; }
+                    }
+                    boolean ok = bytes > 0 && Recorder.finishPart(this, id, true);
+                    if (!ok) Recorder.finishPart(this, id, false);
+                    o.put("ok", ok).put("bytes", bytes);
+                } catch (Exception e) {
+                    Recorder.finishPart(this, id, false);
+                    try { o.put("ok", false).put("err", String.valueOf(e.getMessage())); } catch (Exception ignored) { }
+                }
+                out.put(o);
+            }
+            final String js = "window.onAudioPicked && window.onAudioPicked(" + out + ")";
+            runOnUiThread(() -> web.evaluateJavascript(js, null));
+        });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_MIC && web != null) {
+            boolean ok = grantResults.length > 0 && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            boolean ask = shouldShowRequestPermissionRationale(android.Manifest.permission.RECORD_AUDIO);
+            web.evaluateJavascript("window.onRecPermission && window.onRecPermission(" + ok + "," + ask + ")", null);
+        }
+    }
+
     /** Where an export waits, in private storage, while the file picker is open. */
     private File exportFile() {
         return new File(getCacheDir(), "pending-export");
@@ -277,6 +359,19 @@ public class MainActivity extends Activity {
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("*/*");
                 startActivityForResult(i, REQ_OPEN);
+            });
+        }
+
+        /** Lets the person pick one or more audio files to add to the journal (see importAudio). */
+        @JavascriptInterface
+        public void pickAudio() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("audio/*");
+                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[] { "audio/*", "application/ogg" });
+                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                startActivityForResult(i, REQ_AUDIO);
             });
         }
 
@@ -410,6 +505,71 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void toast(String msg) {
             runOnUiThread(() -> Toast.makeText(MainActivity.this, msg, Toast.LENGTH_SHORT).show());
+        }
+
+        // ---- voice notes (see rec/Recorder) ----
+
+        /** "ok", "perm" (the microphone prompt is showing; the page hears back via onRecPermission) or "err:..." */
+        @JavascriptInterface
+        public String recStart(String id) {
+            if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread(() -> requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, REQ_MIC));
+                return "perm";
+            }
+            String r = Recorder.start(MainActivity.this, id);
+            if ("ok".equals(r)) RecService.start(MainActivity.this);
+            return r;
+        }
+
+        @JavascriptInterface
+        public boolean recPause() { boolean ok = Recorder.pause(); RecService.refresh(MainActivity.this); return ok; }
+
+        @JavascriptInterface
+        public boolean recResume() { boolean ok = Recorder.resume(); RecService.refresh(MainActivity.this); return ok; }
+
+        @JavascriptInterface
+        public int recLevel() { return Recorder.level(); }
+
+        @JavascriptInterface
+        public String recState() { return Recorder.state(); }
+
+        @JavascriptInterface
+        public String recStop() { String r = Recorder.stop(); RecService.stop(MainActivity.this); return r; }
+
+        @JavascriptInterface
+        public void recCancel() { Recorder.cancel(); RecService.stop(MainActivity.this); }
+
+        /** A file:// link the page's audio player can open, or "" when the file isn't on this phone. */
+        @JavascriptInterface
+        public String recUrl(String id) {
+            java.io.File f = Recorder.file(MainActivity.this, id);
+            return f != null && f.isFile() ? Uri.fromFile(f).toString() : "";
+        }
+
+        @JavascriptInterface
+        public double recSize(String id) { return Recorder.size(MainActivity.this, id); }
+
+        @JavascriptInterface
+        public boolean recDelete(String id) { return Recorder.delete(MainActivity.this, id); }
+
+        @JavascriptInterface
+        public String recList() { return Recorder.list(MainActivity.this); }
+
+        @JavascriptInterface
+        public String recRead(String id, double offset, int len) { return Recorder.read(MainActivity.this, id, (long) offset, len); }
+
+        @JavascriptInterface
+        public boolean recWrite(String id, String b64, boolean first) { return Recorder.writePart(MainActivity.this, id, b64, first); }
+
+        @JavascriptInterface
+        public boolean recFinish(String id, boolean keep) { return Recorder.finishPart(MainActivity.this, id, keep); }
+
+        @JavascriptInterface
+        public void openAppSettings() {
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
+                catch (Exception ignored) { }
+            });
         }
     }
 }

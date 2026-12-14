@@ -1,8 +1,8 @@
 # Putting Habits & Money on Google Play
 
-This branch (`claude/playstore-ready`) is the store version of the app. It differs from the test build in four ways:
+This branch (`claude/playstore-ready`) is the store version of the app. It has the same features as the test build (voice notes and recordings in the journal, the WhatsApp notes import, the Year view, the faster journal for years of entries, the data-safety fixes), and differs from it in four ways:
 
-- **No internet.** Google Sheet sync is gone. Money keeps everything on the phone, with **Settings, Expenses file (CSV)** to export spends and import them back. Import skips spends that are already in the app. The app no longer asks for the internet permission.
+- **No internet.** Google Sheet sync, Google Drive backup, account sign-in and Wi-Fi mode for the laptop are left out, since they need the internet. Money keeps everything on the phone, with **Settings, Expenses file (CSV)** to export spends and import them back. Import skips spends that are already in the app. The app no longer asks for the internet permission.
 - **Old sheet data is kept.** If a backup or an older install was synced with a Google Sheet, its spends and income turn into normal data on the phone the first time the app opens.
 - **Targets Android 16 (API 36).** Google Play has required this for new apps and updates since 31 August 2026.
 - **CI builds an `.aab`.** Google Play needs this bundle format. Every push to this branch updates the `playstore-build` pre-release on GitHub with the `.aab` and an APK to try first.
@@ -56,6 +56,7 @@ Suggested answers for this app:
 - **Data safety:**
   - Does your app collect or share user data? **No.** Nothing leaves the phone and there is no internet permission.
   - Optional data deletion link: not needed.
+- **Foreground service (microphone):** journal voice notes keep recording when the screen turns off, so Play Console asks you to declare the microphone foreground service. Pick "Microphone", describe it as "Records a voice note the user started in the journal, and keeps going when the screen is off. A notification shows while it records.", and add a short screen recording of starting a voice note.
 - **Financial features:** the app only records your own spending. It doesn't move money, give loans or connect to banks. Pick the option for personal budgeting or expense tracking if it's listed, otherwise "My app doesn't provide any financial features".
 - **Health apps:** No.
 - **Government app / News app:** No.
