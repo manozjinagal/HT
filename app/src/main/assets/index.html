@@ -1077,6 +1077,97 @@ h2.sec-row small { margin-left: 0; }
   html.web .lock.signin > div:last-child { background: var(--sheet); border: 1px solid var(--rule); border-radius: 14px; padding: 22px 24px 26px; max-width: 420px !important; }
   html.web .lock.signin .lock-brand { font-size: 64px; }
 }
+
+/* ---------- Today, page 2: to-do list and screen time ---------- */
+.hbtns.col { flex-direction: column; align-items: flex-end; gap: 10px; }
+.pg-toggle { display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--sheet2); box-shadow: inset 0 0 0 1px var(--rule); }
+.pg-toggle button { position: relative; height: 30px; min-width: 38px; padding: 0 8px; border-radius: 6px; display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--ink3); font-size: 14px; font-weight: 600; }
+.pg-toggle button svg { width: 20px; height: 20px; flex: none; }
+.pg-toggle button span { display: none; }
+.pg-toggle button.on { background: var(--sheet); color: var(--ink); box-shadow: 0 0 0 1px var(--rule); }
+.pg-toggle button em { position: absolute; top: -6px; right: -6px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--hi); color: #1b2559; font-style: normal; font-size: 11px; font-weight: 800; line-height: 17px; text-align: center; }
+
+.todo-add { display: flex; align-items: center; gap: 12px; padding: 0 14px; min-height: 54px; border-bottom: 1px solid var(--rule); }
+.todo-add .plus { width: 26px; height: 26px; border-radius: 7px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--ink3); box-shadow: inset 0 0 0 1.5px dashed var(--rule); border: 1.5px dashed var(--ink3); }
+.todo-add .plus svg { width: 16px; height: 16px; }
+.todo-add:last-child { border-bottom: 0; }
+.todo-add input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font-size: 17px; padding: 14px 0; color: var(--ink); user-select: text; -webkit-user-select: text; }
+.todo-add input::placeholder { color: var(--ink3); }
+.todo { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 56px; position: relative; }
+.todo + .todo { border-top: 1px solid var(--rule); }
+.todo .box { width: 26px; height: 26px; border-radius: 7px; flex: none; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1.5px var(--ink3); color: transparent; transition: transform .1s ease; }
+.todo .box:active { transform: scale(.9); }
+.todo .box svg { width: 19px; height: 19px; }
+.todo.done .box { background: var(--ink); box-shadow: none; color: var(--paper); }
+.todo.done .box svg path { stroke-dasharray: 60; animation: draw .32s ease-out; }
+.todo .grow { flex: 1; min-width: 0; }
+.todo .t { font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.todo.done .t { color: var(--ink3); font-weight: 500; text-decoration: line-through; text-decoration-color: var(--ink3); }
+.todo .m { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; color: var(--ink2); margin-top: 2px; }
+.todo .m .tag { margin-left: 0; }
+.todo .m .late { color: var(--red); box-shadow: inset 0 0 0 1px var(--red); }
+.todo .when { font-size: 14px; color: var(--ink2); white-space: nowrap; }
+.todo .when.soon { color: var(--ink); font-weight: 700; background: linear-gradient(transparent 45%, var(--hi-soft) 45%, var(--hi-soft) 92%, transparent 92%); padding: 0 2px; }
+
+.st-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.st-head .amt { font-size: 46px; line-height: .9; font-weight: 800; font-stretch: 75%; letter-spacing: -.02em; white-space: nowrap; }
+.st-head .amt small { font-size: 24px; font-weight: 700; color: var(--ink2); margin: 0 4px 0 1px; letter-spacing: 0; }
+.st-head .of { font-size: 14px; color: var(--ink2); text-align: right; line-height: 1.35; }
+.st-head .of b { font-weight: 700; }
+.hours { margin-top: 16px; padding-top: 12px; border-top: 1px dashed var(--rule); }
+.hours .bars { display: flex; align-items: flex-end; gap: 2px; height: 64px; }
+.hours .bars i { flex: 1; background: var(--ink); border-radius: 2px 2px 0 0; min-height: 2px; opacity: .85; }
+.hours .bars i.z { background: var(--empty); opacity: 1; }
+.hours .bars i.late { background: var(--red); opacity: 1; }
+.hours .bars i.f { background: transparent; box-shadow: inset 0 0 0 1px var(--rule); min-height: 4px; height: 4px !important; }
+.hours .axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink3); margin-top: 5px; }
+.hours .note { font-size: 13px; color: var(--ink2); margin-top: 8px; display: flex; align-items: center; gap: 6px; }
+.hours .note i { width: 8px; height: 8px; border-radius: 2px; background: var(--red); flex: none; }
+
+.app-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+.app-row + .app-row { border-top: 1px solid var(--rule); }
+.app-ic { width: 36px; height: 36px; border-radius: 10px; flex: none; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 17px; font-stretch: 80%; }
+.app-row .grow { flex: 1; min-width: 0; }
+.app-row .l1 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.app-row .n { font-weight: 600; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-row .v { font-weight: 700; font-size: 15px; white-space: nowrap; }
+.app-row .rail { height: 5px; border-radius: 3px; background: var(--empty); margin: 6px 0 4px; overflow: hidden; }
+.app-row .rail i { display: block; height: 100%; border-radius: 3px; }
+.app-row .l3 { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--ink3); }
+.app-row .l3 .over { color: var(--red); font-weight: 600; }
+
+.week7 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 110px; position: relative; margin-top: 6px; }
+.week7 .c { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; font-size: 11px; color: var(--ink3); }
+.week7 .c b { font-size: 11px; font-weight: 600; color: var(--ink2); }
+.week7 .c i { width: 100%; max-width: 30px; border-radius: 3px 3px 0 0; background: var(--ink); opacity: .82; }
+.week7 .c.t i { background: var(--hi); opacity: 1; box-shadow: inset 0 0 0 1.5px var(--ink); }
+.week7 .c.t span { color: var(--ink); font-weight: 700; }
+.week7 .avg { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--ink2); pointer-events: none; }
+.week7 .avg span { position: absolute; right: 0; top: -17px; font-size: 11px; color: var(--ink2); background: var(--sheet); padding: 0 3px; }
+.perm-note { font-size: 13px; color: var(--ink3); margin: 10px 4px 0; display: flex; gap: 6px; align-items: center; }
+.perm-note svg { width: 14px; height: 14px; flex: none; }
+
+@media (min-width: 960px) and (hover: hover) {
+  html.web .pg-toggle button { padding: 0 12px; }
+  html.web .pg-toggle button span { display: inline; }
+  html.web .hbtns.col { flex-direction: row-reverse; align-items: center; gap: 14px; }
+  html.web .todo:hover, html.web .app-row:hover { background: var(--sheet2); }
+}
+.todo .grow { display: block; padding: 0; color: inherit; }
+.todo .when.past { color: var(--red); }
+.app-row { width: 100%; text-align: left; color: inherit; }
+.app-row:active { background: var(--sheet2); }
+.app-ic.real { background: transparent; overflow: hidden; }
+.app-ic.real img { width: 100%; height: 100%; display: block; }
+.see-all { font-size: 14px; font-weight: 600; color: var(--accent); }
+.kpi .kd, .mstats .kd { font-size: 12.5px; color: var(--ink2); margin-top: 6px; white-space: nowrap; }
+.pg-toggle.wide { margin: 0 0 12px; }
+.pg-toggle.wide button { flex: 1; height: 36px; }
+.pg-toggle.wide button span { display: inline; }
+.mstats.mt { margin-top: 14px; }
+.mstats .v small { font-size: 13px; font-weight: 700; }
+.st-off .btn { margin-top: 4px; }
+.week7 .c:disabled { opacity: .5; }
 </style>
 </head>
 <body>
@@ -2324,10 +2415,11 @@ function viewToday() {
   const title = isToday ? "Today" : k === key(addDays(parse(t), -1)) ? "Yesterday" : fmtLong(k);
   let html = `<header class="top"><div class="title-row"><div class="datehead"><div class="big num">${d.getDate()}</div>
     <div class="stack"><b>${title === fmtLong(k) ? WD_FULL[d.getDay()] : title}</b><span>${title === fmtLong(k) ? "" : WD_FULL[d.getDay()] + ", "}${MONTHS[d.getMonth()]} ${d.getFullYear()}</span></div></div>
-    <div class="hbtns"><button class="icon-btn plain gear" data-act="settings" aria-label="Settings">${ICON.gear}</button><button class="icon-btn" data-act="new-habit" aria-label="Add habit">${ICON.plus}</button></div></div></header>`;
+    <div class="hbtns col">${pageToggle()}<div class="hbtns"><button class="icon-btn plain gear" data-act="settings" aria-label="Settings">${ICON.gear}</button>${ui.tpage === "plan" ? `<button class="icon-btn" data-act="add-todo" aria-label="Add to-do">${ICON.plus}</button>` : `<button class="icon-btn" data-act="new-habit" aria-label="Add habit">${ICON.plus}</button>`}</div></div></div></header>`;
   html += `<div class="day-switch"><button class="icon-btn plain" data-act="day" data-v="-1" aria-label="Previous day">${ICON.left}</button>
     <div class="seg" style="flex:0 1 ${wideWeb() ? 760 : 220}px">${(wideWeb() ? [-6, -5, -4, -3, -2, -1, 0] : [-2, -1, 0]).map(o => { const kk = key(addDays(parse(t), o)), dd = parse(kk); return `<button class="${kk === k ? "on" : ""}" data-act="goto-day" data-v="${kk}">${o === 0 ? "Today" : o === -1 ? "Yesterday" : WD[dd.getDay()] + (wideWeb() ? ` <span class="num">${dd.getDate()}</span>` : "")}</button>`; }).join("")}</div>
     <button class="icon-btn plain" data-act="day" data-v="1" ${isToday ? 'disabled style="opacity:.3"' : ""} aria-label="Next day">${ICON.right}</button></div>`;
+  if (ui.tpage === "plan") return html + viewPlan(k);
   if (!db.habits.length) return html + emptyState("Add the habits you want to track this month. Then tick them off each day.") + thoughtsSection(k);
   if (!hs.length) return html + `<div class="card pad empty-state">No habits were active on this day.</div>` + thoughtsSection(k);
   const missed = hs.filter(h => status(h, k) === 0).length;
@@ -2690,7 +2782,8 @@ function rangeBounds() {
   return [key(addDays(parse(t), -364)), t, "Last 12 months"];
 }
 function insightsBody() {
-  let html = "";
+  if (ui.insView === "screen") return insightsSwitch() + insightsScreen();
+  let html = insightsSwitch();
   html += `<div class="card range-pick"><div class="seg">${[["month", MONTHS[ui.m]], ["3m", "Last 90 days"], ["year", "Last 12 months"]].map(([v, l]) =>
     `<button class="${ui.range === v ? "on" : ""}" data-act="range" data-v="${v}">${l}</button>`).join("")}</div></div>`;
   if (!db.habits.length) return html + emptyState("Once you start marking days, your charts and streaks show up here.");
@@ -3072,6 +3165,19 @@ document.addEventListener("click", e => {
       else askBiometric(ok => { if (ok) { sec().bio = true; save(); toast("Fingerprint unlock is on"); rerender(); } });
       break;
     case "new-habit": habitSheet(null); break;
+    case "tpage": ui.tpage = v; window.scrollTo(0, 0); rerender(); if (v === "plan") screenRefresh(); break;
+    case "add-todo": { const i = document.getElementById("todoIn"); if (i) { i.scrollIntoView({ block: "center" }); i.focus(); } break; }
+    case "todo-tick": { const x = TD().find(t => t.id === v); if (x) { x.done = x.done === ui.day ? null : ui.day; save(); rerender(); } break; }
+    case "todo-edit": { const x = TD().find(t => t.id === v); if (x) todoSheet(x); break; }
+    case "todo-fold": ui.todoFold = !ui.todoFold; rerender(); break;
+    case "apps-all": ui.appsAll = !ui.appsAll; rerender(); break;
+    case "st-access": if (window.Android && Android.screenOpenAccess) Android.screenOpenAccess(); break;
+    case "st-app": appLimitSheet(v); break;
+    case "st-history": closeWriter(true); ui.tab = "month"; ui.monthView = "insights"; ui.insView = "screen"; window.scrollTo(0, 0); render(); break;
+    case "st-open": closeWriter(true); ui.tab = "today"; ui.tpage = "plan"; ui.day = v; window.scrollTo(0, 0); render(); break;
+    case "st-range": ui.strange = v; rerender(); break;
+    case "ins-view": ui.insView = v; rerender(); if (v === "screen") screenRefresh(); break;
+    case "ins-apps": ui.insAll = !ui.insAll; rerender(); break;
     case "edit-habit": habitSheet(h); break;
     case "move": { const i = db.habits.indexOf(h), j = i + +v; [db.habits[i], db.habits[j]] = [db.habits[j], db.habits[i]]; save(); rerender(); break; }
     case "theme": db.settings.theme = v; save(); applyTheme(); rerender(); break;
@@ -4032,7 +4138,9 @@ function loadDemo() {
   const start = key(new Date(t.getFullYear(), t.getMonth() - 2, 1));
   const defs = [["Drink 2L water", "💧", 0, .85], ["Read 20 pages", "📚", 1, .65], ["Workout", "💪", 2, .55], ["Meditate", "🧘", 6, .7], ["No phone after 10pm", "📵", 4, .4]];
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const realScreen = db.screen && db.screen.days && Object.keys(db.screen.days).length && !db.screen.demo ? db.screen : null;
   db = { habits: [], log: {}, journal: db.journal || [], settings: db.settings, security: db.security, journalSec: db.journalSec, money: demoMoney() };
+  demoPlan(!!realScreen); if (realScreen) db.screen = realScreen; else db.screen.demo = true;
   moneyChanged();
   if (!db.journal.length) {
     const mk = (o, title, body) => { const k = key(addDays(t, o)), ts = parse(k).getTime() + 21 * 3600e3; db.journal.push({ id: uid(), date: k, title, body, created: ts, updated: ts }); };
@@ -4679,6 +4787,7 @@ window.handleBack = () => {
   return false;
 };
 window.onAppResume = () => {
+  setTimeout(() => screenRefresh(), 800);
   if (applyWidgetMarks()) { pushWidgets(); rerender(); }
   maybeRelock();
   cloudSoon(300);
@@ -4689,6 +4798,342 @@ window.onAppResume = () => {
 };
 window.onAppResume.last = todayKey();
 
+
+/* ---------- Today, page 2: to-do list and screen time ----------
+   To-dos live in db.todos: { id, t (text), day (the day it's for), at ("20:00" or ""), list, done (day ticked, or null) }.
+   Anything not done carries over to the next days, tagged with the day it came from.
+   Screen time comes from Android's usage records (Usage access). The phone saves a summary for each day
+   and the page copies it into db.screen.days, so it's kept for good, backed up and synced:
+   { "2026-12-18": { t: minutes, u: unlocks, f: "06:42" first unlock, h: [24 minutes by hour], a: { pkg: [minutes, opens] } } }
+   db.screen.apps holds each app's name and a small icon; db.screen.limits optional daily limits in minutes. */
+const PICON = {
+  todo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="6" height="6" rx="1.6"/><path d="M5.1 7.1l1.2 1.2 2-2.2"/><path d="M13 7h7.5"/><rect x="3.5" y="14" width="6" height="6" rx="1.6"/><path d="M13 17h7.5"/></svg>',
+  phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>',
+};
+const TD = () => Array.isArray(db.todos) ? db.todos : (db.todos = []);
+function SC() {
+  if (!db.screen || typeof db.screen !== "object") db.screen = {};
+  const s = db.screen; if (!s.days) s.days = {}; if (!s.apps) s.apps = {}; if (!s.limits) s.limits = {};
+  return s;
+}
+const hm = m => (m = Math.round(m)) >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ""}` : `${m}m`;
+const hmBig = m => (m = Math.round(m)) >= 60 ? `${Math.floor(m / 60)}<small>h</small>${m % 60}<small>m</small>` : `${m}<small>m</small>`;
+const clock12 = s => { if (!s) return "–"; const [h, m] = s.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")}<small> ${h < 12 ? "am" : "pm"}</small>`; };
+
+/* ----- to-dos ----- */
+function todosOn(k) {
+  const order = x => (x.at || "99") + (x.ts || 0);
+  const all = TD().filter(x => x.day <= k && (!x.done || x.done >= k));
+  const open = all.filter(x => x.done !== k).sort((a, b) => order(a) < order(b) ? -1 : 1);
+  const done = all.filter(x => x.done === k);
+  return { all, open, done };
+}
+const openTodosToday = () => todosOn(todayKey()).open.length;
+function addTodo(text, k) {
+  const t = text.trim(); if (!t) return;
+  TD().push({ id: uid(), t, day: k, at: "", list: "", done: null, ts: Date.now() }); save();
+}
+const fmtAt = at => { if (!at) return ""; const [h, m] = at.split(":").map(Number); return `${h % 12 || 12}${m ? ":" + String(m).padStart(2, "0") : ""} ${h < 12 ? "am" : "pm"}`; };
+function pageToggle() {
+  const open = openTodosToday(), onPlan = ui.tpage === "plan";
+  return `<div class="pg-toggle" role="tablist" aria-label="Today pages">
+    <button role="tab" class="${onPlan ? "" : "on"}" data-act="tpage" data-v="habits" aria-selected="${!onPlan}" aria-label="Habits and spends" title="Habits and spends">${ICON.check}<span>Habits</span></button>
+    <button role="tab" class="${onPlan ? "on" : ""}" data-act="tpage" data-v="plan" aria-selected="${onPlan}" aria-label="To-do and screen time" title="To-do and screen time">${PICON.todo}<span>To-do</span>${!onPlan && open ? `<em class="num">${open}</em>` : ""}</button></div>`;
+}
+function todoSection(k) {
+  const { all, open, done } = todosOn(k), isT = k === todayKey(), nowHM = new Date().toTimeString().slice(0, 5);
+  const late = open.filter(x => x.day < k).length;
+  const row = x => `<div class="todo ${x.done === k ? "done" : ""}"><button class="box" data-act="todo-tick" data-v="${x.id}" aria-label="${x.done === k ? "Mark not done" : "Mark done"}">${ICON.check}</button>
+    <button class="grow" data-act="todo-edit" data-v="${x.id}" style="text-align:left"><div class="t">${esc(x.t)}</div>${x.list || x.day < k ? `<div class="m">${x.day < k ? `<span class="tag late">From ${x.day === key(addDays(parse(k), -1)) ? "yesterday" : addDays(parse(k), -7) < parse(x.day) ? WD[parse(x.day).getDay()] : fmtShort(x.day).replace(/ \d{4}$/, "")}</span>` : ""}${x.list ? `<span class="tag dim">${esc(x.list)}</span>` : ""}</div>` : ""}</button>
+    ${x.at && x.done !== k ? `<span class="when num ${isT && x.at >= nowHM && x.at <= key2(nowHM, 120) ? "soon" : isT && x.at < nowHM ? "past" : ""}">${fmtAt(x.at)}</span>` : ""}</div>`;
+  let h = `<div class="tally"><div class="line"><b>${!all.length ? (isT ? "Nothing to do yet" : "No to-dos this day") : !open.length ? "All done" : `${done.length} of ${all.length} done`}</b><span class="num">${late ? `${late} carried over` : ""}</span></div>
+    <div class="ticks">${[...done, ...open].map(x => `<i class="${x.done === k ? "d" : ""}" style="--hc:var(--ink)"></i>`).join("")}</div></div>`;
+  h += `<div class="card mt"><label class="todo-add"><span class="plus">${ICON.plus}</span><input id="todoIn" placeholder="${isT ? "Add a to-do" : "Add a to-do for " + (k > todayKey() ? WD_FULL[parse(k).getDay()] : "this day")}" enterkeyhint="done" autocomplete="off" maxlength="120"></label>`;
+  h += open.map(row).join("");
+  if (done.length) h += `<button class="row tight click fold-row" data-act="todo-fold" aria-expanded="${!!ui.todoFold}" style="border-top:1px solid var(--rule)"><div class="grow"><div class="name">Done</div><div class="meta">${done.length} ticked off ${isT ? "today" : "this day"}</div></div><span class="chevy ${ui.todoFold ? "open" : ""}">${ICON.down}</span></button>${ui.todoFold ? done.map(row).join("") : ""}`;
+  return h + `</div>${isT && !all.length ? `<div class="hint">Anything you don't finish moves to tomorrow on its own, marked with the day it came from. Tap a to-do to add a time or a list.</div>` : ""}`;
+}
+const key2 = (hhmm, addMin) => { const [h, m] = hhmm.split(":").map(Number), t = Math.min(23 * 60 + 59, h * 60 + m + addMin); return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; };
+function todoSheet(x) {
+  openSheet(`<div class="sheet-bar"><button data-sact="cancel">Cancel</button><h3>To-do</h3><button class="strong" data-sact="save">Save</button></div>
+    <div class="list"><div class="field"><input type="text" id="td-t" maxlength="120" value="${esc(x.t)}" placeholder="What needs doing"></div></div>
+    <div class="list mt"><div class="field"><label>Day</label><input type="date" id="td-day" value="${x.day}"></div>
+      <div class="field"><label>Time</label><input type="time" id="td-at" value="${x.at || ""}"></div>
+      <div class="field"><label>List</label><input type="text" id="td-list" maxlength="20" value="${esc(x.list || "")}" placeholder="Work, Home…" style="text-align:right;font-size:16px;font-weight:400;color:var(--ink2)"></div></div>
+    <div class="hint">Leave the time empty if it can happen any time that day. Not done by the end of the day? It moves to the next day on its own.</div>
+    <div class="mt2 row-btns">${x.done ? `<button class="btn secondary" data-sact="undo">Mark not done</button>` : ""}<button class="btn danger" data-sact="delete">Delete</button></div>`, el => {
+    el.addEventListener("click", e => {
+      const b = e.target.closest("[data-sact]"); if (!b) return;
+      const a = b.dataset.sact;
+      if (a === "cancel") return closeSheet();
+      if (a === "undo") { x.done = null; save(); closeSheet(); return rerender(); }
+      if (a === "delete") {
+        if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = "Tap again to delete"; return; }
+        db.todos = TD().filter(y => y.id !== x.id); save(); closeSheet(); toast("To-do deleted"); return rerender();
+      }
+      if (a === "save") {
+        const t = el.querySelector("#td-t").value.trim(); if (!t) { toast("Write what needs doing"); return; }
+        x.t = t; x.day = el.querySelector("#td-day").value || x.day; x.at = el.querySelector("#td-at").value || ""; x.list = el.querySelector("#td-list").value.trim();
+        if (x.done && x.done < x.day) x.done = x.day;
+        save(); closeSheet(); rerender();
+      }
+    });
+  });
+}
+
+/* ----- screen time data ----- */
+function stDay(k) {
+  const d = SC().days[k]; if (!d) return null;
+  const S = SC(), apps = Object.entries(d.a || {}).map(([pkg, v]) => ({ pkg, n: appName(pkg), m: v[0] || 0, o: v[1] || 0, lim: S.limits[pkg] || 0 })).sort((a, b) => b.m - a.m);
+  return { k, total: d.t || 0, unlocks: d.u || 0, first: d.f || "", hrs: Array.isArray(d.h) && d.h.length === 24 ? d.h : Array(24).fill(0), apps };
+}
+function appName(pkg) { const a = SC().apps[pkg]; return a && a.n ? a.n : pkg.split(".").slice(-1)[0].replace(/^./, c => c.toUpperCase()); }
+function appColor(pkg) { let h = 0; for (const c of pkg) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 45% 45%)`; }
+function appIcon(pkg) {
+  const a = SC().apps[pkg];
+  if (a && a.i) return `<span class="app-ic real"><img src="${a.i}" alt=""></span>`;
+  return `<span class="app-ic" style="background:${appColor(pkg)}">${esc(appName(pkg)[0] || "?")}</span>`;
+}
+const stHasData = () => Object.keys(SC().days).length > 0;
+const stFirstDay = () => Object.keys(SC().days).sort()[0];
+const phoneHabit = () => db.habits.find(h => /phone|screen/i.test(h.name));
+const canReadScreen = () => !!(window.Android && Android.screenRefresh);
+
+let stAsked = 0;
+function screenRefresh(force) {
+  if (!canReadScreen() || !Android.screenAccess()) return;
+  if (!force && Date.now() - stAsked < 60000) return;
+  stAsked = Date.now();
+  Android.screenRefresh(10, stHasData() ? key(addDays(parse(todayKey()), -30)) : "");
+}
+window.onScreenDays = days => {
+  const S = SC(), y = key(addDays(parse(todayKey()), -1)); let changed = false;
+  for (const d of days || []) {
+    if (!d || !d.d) continue;
+    const v = { t: d.t || 0, u: d.u || 0, f: d.f || "", h: d.h || [], a: d.a || {} }, old = S.days[d.d];
+    if (old && JSON.stringify(old) === JSON.stringify(v)) continue;
+    if (old && d.d < y && v.t < (old.t || 0)) continue;   // Android trimmed that day: keep what we had
+    S.days[d.d] = v; changed = true;
+  }
+  const need = new Set(); for (const k in S.days) for (const p in S.days[k].a || {}) if (!S.apps[p] || !S.apps[p].i && !S.apps[p].gone) need.add(p);
+  if (need.size && Android.screenApps) Android.screenApps(JSON.stringify([...need]));
+  if (changed) { save(); if (!locked && (ui.tab === "today" && ui.tpage === "plan" || ui.tab === "month")) rerender(); }
+};
+window.onScreenApps = info => {
+  const S = SC(); let changed = false;
+  for (const [p, v] of Object.entries(info || {})) { if (!v) continue; S.apps[p] = { n: v.n || p, ...(v.i ? { i: v.i } : {}), ...(v.gone ? { gone: true } : {}) }; changed = true; }
+  if (changed) { save(); if (!locked) rerender(); }
+};
+
+/* ----- screen time on Today ----- */
+function screenOffCard() {
+  if (canReadScreen()) return `<h2 class="section">Screen time</h2><div class="card pad st-off"><div class="card-title">See where your time goes</div>
+    <div class="card-sub">Habits can show how long you spend on your phone each day, on which apps, and how often you unlock it. Android asks you to allow this once, under Usage access. Nothing leaves your phone except to your own backup and sync.</div>
+    <button class="btn" data-act="st-access">${PICON.phone} Turn on Usage access</button></div>`;
+  return `<h2 class="section">Screen time</h2><div class="card pad empty-state">Screen time comes from the Habits app on your phone. Turn it on there (Today, the to-do page) and it shows up here after the next sync.</div>`;
+}
+function screenHero(k, s) {
+  const y = stDay(key(addDays(parse(k), -1))), diff = y ? s.total - y.total : 0, isT = k === todayKey();
+  const week = Array.from({ length: 7 }, (_, i) => stDay(key(addDays(parse(k), i - 6)))).filter(Boolean);
+  const avg = week.length ? Math.round(week.reduce((a, w) => a + w.total, 0) / week.length) : 0;
+  const nowH = new Date().getHours(), maxH = Math.max(...s.hrs, 1);
+  const lateMin = s.hrs[22] + s.hrs[23] + s.hrs[0] + s.hrs[1], ph = phoneHabit();
+  const most = s.apps.slice().sort((a, b) => b.o - a.o)[0];
+  return `<h2 class="section sec-row">Screen time<small class="num">${isT ? "so far today" : WD_FULL[parse(k).getDay()]}</small></h2>
+    <div class="card pad"><div class="st-head"><div class="amt num">${hmBig(s.total)}</div>
+      <div class="of">${y ? `<b class="${diff <= 0 ? "pos" : "neg"}">${hm(Math.abs(diff))} ${diff <= 0 ? "less" : "more"}</b> than yesterday<br>` : ""}${week.length > 1 ? `<b class="num">${hm(avg)}</b> a day this week` : ""}</div></div>
+      <div class="hours"><div class="bars">${s.hrs.map((v, i) => { const fut = isT && i > nowH; return `<i class="${fut ? "f" : !v ? "z" : (i >= 22 || i < 2) ? "late" : ""}" style="height:${fut || !v ? 2 : Math.max(4, v / maxH * 100)}%" data-tip="${i % 12 || 12} ${i < 12 ? "am" : "pm"}: ${fut ? "later today" : hm(v)}"></i>`; }).join("")}</div>
+      <div class="axis num"><span>12 am</span><span>6 am</span><span>12 pm</span><span>6 pm</span><span>11 pm</span></div>
+      ${lateMin ? `<div class="hours note"><i></i><span>${hm(lateMin)} after 10 pm${ph ? `, which counts against <b>${esc(ph.name)}</b>` : ""}</span></div>` : ""}</div></div>
+    <div class="mstats"><div><div class="k">Unlocks</div><div class="v num">${s.unlocks}</div></div>
+      <div><div class="k">First unlock</div><div class="v num">${clock12(s.first)}</div></div>
+      <div><div class="k">Most opened</div><div class="v num">${most ? most.o : 0}<small>× ${most ? esc(most.n) : ""}</small></div></div></div>`;
+}
+function screenApps(k, s) {
+  if (!s.apps.length) return "";
+  const max = s.apps[0].m, shown = ui.appsAll ? s.apps : s.apps.slice(0, 8), rest = s.apps.length - 8;
+  return `<h2 class="section sec-row">By app<small class="num">${s.apps.length} app${s.apps.length === 1 ? "" : "s"} used</small></h2>
+    <div class="card">${shown.map(a => appRow(a, max, `Opened ${a.o} time${a.o === 1 ? "" : "s"}`, a.lim ? `<span class="${a.m > a.lim ? "over" : ""}">${a.m > a.lim ? `${hm(a.m - a.lim)} over your ${hm(a.lim)} limit` : `${hm(a.lim)} limit`}</span>` : `<span>${s.total ? Math.round(a.m / s.total * 100) : 0}%</span>`)).join("")}
+      ${rest > 0 ? `<button class="row tight click fold-row" data-act="apps-all" style="border-top:1px solid var(--rule)"><div class="grow"><div class="name">${ui.appsAll ? "Show fewer" : `Show all ${s.apps.length} apps`}</div><div class="meta">${ui.appsAll ? "" : `${rest} more, ${hm(s.apps.slice(8).reduce((a, x) => a + x.m, 0))} together`}</div></div><span class="chevy ${ui.appsAll ? "open" : ""}">${ICON.down}</span></button>` : ""}</div>
+    <div class="perm-note">${PICON.phone}${isWeb ? "From your phone, through sync." : "From Android's Usage access. Only this phone is counted. Tap an app to set a daily limit."}</div>`;
+}
+function appRow(a, max, left, right) {
+  return `<button class="app-row" data-act="st-app" data-v="${esc(a.pkg)}">${appIcon(a.pkg)}<div class="grow">
+    <div class="l1"><span class="n">${esc(a.n)}</span><span class="v num">${hm(a.m)}</span></div>
+    <div class="rail"><i style="width:${(max ? a.m / max * 100 : 0).toFixed(1)}%;background:${a.lim && a.m > a.lim ? "var(--red)" : "var(--ink)"}"></i></div>
+    <div class="l3 num"><span>${left}</span>${right}</div></div></button>`;
+}
+function screenWeek(k) {
+  const days = Array.from({ length: 7 }, (_, i) => { const kk = key(addDays(parse(k), i - 6)); return { kk, s: stDay(kk) }; });
+  const have = days.filter(d => d.s); if (!have.length) return "";
+  const max = Math.max(...have.map(d => d.s.total), 1) * 1.08, avg = have.reduce((a, d) => a + d.s.total, 0) / have.length;
+  return `<h2 class="section sec-row">Last 7 days<button class="see-all" data-act="st-history">All history ›</button></h2>
+    <div class="card pad"><div class="week7">${days.map(d => `<button class="c ${d.kk === k ? "t" : ""}" data-act="goto-day" data-v="${d.kk}" ${d.kk > todayKey() ? "disabled" : ""}><b class="num">${d.s ? (d.s.total / 60).toFixed(1) + "h" : ""}</b><i style="height:${d.s ? (d.s.total / max * 72).toFixed(1) : 0}px"></i><span>${WD[parse(d.kk).getDay()]}</span></button>`).join("")}
+      <div class="avg" style="bottom:${(avg / max * 72 + 17).toFixed(1)}px" data-tip="Average ${hm(avg)}"></div></div></div>`;
+}
+function viewPlan(k) {
+  const s = stDay(k), access = canReadScreen() ? Android.screenAccess() : stHasData();
+  let st;
+  if (!access && !s) st = screenOffCard();
+  else if (!s) st = `<h2 class="section">Screen time</h2><div class="card pad empty-state">${k > todayKey() ? "This day hasn't happened yet." : k < (stFirstDay() || todayKey()) ? "Screen time wasn't being saved yet on this day." : "Nothing saved for this day."}</div>` + screenWeek(k);
+  const top = x => x.replace('class="section sec-row"', 'class="section sec-row" style="margin-top:0"').replace('<h2 class="section">', '<h2 class="section" style="margin-top:0">');
+  if (wideWeb()) return `<div class="today-grid dash"><div class="t-main"><h2 class="section sec-row" style="margin-top:0">To-do</h2>${todoSection(k)}</div>
+    <div class="t-dash">${st ? top(st) : top(screenHero(k, s)) + screenWeek(k)}</div><div class="t-side">${s ? top(screenApps(k, s)) : ""}</div></div>`;
+  return todoSection(k) + (st || screenHero(k, s) + screenApps(k, s) + screenWeek(k));
+}
+function appLimitSheet(pkg) {
+  const S = SC(), cur = S.limits[pkg] || 0, t = todayKey();
+  const week = Array.from({ length: 7 }, (_, i) => { const d = S.days[key(addDays(parse(t), i - 6))]; return d && d.a && d.a[pkg] ? d.a[pkg][0] : 0; });
+  const avg = week.reduce((a, v) => a + v, 0) / 7;
+  const opts = [0, 15, 30, 45, 60, 90, 120, 180];
+  openSheet(`<div class="sheet-bar"><span style="min-width:60px"></span><h3>${esc(appName(pkg))}</h3><button class="strong" data-sact="close">Done</button></div>
+    <div class="card pad" style="display:flex;gap:14px;align-items:center">${appIcon(pkg)}<div><div class="card-title">${hm(week[6])} today</div><div class="card-sub" style="margin:0">${hm(avg)} a day over the last 7 days</div></div></div>
+    <h2 class="section">Daily limit</h2><div class="dens-pick" style="grid-template-columns:repeat(4,1fr)">${opts.map(m => `<button class="dens-opt ${cur === m ? "on" : ""}" data-sact="lim" data-v="${m}">${m ? hm(m) : "None"}</button>`).join("")}</div>
+    <div class="hint">Habits doesn't block the app. It marks the time in red when you go over, so you can see it.</div>`, el => {
+    el.addEventListener("click", e => {
+      const b = e.target.closest("[data-sact]"); if (!b) return;
+      if (b.dataset.sact === "close") return closeSheet();
+      const m = +b.dataset.v; if (m) S.limits[pkg] = m; else delete S.limits[pkg];
+      save(); closeSheet(); rerender(); toast(m ? `${appName(pkg)}: ${hm(m)} a day` : "Limit removed");
+    });
+  });
+}
+
+/* ----- screen time history, in Insights ----- */
+function stRange() {
+  const t = todayKey(), first = stFirstDay() || t, r = ui.strange || "3m";
+  const clip = (a, b) => [a < first ? first : a, b > t ? t : b];
+  if (r === "month") { const [a, b] = clip(monthStartKey(ui.y, ui.m), monthEndKey(ui.y, ui.m)); return [a, b, MONTHS[ui.m]]; }
+  if (r === "3m") return [...clip(key(addDays(parse(t), -89)), t), "the last 90 days"];
+  if (r === "year") return [...clip(key(addDays(parse(t), -364)), t), "the last 12 months"];
+  return [first, t, "since " + fmtLong(first)];
+}
+function stDays(a, b) { const out = []; if (a > b) return out; eachDay(a, b, k => { const s = stDay(k); if (s) out.push(s); }); return out; }
+function stLine(days, weekly) {
+  let pts = days.map(d => ({ k: d.k, v: d.total }));
+  if (weekly) { const w = []; for (let i = 0; i < pts.length; i += 7) { const c = pts.slice(i, i + 7); w.push({ k: c[0].k, v: Math.round(c.reduce((a, p) => a + p.v, 0) / c.length), wk: 1 }); } pts = w; }
+  const W = 340, H = 170, L = 30, R = 8, T = 10, B = 22, iw = W - L - R, ih = H - T - B;
+  const max = Math.ceil(Math.max(...pts.map(p => p.v), 60) / 60) * 60, avg = pts.reduce((a, p) => a + p.v, 0) / pts.length;
+  const x = i => L + (pts.length <= 1 ? iw / 2 : i * iw / (pts.length - 1)), y = v => T + ih * (1 - v / max);
+  const gl = [0, max / 2, max];
+  const xy = pts.map((p, i) => `${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join("L");
+  const xi = [...new Set([0, Math.floor((pts.length - 1) / 2), pts.length - 1])];
+  const xl = xi.map((i, j) => { const d = parse(pts[i].k); return `<text x="${x(i)}" y="${H - 4}" text-anchor="${xi.length > 1 && j === 0 ? "start" : xi.length > 1 && j === xi.length - 1 ? "end" : "middle"}">${d.getDate()} ${MON3[d.getMonth()]}${pts.length > 200 || weekly ? " " + String(d.getFullYear()).slice(2) : ""}</text>`; }).join("");
+  const hits = pts.map((p, i) => `<rect x="${x(i) - iw / pts.length / 2}" y="${T}" width="${Math.max(iw / pts.length, 3)}" height="${ih}" fill="transparent" data-act="st-open" data-v="${p.k}" data-tip="${esc(`${p.wk ? "Week of " : ""}${fmtLong(p.k)}: ${hm(p.v)}${p.wk ? " a day" : ""}`)}" data-cx="${x(i)}" data-cy="${y(p.v)}"/>`).join("");
+  const last = pts[pts.length - 1];
+  return `<svg class="chart line-chart" viewBox="0 0 ${W} ${H}"><g class="grid">${gl.map(g => `<line x1="${L}" x2="${W - R}" y1="${y(g)}" y2="${y(g)}"/>`).join("")}</g>
+    ${gl.map(g => `<text x="${L - 6}" y="${y(g) + 4}" text-anchor="end">${+(g / 60).toFixed(1)}h</text>`).join("")}${xl}
+    ${pts.length > 1 ? `<path d="M${x(0)},${y(0)}L${xy}L${x(pts.length - 1)},${y(0)}Z" fill="var(--ink)" fill-opacity=".07"/><path d="M${xy}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>` : ""}
+    <line x1="${L}" x2="${W - R}" y1="${y(avg)}" y2="${y(avg)}" stroke="var(--red)" stroke-width="1.2" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+    <text x="${L + 4}" y="${y(avg) + 14}" text-anchor="start" style="fill:var(--red);font-weight:600">avg ${hm(avg)}</text>
+    <circle cx="${x(pts.length - 1)}" cy="${y(last.v)}" r="4.5" fill="var(--ink)" stroke="var(--sheet)" stroke-width="2"/>
+    <line class="xh" x1="0" x2="0" y1="${T}" y2="${T + ih}" stroke="var(--text3)" stroke-width="1" opacity="0"/><circle class="xh-dot" r="4.5" fill="var(--ink)" stroke="var(--card)" stroke-width="2" opacity="0"/>${hits}</svg>`;
+}
+function stBars(vals, labels, top, tip, red) {
+  const W = 340, H = 150, T = 18, B = 20, n = vals.length, gap = n > 12 ? 2 : 10, bw = (W - gap * n) / n, ih = H - T - B, max = Math.max(...vals, 1);
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}"><line x1="0" x2="${W}" y1="${T + ih}" y2="${T + ih}" stroke="var(--sep)"/>${vals.map((v, i) => {
+    const x = gap / 2 + i * (bw + gap), h = Math.max(ih * v / max, v ? 2 : 0), yb = T + ih;
+    return `<rect x="${x}" y="${yb - h}" width="${bw}" height="${h}" rx="${Math.min(3, bw / 3)}" fill="${red && red(i) ? "var(--red)" : "var(--ink)"}"/>
+      ${labels[i] ? `<text x="${x + bw / 2}" y="${H - 4}" text-anchor="middle">${labels[i]}</text>` : ""}${top ? `<text x="${x + bw / 2}" y="${yb - h - 5}" text-anchor="middle" style="fill:var(--text);font-weight:600">${top(v)}</text>` : ""}
+      <rect x="${x - gap / 2}" y="${T}" width="${bw + gap}" height="${ih}" fill="transparent" data-tip="${esc(tip(v, i))}"/>`;
+  }).join("")}</svg>`;
+}
+function stHeat(pkg) {
+  const t = todayKey(), ws = db.settings.weekStart;
+  let start = addDays(parse(t), -364); start = addDays(start, -((start.getDay() - ws + 7) % 7));
+  const vals = []; eachDay(key(start), t, k => { const d = SC().days[k]; vals.push(!d ? null : pkg ? (d.a && d.a[pkg] ? d.a[pkg][0] : 0) : d.t || 0); });
+  const sorted = vals.filter(v => v != null).sort((a, b) => a - b), q = p => sorted[Math.floor(sorted.length * p)] || 0, cut = [q(.2), q(.4), q(.6), q(.8)];
+  let cells = "", months = "", lastM = -1, i = 0;
+  for (let d = start; key(d) <= t || (d.getDay() - ws + 7) % 7 !== 0; d = addDays(d, 1)) {
+    const k = key(d), row = (d.getDay() - ws + 7) % 7;
+    if (row === 0) { const m = addDays(d, 6).getMonth(); months += `<span>${m !== lastM && addDays(d, 6).getDate() <= 7 ? MON3[m] : ""}</span>`; if (addDays(d, 6).getDate() <= 7) lastM = m; }
+    if (k > t) { cells += `<i class="f"></i>`; continue; }
+    const v = vals[i++], lv = v == null ? 0 : 1 + cut.filter(c => v > c).length;
+    cells += `<i class="${k === t ? "t" : ""}" style="${lv ? `background:var(--seq${lv})` : ""}" ${v != null ? `data-act="st-open" data-v="${k}"` : ""} data-tip="${esc(`${fmtLong(k)}: ${v == null ? "not saved" : hm(v)}`)}"></i>`;
+  }
+  return `<div class="year-wrap"><div class="year-months">${months}</div><div class="year">${cells}</div></div>
+    <div class="scale" style="margin-top:10px;justify-content:flex-end">Less <i style="background:var(--seq1)"></i><i style="background:var(--seq2)"></i><i style="background:var(--seq3)"></i><i style="background:var(--seq4)"></i><i style="background:var(--seq5)"></i> More</div>`;
+}
+function insightsSwitch() {
+  const on = ui.insView || "habits";
+  return `<div class="pg-toggle wide" role="tablist"><button class="${on === "habits" ? "on" : ""}" data-act="ins-view" data-v="habits">${ICON.check}<span>Habits</span></button><button class="${on === "screen" ? "on" : ""}" data-act="ins-view" data-v="screen">${PICON.phone}<span>Screen time</span></button></div>`;
+}
+function insightsScreen() {
+  let html = `<div class="card range-pick"><div class="seg">${[["month", MONTHS[ui.m]], ["3m", "90 days"], ["year", "12 months"], ["all", "All time"]].map(([v, l]) => `<button class="${(ui.strange || "3m") === v ? "on" : ""}" data-act="st-range" data-v="${v}">${l}</button>`).join("")}</div></div>`;
+  if (!stHasData()) return html + screenOffCard().replace(/<h2[^>]*>Screen time<\/h2>/, "");
+  const [a, b, label] = stRange(), days = stDays(a, b), n = days.length;
+  if (!n) return html + `<div class="card pad empty-state">No screen time saved for ${label}.</div>`;
+  const span = Math.round((parse(b) - parse(a)) / 864e5) + 1, prev = stDays(key(addDays(parse(a), -span)), key(addDays(parse(a), -1)));
+  const sum = (arr, f) => arr.reduce((s, d) => s + f(d), 0);
+  const avg = Math.round(sum(days, d => d.total) / n), pavg = prev.length ? Math.round(sum(prev, d => d.total) / prev.length) : null, total = sum(days, d => d.total);
+  html += `<div class="kpis"><div class="kpi"><div class="k">A day</div><div class="v num">${avg >= 60 ? `${Math.floor(avg / 60)}<small>h </small>` : ""}${avg % 60}<small>m</small></div>${pavg != null ? `<div class="kd ${avg <= pavg ? "pos" : "neg"}">${avg <= pavg ? "↓" : "↑"} ${hm(Math.abs(avg - pavg))} vs before</div>` : `<div class="kd">${n} day${n === 1 ? "" : "s"} saved</div>`}</div>
+    <div class="kpi"><div class="k">In all</div><div class="v num">${Math.round(total / 60)}<small> h</small></div><div class="kd">${(total / 60 / 24).toFixed(1)} full days</div></div>
+    <div class="kpi"><div class="k">Unlocks a day</div><div class="v num">${Math.round(sum(days, d => d.unlocks) / n)}</div><div class="kd">${n} day${n === 1 ? "" : "s"} saved</div></div></div>`;
+  html += `<div class="card pad mt"><div class="card-title">Screen time over time</div><div class="card-sub">${n > 120 ? "Weekly average" : "Each day"}, ${label}. Tap a point to open that day.</div>${stLine(days, n > 120)}</div>`;
+  const acc = {}, pacc = {};
+  days.forEach(d => d.apps.forEach(x => acc[x.pkg] = (acc[x.pkg] || 0) + x.m));
+  prev.forEach(d => d.apps.forEach(x => pacc[x.pkg] = (pacc[x.pkg] || 0) + x.m));
+  const apps = Object.entries(acc).map(([pkg, m]) => ({ pkg, n: appName(pkg), m: m / n, all: m, p: prev.length ? (pacc[pkg] || 0) / prev.length : null, lim: SC().limits[pkg] || 0 })).sort((x, y) => y.m - x.m);
+  const show = ui.insAll ? apps : apps.slice(0, 6);
+  html += `<div class="card mt"><div style="padding:16px 16px 6px"><div class="card-title">By app</div><div class="card-sub" style="margin:0">Average a day${prev.length ? `, and the change from the ${span} days before` : ""}</div></div>
+    ${show.map(x => { const dl = x.p == null ? null : Math.round(x.m - x.p); return appRow(x, apps[0].m, `${hm(x.all)} in all`, dl == null ? "" : `<span class="${dl > 0 ? "over" : dl < 0 ? "pos" : ""}">${dl === 0 ? "same as before" : `${dl > 0 ? "↑" : "↓"} ${hm(Math.abs(dl))} a day`}</span>`); }).join("")}
+    ${apps.length > 6 ? `<button class="row tight click fold-row" data-act="ins-apps" style="border-top:1px solid var(--rule)"><div class="grow"><div class="name">${ui.insAll ? "Show fewer" : `Show all ${apps.length} apps`}</div></div><span class="chevy ${ui.insAll ? "open" : ""}">${ICON.down}</span></button>` : ""}</div>`;
+  const hrs = Array(24).fill(0); days.forEach(d => d.hrs.forEach((v, i) => hrs[i] += v || 0));
+  html += `<div class="card pad mt"><div class="card-title">Busiest hours</div><div class="card-sub">Average minutes in each hour. Red is after 10 pm.</div>
+    ${stBars(hrs.map(v => Math.round(v / n)), hrs.map((_, i) => i % 6 === 0 ? (i === 0 ? "12a" : i === 12 ? "12p" : i < 12 ? i + "a" : i - 12 + "p") : ""), null, (v, i) => `${i % 12 || 12} ${i < 12 ? "am" : "pm"}: ${v}m a day`, i => i >= 22 || i < 2)}</div>`;
+  const ws = db.settings.weekStart, wk = Array.from({ length: 7 }, () => [0, 0]);
+  days.forEach(d => { const w = parse(d.k).getDay(); wk[w][0] += d.total; wk[w][1]++; });
+  const order = [0, 1, 2, 3, 4, 5, 6].map(i => (i + ws) % 7), wv = order.map(w => wk[w][1] ? wk[w][0] / wk[w][1] : 0);
+  html += `<div class="card pad mt"><div class="card-title">By day of the week</div><div class="card-sub">Average hours, ${label}</div>
+    ${stBars(wv, order.map(w => WD[w].slice(0, 3)), v => v ? (v / 60).toFixed(1) : "", (v, i) => `${WD[order[i]]}: ${hm(v)} a day`)}</div>`;
+  const hi = days.reduce((x, d) => d.total > x.total ? d : x), lo = days.filter(d => d.k !== todayKey()).reduce((x, d) => !x || d.total < x.total ? d : x, null) || hi;
+  let run = 0, best = 0; days.forEach(d => { if (d.total < 240) { run++; best = Math.max(best, run); } else run = 0; });
+  const short = k => { const d = parse(k); return `${d.getDate()} ${MON3[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`; };
+  html += `<div class="mstats mt"><button data-act="st-open" data-v="${hi.k}"><div class="k">Highest day</div><div class="v num">${hm(hi.total).replace(" ", "")}</div><div class="kd">${short(hi.k)}</div></button>
+    <button data-act="st-open" data-v="${lo.k}"><div class="k">Lowest day</div><div class="v num">${hm(lo.total).replace(" ", "")}</div><div class="kd">${short(lo.k)}</div></button>
+    <div><div class="k">Under 4h</div><div class="v num">${best}<small> day${best === 1 ? "" : "s"}</small></div><div class="kd">longest run</div></div></div>`;
+  const allApps = Object.keys(SC().apps).filter(p => Object.values(SC().days).some(d => d.a && d.a[p])).sort((x, y) => appName(x).localeCompare(appName(y)));
+  html += `<div class="card pad mt"><div class="card-head"><div><div class="card-title">Year at a glance</div><div class="card-sub">Last 12 months, one square per day. Darker is more time.</div></div>
+    <select class="pill" data-act="st-heat-app" aria-label="All apps or one app"><option value="">All apps</option>${allApps.map(p => `<option value="${esc(p)}" ${ui.stApp === p ? "selected" : ""}>${esc(appName(p))}</option>`).join("")}</select></div>${stHeat(ui.stApp)}</div>`;
+  html += `<div class="perm-note">${PICON.phone}Each day is saved in your Habits data, so it's kept for good and included in backups and sync. Android itself only keeps about a week.</div>`;
+  return html;
+}
+document.addEventListener("change", e => { if (e.target.matches && e.target.matches('[data-act="st-heat-app"]')) { ui.stApp = e.target.value; rerender(); } });
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.id === "todoIn") {
+    e.preventDefault(); e.stopPropagation();
+    const v = e.target.value; if (!v.trim()) return;
+    addTodo(v, ui.day); rerender();
+    setTimeout(() => { const i = document.getElementById("todoIn"); i && i.focus(); }, 0);
+  }
+}, true);
+
+/* sample to-dos and screen time for "Try with sample data" */
+function demoPlan(keepScreen) {
+  const t = parse(todayKey()), k = o => key(addDays(t, o)), now = Date.now();
+  db.todos = [
+    ["Send invoice to Rahul's team", -2, "", "Work"], ["Pay electricity bill", 0, "18:00", "Home", 0], ["Call Mom", 0, "20:00", ""], ["Book car service for Saturday", 0, "", "Car"],
+    ["Renew gym membership", -1, "", "Health"], ["Pick up dry cleaning", 0, "", "", 0], ["Back up phone photos to Drive", 0, "", "Home"], ["Reply to landlord", -1, "", "", -1], ["Order water filter", -3, "", "Home", -2],
+  ].map(([tx, d, at, list, done], i) => ({ id: uid(), t: tx, day: k(d), at, list, done: done == null ? null : k(done), ts: now + i }));
+  if (keepScreen) return;
+  const apps = [["com.instagram.android", "Instagram", 68, 34, .5], ["com.google.android.youtube", "YouTube", 52, 9, -.3], ["com.whatsapp", "WhatsApp", 41, 46, .1], ["com.android.chrome", "Chrome", 27, 18, -.2],
+    ["com.spotify.music", "Spotify", 19, 6, .2], ["com.twitter.android", "X", 14, 12, .8], ["com.google.android.gm", "Gmail", 11, 15, 0], ["com.amazon.kindle", "Kindle", 9, 2, -.5],
+    ["com.google.android.apps.maps", "Maps", 5, 3, 0], ["com.phonepe.app", "PhonePe", 6, 7, 0], ["com.google.android.apps.messaging", "Messages", 2, 6, 0]];
+  const hrs = [12, 0, 0, 0, 0, 0, 4, 18, 22, 9, 6, 8, 21, 27, 6, 5, 11, 14, 19, 26, 31, 23, 9, 14];
+  const S = { days: {}, apps: {}, limits: { "com.instagram.android": 45 } };
+  apps.forEach(([p, n]) => S.apps[p] = { n });
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const nowH = new Date().getHours();
+  for (let o = -400; o <= 0; o++) {
+    const dk = k(o), wd = addDays(t, o).getDay(), f = 0.98 + 0.12 * Math.sin(o / 17) + 0.2 * (-o / 400) + (wd === 0 || wd === 6 ? 0.14 : 0) + (rnd() - .5) * .25;
+    const part = o === 0 ? Math.min(1, (nowH + 1) / 22) : 1, a = {}; let tot = 0;
+    apps.forEach(([p, , m, op, tr]) => { const v = Math.max(1, Math.round(m * f * part * (1 + tr * (-o / 400)) * (.8 + rnd() * .4))); a[p] = [v, Math.max(1, Math.round(op * f * part))]; tot += v; });
+    const h = hrs.map((v, i) => o === 0 && i > nowH ? 0 : Math.round(v * f * (.7 + rnd() * .6)));
+    S.days[dk] = { t: tot, u: Math.round((70 + rnd() * 30) * part), f: `0${6 + Math.floor(rnd() * 2)}:${String(Math.floor(rnd() * 60)).padStart(2, "0")}`, h, a };
+  }
+  db.screen = S;
+}
+
 applyTheme();
 applyWidgetMarks();
 pushWidgets();
@@ -4697,6 +5142,7 @@ if (LAN && !localStorage.getItem(LAN_TOKEN)) showPair(); else if (isWeb && !LAN 
 if (syncOn()) cloudSync();
 setTimeout(driveAuto, 3000);
 setTimeout(resumeRecordingIfAny, 400);
+setTimeout(() => screenRefresh(true), 1500);
 </script>
 </body>
 </html>
