@@ -25,6 +25,7 @@ import com.manoz.habits.lan.LanService;
 import com.manoz.habits.lan.LanStore;
 import com.manoz.habits.rec.RecService;
 import com.manoz.habits.rec.Recorder;
+import com.manoz.habits.screen.ScreenTime;
 import com.manoz.habits.widget.WidgetStore;
 import com.manoz.habits.widget.Widgets;
 
@@ -126,6 +127,7 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient());
         web.addJavascriptInterface(new Bridge(), "Android");
         web.loadUrl("file:///android_asset/index.html");
+        if (ScreenTime.hasAccess(this)) ScreenTime.schedule(this);
 
         // Wi-Fi mode: tell the page when the laptop saved something or the server started/stopped.
         LanStore.setOnChange(() -> runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.onLanChanged && window.onLanChanged()", null); }));
@@ -529,6 +531,47 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean recFinish(String id, boolean keep) { return Recorder.finishPart(MainActivity.this, id, keep); }
+
+        // ---- Screen time (Usage access) ----
+
+        @JavascriptInterface
+        public boolean screenAccess() { return ScreenTime.hasAccess(MainActivity.this); }
+
+        @JavascriptInterface
+        public void screenOpenAccess() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS);
+                try { startActivity(new Intent(i).setData(Uri.parse("package:" + getPackageName()))); }
+                catch (Exception e) { try { startActivity(i); } catch (Exception ignored) { } }
+            });
+        }
+
+        /** Works out the last few days in the background, then calls window.onScreenDays(days). */
+        @JavascriptInterface
+        public void screenRefresh(final int days, final String from) {
+            net.execute(() -> {
+                String json;
+                try {
+                    if (ScreenTime.hasAccess(MainActivity.this)) ScreenTime.schedule(MainActivity.this);
+                    ScreenTime.refresh(MainActivity.this, Math.max(1, Math.min(days, 14)));
+                    json = ScreenTime.stored(MainActivity.this, from == null || from.isEmpty() ? null : from).toString();
+                } catch (Exception e) { json = "[]"; }
+                final String js = "window.onScreenDays && window.onScreenDays(" + json + ")";
+                runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
+            });
+        }
+
+        /** Names and icons for packages, answered through window.onScreenApps(info). */
+        @JavascriptInterface
+        public void screenApps(final String pkgsJson) {
+            net.execute(() -> {
+                String json;
+                try { json = ScreenTime.appInfo(MainActivity.this, new org.json.JSONArray(pkgsJson)).toString(); }
+                catch (Exception e) { json = "{}"; }
+                final String js = "window.onScreenApps && window.onScreenApps(" + json + ")";
+                runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
+            });
+        }
 
         @JavascriptInterface
         public void openAppSettings() {
