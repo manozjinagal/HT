@@ -823,6 +823,7 @@ h2.sec-row small { margin-left: 0; }
 .ledger-head span:nth-child(2) { flex: 1; padding-left: 30px; }
 /* category totals on Spends, and search */
 .msearch { margin: 0 0 12px; }
+.icon-btn.plain.on { background: var(--sheet2); box-shadow: inset 0 0 0 1px var(--rule); }
 .msearch input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
 .msearch .x { width: 26px; height: 26px; border-radius: 13px; display: flex; align-items: center; justify-content: center; color: var(--ink2); font-size: 18px; line-height: 1; flex: none; }
 .cats { margin-top: 18px; padding: 6px 14px 4px; }
@@ -1276,12 +1277,13 @@ function syncChip() {
 function viewMoney() {
   if (!ui.mMonth) ui.mMonth = curMonth();
   let html = `<header class="top"><div class="title-row"><div><h1>Money</h1></div><div class="hbtns">${syncChip()}
+    <button class="icon-btn plain ${ui.mqOpen ? "on" : ""}" data-act="mq-open" aria-label="Search spends" aria-expanded="${!!ui.mqOpen}">${ICON.search}</button>
     <button class="icon-btn plain" data-act="settings" aria-label="Settings">${ICON.gear}</button>
     <button class="icon-btn" data-act="add-spend" aria-label="Add a spend">${ICON.plus}</button></div></div></header>
     <div class="seg" style="margin:6px 0 14px">${[["spends", "Spends"], ["charts", "Charts"]].map(([v, l]) =>
       `<button class="${ui.msub === v ? "on" : ""}" data-act="msub" data-v="${v}">${l}</button>`).join("")}</div>
-    <label class="search msearch">${ICON.search}<input type="search" id="msearch" placeholder="Search by name or item" value="${esc(ui.mq || "")}" autocomplete="off">${ui.mq ? `<button class="x" data-act="mq-clear" aria-label="Clear search">×</button>` : ""}</label>`;
-  if ((ui.mq || "").trim()) return html + moneySearch();
+    ${ui.mqOpen ? `<label class="search msearch">${ICON.search}<input type="search" id="msearch" placeholder="Search by name or item" value="${esc(ui.mq || "")}" autocomplete="off"><button class="x" data-act="mq-clear" aria-label="Close search">×</button></label>` : ""}`;
+  if (ui.mqOpen && (ui.mq || "").trim()) return html + moneySearch();
   const k = ui.mMonth, atEnd = k >= curMonth();
   html += `<div class="mline"><div class="month-nav"><button class="icon-btn plain" data-act="mmonth" data-v="-1" aria-label="Previous month">${ICON.left}</button>
     <button class="label pick" data-act="money-pick" aria-label="Choose month and year">${mLabel(k)}${ICON.down}</button>
@@ -1301,14 +1303,7 @@ function moneySpends() {
     <div class="mstats"><button data-act="edit-income"><div class="k">Income ${ICON.pen}</div><div class="v num">₹${inr(s.income)}</div></button>
       <div><div class="k">Left over</div><div class="v num ${s.leftOver < 0 ? "neg" : ""}">${s.leftOver < 0 ? "−" : ""}₹${inr(Math.abs(Math.round(s.leftOver)))}</div></div>
       <div><div class="k">Saved</div><div class="v num ${!s.income ? "" : s.leftOver >= 0 ? "pos" : "neg"}">${s.income ? (s.leftOver / s.income * 100).toFixed(1) + "<small>%</small>" : "–"}</div></div></div>`;
-  html += catTotals(s.items, "mcat", ui.mCat, "By category");
   let items = s.items.slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-  if (ui.mCat && s.items.length) {
-    items = items.filter(e => e.category === ui.mCat);
-    const tot = items.reduce((t, e) => t + Number(e.amount), 0);
-    html += `<div class="fbar"><span>${catIcon(ui.mCat)} <b>${esc(ui.mCat)}</b>: ${items.length} spend${items.length === 1 ? "" : "s"}, ₹${inr(Math.round(tot))}</span><button data-act="mcat" data-v="${esc(ui.mCat)}">Show all</button></div>`;
-    if (!items.length) return html + `<div class="card pad empty-state mt2">No ${esc(ui.mCat)} spends in ${mName(k)}.</div>`;
-  }
   if (!items.length) return html + `<div class="card pad empty-state mt2"><b>No spends in ${mName(k)} yet</b><p>Add what you pay for, by hand or from your Google Sheet.</p><button class="btn" data-act="add-spend">${ICON.plus}<span>Add a spend</span></button></div>`;
   const d = M().density;
   const row = (e, hideDate) => {
@@ -1761,7 +1756,7 @@ const ui = {
   range: "month",
   yearHabit: "all",
   sheet: null,
-  mMonth: null, msub: "spends", mq: "", mqRange: "all", mqCat: null, mCat: null, donutSel: null, barSel: null, showTable: false, back: "today",
+  mMonth: null, msub: "spends", mq: "", mqOpen: false, mqRange: "all", mqCat: null, donutSel: null, barSel: null, showTable: false, back: "today",
 };
 
 function load() {
@@ -3006,12 +3001,12 @@ document.addEventListener("click", e => {
     case "edit-spend": { const e = allExpenses().find(x => String(x.id) === b.dataset.id); if (e) spendSheet(e); break; }
     case "edit-income": incomeSheet(); break;
     case "donut": ui.donutSel = ui.donutSel === v ? null : v; rerender(); break;
-    case "mcat": ui.mCat = ui.mCat === v ? null : v; rerender(); break;
+    case "mq-open": { ui.mqOpen = !ui.mqOpen; if (!ui.mqOpen) { ui.mq = ""; ui.mqCat = null; } ui.mqShow = 0; rerender(); const i = document.getElementById("msearch"); if (i) i.focus(); break; }
     case "mcat-all": ui.mCatAll = !ui.mCatAll; rerender(); break;
     case "mq-cat": ui.mqCat = ui.mqCat === v ? null : v; ui.mqShow = 0; rerender(); break;
     case "mq-range": ui.mqRange = v; ui.mqCat = null; ui.mqShow = 0; rerender(); break;
     case "mq-more": ui.mqShow = Math.max(150, ui.mqShow || 0) + 150; rerender(); break;
-    case "mq-clear": { ui.mq = ""; ui.mqCat = null; ui.mqShow = 0; rerender(); const i = document.getElementById("msearch"); if (i) i.focus(); break; }
+    case "mq-clear": ui.mq = ""; ui.mqCat = null; ui.mqShow = 0; ui.mqOpen = false; rerender(); break;
     case "bar": ui.barSel = v; rerender(); break;
     case "toggle-table": ui.showTable = !ui.showTable; rerender(); break;
     case "density": M().density = v; save(); rerender(); toast({ a: "Comfortable rows", b: "Compact rows", c: "Ledger rows" }[v]); break;
@@ -4657,7 +4652,7 @@ document.addEventListener("keydown", e => {
   else if (k === "e") tab("money");
   else if (k === "s") click('nav [data-act="settings"]');
   else if (k === "n") used = ui.tab === "money" ? click('header [data-act="add-spend"]') : ui.tab === "journal" ? click('header [data-act="write"]') : click('[data-act="new-habit"]');
-  else if (k === "/" && (ui.tab === "journal" || ui.tab === "money")) { const s = document.getElementById(ui.tab === "money" ? "msearch" : "jsearch"); if (s) s.focus(); else used = false; }
+  else if (k === "/" && (ui.tab === "journal" || ui.tab === "money")) { if (ui.tab === "money" && !ui.mqOpen) { ui.mqOpen = true; rerender(); } const s = document.getElementById(ui.tab === "money" ? "msearch" : "jsearch"); if (s) s.focus(); else used = false; }
   else used = false;
   if (used) e.preventDefault();
 });
