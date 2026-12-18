@@ -821,6 +821,37 @@ h2.sec-row small { margin-left: 0; }
 .ledger-head { display: flex; gap: 8px; font-size: 12px; font-weight: 600; color: var(--ink3); padding: 0 12px 6px; }
 .ledger-head span:first-child { width: 44px; }
 .ledger-head span:nth-child(2) { flex: 1; padding-left: 30px; }
+/* category totals on Spends, and search */
+.msearch { margin: 0 0 12px; }
+.msearch input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+.msearch .x { width: 26px; height: 26px; border-radius: 13px; display: flex; align-items: center; justify-content: center; color: var(--ink2); font-size: 18px; line-height: 1; flex: none; }
+.cats { margin-top: 18px; padding: 6px 14px 4px; }
+.cats-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 0 6px; }
+.cats-head b { font-size: 16px; } .cats-head span { font-size: 13px; color: var(--ink2); white-space: nowrap; }
+.crow { display: grid; grid-template-columns: 1fr auto 38px; gap: 2px 10px; align-items: center; width: 100%; text-align: left; padding: 8px 0 9px; border-top: 1px solid var(--rule); font-size: 15px; }
+.crow .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crow .n small { color: var(--ink3); font-size: 12px; margin-left: 4px; }
+.crow b { font-weight: 700; white-space: nowrap; }
+.crow .p { color: var(--ink2); font-size: 13px; text-align: right; }
+.crow i { grid-column: 1 / -1; height: 5px; border-radius: 3px; display: block; margin-top: 4px; min-width: 2px; }
+.crow.off { opacity: .55; } .crow.dim { opacity: .4; }
+.crow.sel .n { font-weight: 700; }
+.crow:active { background: var(--sheet2); }
+.cats .more { display: block; width: 100%; padding: 10px 0; border-top: 1px solid var(--rule); font-size: 14px; font-weight: 600; color: var(--accent); text-align: center; }
+.fbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 20px 2px -10px; font-size: 14px; color: var(--ink2); }
+.fbar b { color: var(--ink); }
+.fbar button, .qhead button.link { color: var(--accent); font-weight: 600; }
+.qsum { padding: 16px 16px 14px; }
+.qsum .qt { font-size: 52px; line-height: .9; font-weight: 800; font-stretch: 75%; letter-spacing: -.02em; }
+.qsum .qt small { font-size: 26px; color: var(--ink2); font-weight: 700; margin-right: 2px; }
+.qsum .ql { font-size: 15px; color: var(--ink2); margin-top: 8px; }
+.qsum .ql b { color: var(--ink); }
+.qsum .qgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.qsum .qgrid .k { font-size: 12px; color: var(--ink2); }
+.qsum .qgrid .v { font-size: 18px; font-weight: 700; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qyears { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.qyears span { font-size: 13px; padding: 4px 9px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--rule); color: var(--ink2); }
+.qyears span b { color: var(--ink); }
 /* all months: Wealfy's drawer as a page */
 .yblock + .yblock { margin-top: 18px; }
 .year-head { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 6px 2px 10px; text-align: left; }
@@ -1248,7 +1279,9 @@ function viewMoney() {
     <button class="icon-btn plain" data-act="settings" aria-label="Settings">${ICON.gear}</button>
     <button class="icon-btn" data-act="add-spend" aria-label="Add a spend">${ICON.plus}</button></div></div></header>
     <div class="seg" style="margin:6px 0 14px">${[["spends", "Spends"], ["charts", "Charts"]].map(([v, l]) =>
-      `<button class="${ui.msub === v ? "on" : ""}" data-act="msub" data-v="${v}">${l}</button>`).join("")}</div>`;
+      `<button class="${ui.msub === v ? "on" : ""}" data-act="msub" data-v="${v}">${l}</button>`).join("")}</div>
+    <label class="search msearch">${ICON.search}<input type="search" id="msearch" placeholder="Search by name or item" value="${esc(ui.mq || "")}" autocomplete="off">${ui.mq ? `<button class="x" data-act="mq-clear" aria-label="Clear search">×</button>` : ""}</label>`;
+  if ((ui.mq || "").trim()) return html + moneySearch();
   const k = ui.mMonth, atEnd = k >= curMonth();
   html += `<div class="mline"><div class="month-nav"><button class="icon-btn plain" data-act="mmonth" data-v="-1" aria-label="Previous month">${ICON.left}</button>
     <button class="label pick" data-act="money-pick" aria-label="Choose month and year">${mLabel(k)}${ICON.down}</button>
@@ -1268,7 +1301,14 @@ function moneySpends() {
     <div class="mstats"><button data-act="edit-income"><div class="k">Income ${ICON.pen}</div><div class="v num">₹${inr(s.income)}</div></button>
       <div><div class="k">Left over</div><div class="v num ${s.leftOver < 0 ? "neg" : ""}">${s.leftOver < 0 ? "−" : ""}₹${inr(Math.abs(Math.round(s.leftOver)))}</div></div>
       <div><div class="k">Saved</div><div class="v num ${!s.income ? "" : s.leftOver >= 0 ? "pos" : "neg"}">${s.income ? (s.leftOver / s.income * 100).toFixed(1) + "<small>%</small>" : "–"}</div></div></div>`;
-  const items = s.items.slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  html += catTotals(s.items, "mcat", ui.mCat, "By category");
+  let items = s.items.slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  if (ui.mCat && s.items.length) {
+    items = items.filter(e => e.category === ui.mCat);
+    const tot = items.reduce((t, e) => t + Number(e.amount), 0);
+    html += `<div class="fbar"><span>${catIcon(ui.mCat)} <b>${esc(ui.mCat)}</b>: ${items.length} spend${items.length === 1 ? "" : "s"}, ₹${inr(Math.round(tot))}</span><button data-act="mcat" data-v="${esc(ui.mCat)}">Show all</button></div>`;
+    if (!items.length) return html + `<div class="card pad empty-state mt2">No ${esc(ui.mCat)} spends in ${mName(k)}.</div>`;
+  }
   if (!items.length) return html + `<div class="card pad empty-state mt2"><b>No spends in ${mName(k)} yet</b><p>Add what you pay for, by hand or from your Google Sheet.</p><button class="btn" data-act="add-spend">${ICON.plus}<span>Add a spend</span></button></div>`;
   const d = M().density;
   const row = (e, hideDate) => {
@@ -1294,6 +1334,66 @@ function moneySpends() {
     }
   }
   return html + `</div>`;
+}
+
+// Totals per category for a list of spends: biggest first, a bar for each, tap one to list only its spends.
+// Categories that don't count towards Spent (like the card bill) go last and dimmed.
+function catTotals(list, act, sel, title) {
+  const by = {}; list.forEach(e => { const c = e.category || "Other"; by[c] = (by[c] || 0) + (Number(e.amount) || 0); });
+  const rows = Object.entries(by).sort((a, b) => (isCounted(b[0]) - isCounted(a[0])) || b[1] - a[1]);
+  if (!rows.length) return "";
+  const counted = rows.filter(r => isCounted(r[0])).reduce((t, r) => t + r[1], 0) || 1, max = Math.max(...rows.map(r => r[1]));
+  const shown = ui.mCatAll || rows.length <= 6 ? rows : rows.filter((r, i) => i < 5 || r[0] === sel);
+  return `<div class="card cats"><div class="cats-head"><b>${title}</b><span>Tap one to see its spends</span></div>
+    ${shown.map(([c, v]) => { const on = isCounted(c);
+      return `<button class="crow ${on ? "" : "off"} ${sel === c ? "sel" : sel ? "dim" : ""}" data-act="${act}" data-v="${esc(c)}" aria-pressed="${sel === c}"><span class="n">${catIcon(c)} ${esc(c)}${on ? "" : "<small>not counted</small>"}</span><b class="num">₹${inr(Math.round(v))}</b><span class="p num">${on ? Math.round(v / counted * 100) + "%" : ""}</span><i style="width:${(v / max * 100).toFixed(1)}%;background:${on ? catColor(c) : "var(--rule)"}"></i></button>`; }).join("")}
+    ${rows.length > 6 ? `<button class="more" data-act="mcat-all">${ui.mCatAll ? "Show fewer" : `Show all ${rows.length} categories`}</button>` : ""}</div>`;
+}
+
+// Search every spend by name or item ("brother", "netflix subscription"): each word has to appear in the
+// description, category or how it was paid. Shows the total, a split by category and year, and the spends.
+function moneySearch() {
+  const q = ui.mq.trim(), words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const range = ui.mqRange || "all", k = ui.mMonth || curMonth(), yr = curMonth().slice(0, 4);
+  const inRange = e => range === "all" || (range === "year" ? (e.month || "").startsWith(yr) : e.month === k);
+  const all = allExpenses().filter(e => { const h = `${e.desc || ""} ${e.category || ""} ${e.paidBy || ""}`.toLowerCase(); return words.every(w => h.includes(w)); });
+  let list = all.filter(inRange);
+  if (ui.mqCat && !list.some(e => e.category === ui.mqCat)) ui.mqCat = null;
+  const ranges = [["all", "All time"], ["year", yr], ["month", mShort(k)]];
+  let html = `<div class="seg" style="margin:0 0 14px">${ranges.map(([v, l]) => `<button class="${range === v ? "on" : ""}" data-act="mq-range" data-v="${v}">${l}</button>`).join("")}</div>`;
+  if (!list.length) return html + `<div class="card pad empty-state"><b>No spends match "${esc(q)}"${range === "all" ? "" : ` in ${range === "year" ? yr : mLabel(k)}`}</b><p>${all.length && range !== "all" ? `There ${all.length === 1 ? "is 1 match" : `are ${all.length} matches`} in other months. Try All time.` : "Try part of the word, like \"subscri\", or a different spelling."}</p></div>`;
+  const sumOf = l => l.reduce((t, e) => t + (Number(e.amount) || 0), 0);
+  const total = sumOf(list), dates = list.map(e => e.date || (e.month ? e.month + "-01" : "")).filter(Boolean).sort();
+  const months = new Set(list.map(e => e.month).filter(Boolean)).size, biggest = list.reduce((a, e) => Number(e.amount) > Number(a.amount) ? e : a, list[0]);
+  const fmtD = d => { const x = parse(d); return `${x.getDate()} ${MON3[x.getMonth()]} ${x.getFullYear()}`; };
+  const years = {}; list.forEach(e => { const y = (e.month || e.date || "").slice(0, 4); if (y) years[y] = (years[y] || 0) + Number(e.amount); });
+  const yKeys = Object.keys(years).sort().reverse();
+  html += `<div class="card qsum"><div class="qt num"><small>₹</small>${inr(Math.round(total))}</div>
+    <div class="ql">on <b>${list.length} spend${list.length === 1 ? "" : "s"}</b> matching "${esc(q)}"${dates.length ? ` from ${fmtD(dates[0])}${dates.length > 1 && dates[0] !== dates[dates.length - 1] ? ` to ${fmtD(dates[dates.length - 1])}` : ""}` : ""}</div>
+    <div class="qgrid"><div><div class="k">Average spend</div><div class="v num">₹${inr(Math.round(total / list.length))}</div></div>
+      <div><div class="k">Per month</div><div class="v num">₹${inr(Math.round(total / Math.max(1, months)))}</div></div>
+      <div><div class="k">Biggest</div><div class="v num">₹${inr(Math.round(Number(biggest.amount)))}</div></div></div>
+    ${yKeys.length > 1 ? `<div class="qyears">${yKeys.map(y => `<span>${y} <b class="num">₹${inr(Math.round(years[y]))}</b></span>`).join("")}</div>` : ""}</div>`;
+  const cats = new Set(list.map(e => e.category));
+  if (cats.size > 1) html += catTotals(list, "mq-cat", ui.mqCat, "By category");
+  if (ui.mqCat) { list = list.filter(e => e.category === ui.mqCat);
+    html += `<div class="fbar"><span>${catIcon(ui.mqCat)} <b>${esc(ui.mqCat)}</b>: ${list.length} spend${list.length === 1 ? "" : "s"}, ₹${inr(Math.round(sumOf(list)))}</span><button data-act="mq-cat" data-v="${esc(ui.mqCat)}">Show all</button></div>`; }
+  // the spends, newest first, under a heading per month with that month's total
+  list = list.slice().sort((a, b) => (b.date || b.month || "").localeCompare(a.date || a.month || "") || Number(b.amount) - Number(a.amount));
+  const want = Math.max(150, ui.mqShow || 0), groups = new Map();
+  list.slice(0, want).forEach(e => { const g = e.month || ""; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(e); });
+  const monthTot = {}; list.forEach(e => { monthTot[e.month || ""] = (monthTot[e.month || ""] || 0) + Number(e.amount); });
+  html += `<div class="elist dens-b">`;
+  for (const [g, rows] of groups) {
+    html += `<div class="day-head"><span>${g ? mLabel(g) : "No date"}</span><span class="num">₹${inr(Math.round(monthTot[g]))}</span></div><div class="card">${rows.map(e => {
+      const d = e.date ? parse(e.date) : null;
+      return `<button class="erow" data-act="edit-spend" data-id="${esc(e.id)}" style="--cc:${catColor(e.category)}"><span class="ico">${catIcon(e.category)}</span>
+        <span class="grow"><span class="t">${esc(e.desc)}${e.paidBy === CARD ? '<span class="tag">Card</span>' : ""}${e.pending ? '<span class="tag wait">Not synced</span>' : ""}</span><span class="s">${d ? `${d.getDate()} ${MON3[d.getMonth()]} · ` : ""}${esc(e.category)}</span></span>
+        <span class="a num">₹${inr(e.amount)}</span></button>`; }).join("")}</div>`;
+  }
+  html += `</div>`;
+  if (list.length > want) html += `<button class="btn secondary block mt" data-act="mq-more">Show ${Math.min(150, list.length - want)} more of ${list.length - want} left</button>`;
+  return html;
 }
 
 function moneyMonthPicker() {
@@ -1607,6 +1707,10 @@ function demoMoney() {
     add(y, m0, 3, "Electricity bill", 1100 + rnd() * 600, "Bills & recharges");
     add(y, m0, 28, "Jio recharge", 799, "Bills & recharges");
     add(y, m0, 15, "Broadband", 589, "Bills & recharges");
+    add(y, m0, 9, "Netflix subscription", 649, "Bills & recharges", CARD);
+    add(y, m0, 18, "Spotify subscription", 119, "Bills & recharges");
+    if (m0 % 6 === 1) add(y, m0, 20, "YouTube Premium subscription, 6 months", 774, "Bills & recharges");
+    if (rnd() < .55) add(y, m0, 1 + Math.floor(rnd() * 28), pick(["Gave to brother Rahul", "Rahul (brother), college fees", "Lent to brother Rahul", "Brother's phone recharge"]), 500 + rnd() * 3500, pick(["Family support", "Family support", "Udhaar (borrowed/lent)", "Education"]));
     if (m0 % 2 === 0) add(y, m0, 1, "HP Gas cylinder", 905, "Bills & recharges");
     const prevCard = m.expenses.filter(e => e.month === mKey(new Date(y, m0 - 1, 1).getFullYear(), new Date(y, m0 - 1, 1).getMonth()) && e.paidBy === CARD).reduce((a, e) => a + e.amount, 0);
     if (prevCard) add(y, m0, 12, "ICICI card bill", prevCard, "Credit card bill");
@@ -1657,7 +1761,7 @@ const ui = {
   range: "month",
   yearHabit: "all",
   sheet: null,
-  mMonth: null, msub: "spends", donutSel: null, barSel: null, showTable: false, back: "today",
+  mMonth: null, msub: "spends", mq: "", mqRange: "all", mqCat: null, mCat: null, donutSel: null, barSel: null, showTable: false, back: "today",
 };
 
 function load() {
@@ -2902,6 +3006,12 @@ document.addEventListener("click", e => {
     case "edit-spend": { const e = allExpenses().find(x => String(x.id) === b.dataset.id); if (e) spendSheet(e); break; }
     case "edit-income": incomeSheet(); break;
     case "donut": ui.donutSel = ui.donutSel === v ? null : v; rerender(); break;
+    case "mcat": ui.mCat = ui.mCat === v ? null : v; rerender(); break;
+    case "mcat-all": ui.mCatAll = !ui.mCatAll; rerender(); break;
+    case "mq-cat": ui.mqCat = ui.mqCat === v ? null : v; ui.mqShow = 0; rerender(); break;
+    case "mq-range": ui.mqRange = v; ui.mqCat = null; ui.mqShow = 0; rerender(); break;
+    case "mq-more": ui.mqShow = Math.max(150, ui.mqShow || 0) + 150; rerender(); break;
+    case "mq-clear": { ui.mq = ""; ui.mqCat = null; ui.mqShow = 0; rerender(); const i = document.getElementById("msearch"); if (i) i.focus(); break; }
     case "bar": ui.barSel = v; rerender(); break;
     case "toggle-table": ui.showTable = !ui.showTable; rerender(); break;
     case "density": M().density = v; save(); rerender(); toast({ a: "Comfortable rows", b: "Compact rows", c: "Ledger rows" }[v]); break;
@@ -2995,6 +3105,10 @@ document.addEventListener("click", e => {
   }
 });
 document.addEventListener("input", e => {
+  if (e.target.id === "msearch") {
+    ui.mq = e.target.value; ui.mqCat = null; ui.mqShow = 0; const pos = e.target.selectionStart;
+    rerender(); const i = document.getElementById("msearch"); if (i) { i.focus(); i.setSelectionRange(pos, pos); }
+  }
   if (e.target.id === "jsearch") {
     ui.jq = e.target.value; ui.jShow = 0; const pos = e.target.selectionStart;
     rerender(); const i = document.getElementById("jsearch"); if (i) { i.focus(); i.setSelectionRange(pos, pos); }
@@ -4543,7 +4657,7 @@ document.addEventListener("keydown", e => {
   else if (k === "e") tab("money");
   else if (k === "s") click('nav [data-act="settings"]');
   else if (k === "n") used = ui.tab === "money" ? click('header [data-act="add-spend"]') : ui.tab === "journal" ? click('header [data-act="write"]') : click('[data-act="new-habit"]');
-  else if (k === "/" && ui.tab === "journal") { const s = document.getElementById("jsearch"); if (s) s.focus(); else used = false; }
+  else if (k === "/" && (ui.tab === "journal" || ui.tab === "money")) { const s = document.getElementById(ui.tab === "money" ? "msearch" : "jsearch"); if (s) s.focus(); else used = false; }
   else used = false;
   if (used) e.preventDefault();
 });
