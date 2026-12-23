@@ -39,6 +39,10 @@ You can check it works by opening that link in a browser: it should say *"Habits
 
 From then on it backs up by itself once a day (when you open or leave the app, if anything changed). **Back up now** does one straight away.
 
+## Check your passphrase now and then
+
+Open **Settings > Google Drive backup > Check my passphrase** and type it. The app downloads your newest backup and tries to open it with only what you typed, like a new phone would, then tells you what's inside. Nothing on the phone changes. The row shows the last time it worked. If it's wrong, see [Forgot the passphrase](#forgot-the-passphrase) while the phone still has your data.
+
 ## New phone? Getting it back
 
 1. Install Habits and open **Settings > Google Drive backup**.
@@ -61,9 +65,18 @@ On a new phone, restoring a backup also brings back its voice notes from Drive.
 
 **Prescription photos** from the health log are backed up the same way, into the same **Voice notes** folder. If your script already handles voice notes, it handles photos too, with nothing to update.
 
+## Forgot the passphrase
+
+Also for changing to a new one. Do this while your phone still has your data: old backups can only be opened with the old passphrase.
+
+1. In the app, open **Settings > Google Drive backup** and tap **Turn off** twice. Your data stays on the phone.
+2. Open **[script.google.com](https://script.google.com)** and click your **Habits backup** project. Copy the link from **Deploy > Manage deployments**, you'll need it in step 4.
+3. Pick `resetPassphrase` in the toolbar and press **Run**.
+4. Back in the app, paste the link, tap **Set up** and choose the new passphrase. If it says backups were found, tap **Keep this phone's data**.
+5. Tap **Check my passphrase** to make sure the new one opens the new backup.
+
 ## Good to know
 
-- **Forgot the passphrase or want a new one?** In the Apps Script editor pick `resetPassphrase` in the toolbar and press **Run**, then set up again in the app. Old backups can only be opened with the old passphrase.
 - **Keep more or fewer copies:** change `KEEP = 30` at the top of the script, save, then Deploy > Manage deployments > edit (pencil) > Version: New version > Deploy. The link stays the same.
 - **Free limits:** Apps Script and Drive's free 15 GB are far more than this needs.
 - Your app PIN and journal PIN aren't in the backup. Set them again on a new phone.

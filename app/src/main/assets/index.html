@@ -837,6 +837,9 @@ h2.sec-row small { margin-left: 0; }
 .pass-meter[data-lv="1"] i:nth-child(1) { background: var(--red); }
 .pass-meter[data-lv="2"] i:nth-child(-n+2) { background: #f2a600; }
 .pass-meter[data-lv="3"] i { background: var(--green); }
+.pass-result { padding: 14px 16px; font-size: 15px; line-height: 1.5; color: var(--ink2); }
+.pass-result > b:first-child { display: block; font-size: 17px; color: var(--ink); }
+.pass-result.ok > b:first-child { color: var(--green); } .pass-result.bad > b:first-child { color: var(--red); }
 .row.tight { min-height: 50px; padding-top: 10px; padding-bottom: 10px; }
 .click { cursor: pointer; }
 .list .field input[type=url] { text-align: left; color: var(--ink); font-size: 15px; }
@@ -3201,6 +3204,7 @@ document.addEventListener("click", e => {
     case "drive-guide": externalOpen = true; if (window.Android && Android.openUrl) Android.openUrl(DRIVE_GUIDE); else window.open(DRIVE_GUIDE, "_blank"); break;
     case "drive-now": driveBackup(true); break;
     case "drive-restore": requirePin("to restore a backup. It replaces what's on this phone.").then(ok => ok && driveRestoreList()); break;
+    case "drive-check": driveCheckSheet(); break;
     case "drive-auto": { const on = driveCfg().auto !== false; driveSet({ auto: !on, tried: 0 }); toast(on ? "Daily backup is off. Back up now still works." : "Daily backup is on"); rerender(); if (!on) driveAuto(); break; }
     case "drive-off":
       if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.querySelector(".meta").textContent = "Tap again to stop backing up to Drive"; break; }
@@ -4765,7 +4769,7 @@ function applyRestore(d) {
 }
 /* ---------- Google Drive backup (its own Apps Script web app, see drive-backup/ in the repo) ----------
    Settings live outside db, in localStorage "habits.drive", so they aren't synced, backed up or erased with the data:
-     {url, auth, salt, key, auto, last, hash, count, err, tried}
+     {url, auth, salt, key, auto, last, hash, count, err, tried, checked}
    Every upload is a normal .habits file (AES-GCM, PBKDF2-SHA256 310k), so a copy downloaded from Drive also
    opens with "Restore from backup". The phone keeps the derived key (not the passphrase) so daily backups need
    no typing. "auth" is the passphrase run through PBKDF2 with a different, fixed salt: the script keeps only its
@@ -4876,6 +4880,7 @@ async function driveConnect(url, btn) {
         if (d.salt && d.iter === BACKUP_ITER) { c.salt = d.salt; c.key = toB64(await pbkdf2Bits(pw, fromB64(d.salt), BACKUP_ITER)); }
       } catch (e) { /* keep this phone's own salt */ }
     }
+    if (res.fresh) lsSet(DREC, { ...drec(), up: {} });   // new passphrase, new key: voice notes and photos must go up again locked with it
     lsSet(DRIVE, { ...c, count: res.count || 0, last: res.latest && !res.fresh ? res.latest.created : 0 });
     if (!res.fresh && res.count) { rerender(); return driveFoundSheet(res, pw); }
     toast("Drive backup is on. Making the first backup…");
@@ -4956,6 +4961,96 @@ async function driveRestoreOne(id, pw) {
   if (!data) return;
   try { applyRestore(data); driveSet({ hash: null }); } catch (e) { toast("That backup couldn't be read"); }
 }
+/* ---- Check my passphrase ----
+   A practice restore: downloads the newest backup and opens it with only what was typed, the way a new phone would.
+   The key saved on this phone is never used to open it, and nothing on the phone is replaced.
+   Resolves to { right: it's the passphrase Drive is set up with, opened: it opens the newest backup, latest, data, files },
+   and throws when the check couldn't be done (no internet, no backup yet), which says nothing about the passphrase. */
+async function driveCheckPass(pw) {
+  const c = driveCfg();
+  const latest = ((await driveCall(c, { action: "list" })).backups || [])[0];
+  if (!latest) throw new Error("There's no backup in your Drive yet. Tap Back up now first.");
+  const text = (await driveCall(c, { action: "get", id: latest.id })).file;
+  const right = await driveAuth(pw) === c.auth;   // the script has just accepted c.auth, so this is what it will ask a new phone for
+  let d = null, key = null, data = null;
+  try {
+    d = JSON.parse(text);
+    key = await aesKey(pw, fromB64(d.salt), d.iter);
+    data = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(d.iv) }, key, fromB64(d.data))));
+    if (!Array.isArray(data.habits) || !data.log || typeof data.log !== "object") data = null;   // what applyRestore needs
+  } catch (e) { data = null; }
+  const files = data && right ? await driveCheckFiles(c, d.salt, key, data) : null;
+  return { right, opened: !!data, latest, data, files };
+}
+/* The voice notes and photos the backup mentions are separate files in Drive: are they all there, and do the first and
+   last of them open with the same key? Two are enough to notice older ones locked with an earlier passphrase. */
+async function driveCheckFiles(c, salt, key, data) {
+  const ids = [...(Array.isArray(data.journal) ? data.journal : []).flatMap(e => audioOf(e).map(a => a.id)), ...fixHealth(data.health).flatMap(e => hPhotos(e).map(p => p.id))];
+  if (!ids.length) return null;
+  try {
+    const have = {}; for (const r of (await driveCall(c, { action: "recList" })).recordings || []) have[r.id] = r;
+    const there = ids.filter(id => have[id]);
+    for (const id of new Set([there[0], there[there.length - 1]].filter(Boolean))) {
+      const g = await driveCall(c, { action: "recGet", id, part: 0, parts: have[id].parts });
+      const [v, s, iv, ct] = String(g.data || "").split(".");
+      try { if (v !== "v1" || s !== salt) throw 0; await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(iv) }, key, fromB64(ct)); }
+      catch (e) { return { total: ids.length, there: there.length, shut: true }; }
+    }
+    return { total: ids.length, there: there.length };
+  } catch (e) { return { total: ids.length, err: /Unknown action/i.test(e.message) ? "your Drive script is the older one, so they aren't in Drive. Update it from the Google Drive backup settings" : e.message }; }
+}
+function driveCheckResult(r) {
+  const when = `<b>${esc(fmtWhen(r.latest.created))}</b>`;
+  if (r.right && r.opened) {
+    const d = r.data, m = d.money || {}, n = a => Array.isArray(a) ? a.length : 0, f = r.files;
+    const spends = n(m.expenses) + n(m.sheetTx);
+    const inside = [plural(n(d.habits), "habit"), n(d.journal) === 1 ? "1 journal entry" : `${n(d.journal)} journal entries`, n(d.health) ? plural(n(d.health), "health log") : "", spends ? plural(spends, "spend") : ""].filter(Boolean).join(", ");
+    const files = !f ? "" : f.err ? `Voice notes and photos couldn't be checked: ${esc(f.err)}.`
+      : f.shut ? "But some voice notes or photos in Drive don't open with this passphrase. They may have been locked with an earlier one."
+      : f.there < f.total ? `But only ${f.there} of ${f.total} voice notes and photos are in Drive. Tap Back up now to send any that are still on this phone.`
+      : `Voice notes and photos: ${f.there} of ${f.total} are in Drive too.`;
+    return { ok: true, html: `<b>Yes, this passphrase works</b>It opened your newest backup, from ${when}. Inside: ${inside}.${files ? `<br>${files}` : ""}`,
+      hint: "To restore on a new phone you need this passphrase and your backup script's link. Keep both somewhere other than this phone." };
+  }
+  if (r.right) return { html: `<b>Right passphrase, but the backup didn't open</b>This is the passphrase your Drive backup is set up with, but the newest backup, from ${when}, can't be opened with it. Tap Back up now to make a fresh one, then check again.`, hint: "" };
+  if (r.opened) return { html: `<b>This is an older passphrase</b>It opens your newest backup, from ${when}, but Drive is now set up with a different one, and a new phone would ask for that. Tap Back up now, then check your current passphrase.`, hint: "" };
+  return { html: `<b>No, that's not the passphrase</b>It doesn't open your newest backup, from ${when}. Check capital letters and spaces, then try again.`,
+    hint: `Can't remember it? Everything is still on this phone, so you can choose a new passphrase now. <button data-sact="forgot" style="font-weight:700;text-decoration:underline;color:var(--ink)">See how</button>` };
+}
+function driveCheckSheet() {
+  if (!driveOn()) return;
+  openSheet(`<div class="sheet-bar"><button data-sact="cancel">Close</button><h3>Check passphrase</h3><button class="strong" data-sact="ok">Check</button></div>
+    <div class="hint" style="margin-top:0">Type your backup passphrase from memory or from where you wrote it down. The app downloads your newest backup and tries to open it with what you typed, like a new phone would. Nothing on this phone changes.</div>
+    <div class="list mt"><div class="field"><input type="password" id="dc1" placeholder="Passphrase" autocomplete="off" autocapitalize="none" spellcheck="false" style="text-align:left;color:var(--ink)"><button data-sact="show" style="color:var(--ink2);font-weight:600;padding:8px 0 8px 12px">Show</button></div></div>
+    <div id="dc-out" aria-live="polite"></div>`, el => {
+    const inp = el.querySelector("#dc1"), out = el.querySelector("#dc-out"), btn = el.querySelector('[data-sact="ok"]');
+    let busy = false;
+    const show = (html, cls, hint) => { out.innerHTML = `<div class="list mt"><div class="pass-result ${cls}">${html}</div></div>${hint ? `<div class="hint">${hint}</div>` : ""}`; };
+    setTimeout(() => inp.focus(), 300);
+    const check = async () => {
+      if (busy) return;
+      if (!inp.value) return inp.focus();
+      busy = true; btn.disabled = inp.disabled = true; btn.style.opacity = .4;
+      show("Downloading your newest backup and opening it…", "");
+      try {
+        const r = await driveCheckPass(inp.value), res = driveCheckResult(r);
+        if (res.ok) driveSet({ checked: Date.now() });
+        show(res.html, res.ok ? "ok" : "bad", res.hint);
+      } catch (e) { show(`<b>Couldn't check</b>${esc(e.message || String(e))}`, "", "This doesn't mean your passphrase is wrong. Try again in a while."); }
+      busy = false; btn.disabled = inp.disabled = false; btn.style.opacity = "";
+    };
+    inp.addEventListener("input", () => { out.innerHTML = ""; });
+    btn.addEventListener("click", check);
+    el.addEventListener("keydown", e => { if (e.key === "Enter" && e.target === inp) { e.preventDefault(); inp.blur(); check(); } });
+    el.addEventListener("click", e => {
+      const a = (e.target.closest("[data-sact]") || { dataset: {} }).dataset.sact;
+      if (a === "cancel") closeSheet();
+      if (a === "show") { const on = inp.type === "password"; inp.type = on ? "text" : "password"; e.target.textContent = on ? "Hide" : "Show"; }
+      if (a === "forgot") { externalOpen = true; if (window.Android && Android.openUrl) Android.openUrl(DRIVE_GUIDE + "#forgot-the-passphrase"); else window.open(DRIVE_GUIDE + "#forgot-the-passphrase", "_blank"); }
+    });
+    el._onClose = () => { inp.value = ""; if (!locked && ui.tab === "settings") setTimeout(() => { if (!sheetEl && !locked && ui.tab === "settings") rerender(); }, 300); };
+  });
+}
 /* asks for the password until it opens the file; a known key is tried first. null if cancelled. */
 async function decryptBackup(d, key, hint) {
   const open = async k => JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(d.iv) }, k, fromB64(d.data))));
@@ -4979,6 +5074,7 @@ function driveSettings() {
   if (on) {
     html += `<div class="list mt fold-body"><div class="status-card">${driveBusy ? "Backing up…" : `Last backup <b>${c.last ? timeAgo(c.last) : "not yet"}</b>`}${c.count ? `, <b>${c.count}</b> kept in your Drive` : ""}${c.err ? `<br><span style="color:var(--red)">${esc(c.err)}</span>` : ""}</div>
       ${driveRecSettings()}<div class="row tight click" data-act="drive-auto"><div class="grow"><div class="name">Back up every day</div><div class="meta">When you open or leave the app, if something changed since the last one</div></div><span class="toggle ${c.auto !== false ? "on" : ""}"></span></div>
+      <div class="row tight click" data-act="drive-check"><div class="grow"><div class="name">Check my passphrase</div><div class="meta">${c.checked ? `Last worked on ${esc(fmtWhen(c.checked))}` : "Make sure the one you remember really opens your backup"}</div></div><span class="chev">${ICON.chev}</span></div>
       <div class="row tight click" data-act="drive-off"><div class="grow"><div class="name" style="color:var(--red)">Turn off</div><div class="meta">Backups already in your Drive stay there</div></div></div></div>
       <div class="mt row-btns"><button class="btn" data-act="drive-now" ${driveBusy ? "disabled" : ""}>Back up now</button><button class="btn secondary" data-act="drive-restore">Restore</button></div>
       <div class="hint">Each backup is locked on this phone with your passphrase before it's sent, so Google only stores scrambled data. The last 30 are kept in the "Habits backups" folder. Voice notes and prescription photos go up once each, locked the same way, into its "Voice notes" folder.</div>`;
