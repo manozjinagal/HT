@@ -960,6 +960,7 @@ h2.sec-row small { margin-left: 0; }
   html.web .habit-card:hover { background: rgba(127,127,127,.04); }
   html.web .day-switch { max-width: 520px; }
   html.web .today-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr); gap: 36px; align-items: start; }
+  html.web .today-grid.st-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   html.web .today-grid > .t-side > h2.section:first-child { margin-top: 0; }
   html.web .t-side { position: sticky; top: 24px; }
   html.web .toast { bottom: 32px; left: calc(50% + var(--side) / 2); }
@@ -1078,7 +1079,7 @@ h2.sec-row small { margin-left: 0; }
   html.web .lock.signin .lock-brand { font-size: 64px; }
 }
 
-/* ---------- Today, page 2: to-do list and screen time ---------- */
+/* ---------- Today, page 2: screen time ---------- */
 .hbtns.col { flex-direction: column; align-items: flex-end; gap: 10px; }
 .pg-toggle { display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--sheet2); box-shadow: inset 0 0 0 1px var(--rule); }
 .pg-toggle button { position: relative; height: 30px; min-width: 38px; padding: 0 8px; border-radius: 6px; display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--ink3); font-size: 14px; font-weight: 600; }
@@ -1086,28 +1087,6 @@ h2.sec-row small { margin-left: 0; }
 .pg-toggle button span { display: none; }
 .pg-toggle button.on { background: var(--sheet); color: var(--ink); box-shadow: 0 0 0 1px var(--rule); }
 .pg-toggle button em { position: absolute; top: -6px; right: -6px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--hi); color: #1b2559; font-style: normal; font-size: 11px; font-weight: 800; line-height: 17px; text-align: center; }
-
-.todo-add { display: flex; align-items: center; gap: 12px; padding: 0 14px; min-height: 54px; border-bottom: 1px solid var(--rule); }
-.todo-add .plus { width: 26px; height: 26px; border-radius: 7px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--ink3); box-shadow: inset 0 0 0 1.5px dashed var(--rule); border: 1.5px dashed var(--ink3); }
-.todo-add .plus svg { width: 16px; height: 16px; }
-.todo-add:last-child { border-bottom: 0; }
-.todo-add input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font-size: 17px; padding: 14px 0; color: var(--ink); user-select: text; -webkit-user-select: text; }
-.todo-add input::placeholder { color: var(--ink3); }
-.todo { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 56px; position: relative; }
-.todo + .todo { border-top: 1px solid var(--rule); }
-.todo .box { width: 26px; height: 26px; border-radius: 7px; flex: none; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1.5px var(--ink3); color: transparent; transition: transform .1s ease; }
-.todo .box:active { transform: scale(.9); }
-.todo .box svg { width: 19px; height: 19px; }
-.todo.done .box { background: var(--ink); box-shadow: none; color: var(--paper); }
-.todo.done .box svg path { stroke-dasharray: 60; animation: draw .32s ease-out; }
-.todo .grow { flex: 1; min-width: 0; }
-.todo .t { font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.todo.done .t { color: var(--ink3); font-weight: 500; text-decoration: line-through; text-decoration-color: var(--ink3); }
-.todo .m { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; color: var(--ink2); margin-top: 2px; }
-.todo .m .tag { margin-left: 0; }
-.todo .m .late { color: var(--red); box-shadow: inset 0 0 0 1px var(--red); }
-.todo .when { font-size: 14px; color: var(--ink2); white-space: nowrap; }
-.todo .when.soon { color: var(--ink); font-weight: 700; background: linear-gradient(transparent 45%, var(--hi-soft) 45%, var(--hi-soft) 92%, transparent 92%); padding: 0 2px; }
 
 .st-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
 .st-head .amt { font-size: 46px; line-height: .9; font-weight: 800; font-stretch: 75%; letter-spacing: -.02em; white-space: nowrap; }
@@ -1151,10 +1130,8 @@ h2.sec-row small { margin-left: 0; }
   html.web .pg-toggle button { padding: 0 12px; }
   html.web .pg-toggle button span { display: inline; }
   html.web .hbtns.col { flex-direction: row-reverse; align-items: center; gap: 14px; }
-  html.web .todo:hover, html.web .app-row:hover { background: var(--sheet2); }
+  html.web .app-row:hover { background: var(--sheet2); }
 }
-.todo .grow { display: block; padding: 0; color: inherit; }
-.todo .when.past { color: var(--red); }
 .app-row { width: 100%; text-align: left; color: inherit; }
 .app-row:active { background: var(--sheet2); }
 .app-ic.real { background: transparent; overflow: hidden; }
@@ -2415,7 +2392,7 @@ function viewToday() {
   const title = isToday ? "Today" : k === key(addDays(parse(t), -1)) ? "Yesterday" : fmtLong(k);
   let html = `<header class="top"><div class="title-row"><div class="datehead"><div class="big num">${d.getDate()}</div>
     <div class="stack"><b>${title === fmtLong(k) ? WD_FULL[d.getDay()] : title}</b><span>${title === fmtLong(k) ? "" : WD_FULL[d.getDay()] + ", "}${MONTHS[d.getMonth()]} ${d.getFullYear()}</span></div></div>
-    <div class="hbtns col">${pageToggle()}<div class="hbtns"><button class="icon-btn plain gear" data-act="settings" aria-label="Settings">${ICON.gear}</button>${ui.tpage === "plan" ? `<button class="icon-btn" data-act="add-todo" aria-label="Add to-do">${ICON.plus}</button>` : `<button class="icon-btn" data-act="new-habit" aria-label="Add habit">${ICON.plus}</button>`}</div></div></div></header>`;
+    <div class="hbtns col">${pageToggle()}<div class="hbtns"><button class="icon-btn plain gear" data-act="settings" aria-label="Settings">${ICON.gear}</button><button class="icon-btn" data-act="new-habit" aria-label="Add habit">${ICON.plus}</button></div></div></div></header>`;
   html += `<div class="day-switch"><button class="icon-btn plain" data-act="day" data-v="-1" aria-label="Previous day">${ICON.left}</button>
     <div class="seg" style="flex:0 1 ${wideWeb() ? 760 : 220}px">${(wideWeb() ? [-6, -5, -4, -3, -2, -1, 0] : [-2, -1, 0]).map(o => { const kk = key(addDays(parse(t), o)), dd = parse(kk); return `<button class="${kk === k ? "on" : ""}" data-act="goto-day" data-v="${kk}">${o === 0 ? "Today" : o === -1 ? "Yesterday" : WD[dd.getDay()] + (wideWeb() ? ` <span class="num">${dd.getDate()}</span>` : "")}</button>`; }).join("")}</div>
     <button class="icon-btn plain" data-act="day" data-v="1" ${isToday ? 'disabled style="opacity:.3"' : ""} aria-label="Next day">${ICON.right}</button></div>`;
@@ -3166,10 +3143,6 @@ document.addEventListener("click", e => {
       break;
     case "new-habit": habitSheet(null); break;
     case "tpage": ui.tpage = v; window.scrollTo(0, 0); rerender(); if (v === "plan") screenRefresh(); break;
-    case "add-todo": { const i = document.getElementById("todoIn"); if (i) { i.scrollIntoView({ block: "center" }); i.focus(); } break; }
-    case "todo-tick": { const x = TD().find(t => t.id === v); if (x) { x.done = x.done === ui.day ? null : ui.day; save(); rerender(); } break; }
-    case "todo-edit": { const x = TD().find(t => t.id === v); if (x) todoSheet(x); break; }
-    case "todo-fold": ui.todoFold = !ui.todoFold; rerender(); break;
     case "apps-all": ui.appsAll = !ui.appsAll; rerender(); break;
     case "st-access": if (window.Android && Android.screenOpenAccess) Android.screenOpenAccess(); break;
     case "st-app": appLimitSheet(v); break;
@@ -4799,18 +4772,14 @@ window.onAppResume = () => {
 window.onAppResume.last = todayKey();
 
 
-/* ---------- Today, page 2: to-do list and screen time ----------
-   To-dos live in db.todos: { id, t (text), day (the day it's for), at ("20:00" or ""), list, done (day ticked, or null) }.
-   Anything not done carries over to the next days, tagged with the day it came from.
+/* ---------- Today, page 2: screen time ----------
    Screen time comes from Android's usage records (Usage access). The phone saves a summary for each day
    and the page copies it into db.screen.days, so it's kept for good, backed up and synced:
    { "2026-12-18": { t: minutes, u: unlocks, f: "06:42" first unlock, h: [24 minutes by hour], a: { pkg: [minutes, opens] } } }
    db.screen.apps holds each app's name and a small icon; db.screen.limits optional daily limits in minutes. */
 const PICON = {
-  todo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="6" height="6" rx="1.6"/><path d="M5.1 7.1l1.2 1.2 2-2.2"/><path d="M13 7h7.5"/><rect x="3.5" y="14" width="6" height="6" rx="1.6"/><path d="M13 17h7.5"/></svg>',
   phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>',
 };
-const TD = () => Array.isArray(db.todos) ? db.todos : (db.todos = []);
 function SC() {
   if (!db.screen || typeof db.screen !== "object") db.screen = {};
   const s = db.screen; if (!s.days) s.days = {}; if (!s.apps) s.apps = {}; if (!s.limits) s.limits = {};
@@ -4820,67 +4789,12 @@ const hm = m => (m = Math.round(m)) >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` 
 const hmBig = m => (m = Math.round(m)) >= 60 ? `${Math.floor(m / 60)}<small>h</small>${m % 60}<small>m</small>` : `${m}<small>m</small>`;
 const clock12 = s => { if (!s) return "–"; const [h, m] = s.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")}<small> ${h < 12 ? "am" : "pm"}</small>`; };
 
-/* ----- to-dos ----- */
-function todosOn(k) {
-  const order = x => (x.at || "99") + (x.ts || 0);
-  const all = TD().filter(x => x.day <= k && (!x.done || x.done >= k));
-  const open = all.filter(x => x.done !== k).sort((a, b) => order(a) < order(b) ? -1 : 1);
-  const done = all.filter(x => x.done === k);
-  return { all, open, done };
-}
-const openTodosToday = () => todosOn(todayKey()).open.length;
-function addTodo(text, k) {
-  const t = text.trim(); if (!t) return;
-  TD().push({ id: uid(), t, day: k, at: "", list: "", done: null, ts: Date.now() }); save();
-}
-const fmtAt = at => { if (!at) return ""; const [h, m] = at.split(":").map(Number); return `${h % 12 || 12}${m ? ":" + String(m).padStart(2, "0") : ""} ${h < 12 ? "am" : "pm"}`; };
 function pageToggle() {
-  const open = openTodosToday(), onPlan = ui.tpage === "plan";
+  const onPlan = ui.tpage === "plan";
   return `<div class="pg-toggle" role="tablist" aria-label="Today pages">
     <button role="tab" class="${onPlan ? "" : "on"}" data-act="tpage" data-v="habits" aria-selected="${!onPlan}" aria-label="Habits and spends" title="Habits and spends">${ICON.check}<span>Habits</span></button>
-    <button role="tab" class="${onPlan ? "on" : ""}" data-act="tpage" data-v="plan" aria-selected="${onPlan}" aria-label="To-do and screen time" title="To-do and screen time">${PICON.todo}<span>To-do</span>${!onPlan && open ? `<em class="num">${open}</em>` : ""}</button></div>`;
+    <button role="tab" class="${onPlan ? "on" : ""}" data-act="tpage" data-v="plan" aria-selected="${onPlan}" aria-label="Screen time" title="Screen time">${PICON.phone}<span>Screen time</span></button></div>`;
 }
-function todoSection(k) {
-  const { all, open, done } = todosOn(k), isT = k === todayKey(), nowHM = new Date().toTimeString().slice(0, 5);
-  const late = open.filter(x => x.day < k).length;
-  const row = x => `<div class="todo ${x.done === k ? "done" : ""}"><button class="box" data-act="todo-tick" data-v="${x.id}" aria-label="${x.done === k ? "Mark not done" : "Mark done"}">${ICON.check}</button>
-    <button class="grow" data-act="todo-edit" data-v="${x.id}" style="text-align:left"><div class="t">${esc(x.t)}</div>${x.list || x.day < k ? `<div class="m">${x.day < k ? `<span class="tag late">From ${x.day === key(addDays(parse(k), -1)) ? "yesterday" : addDays(parse(k), -7) < parse(x.day) ? WD[parse(x.day).getDay()] : fmtShort(x.day).replace(/ \d{4}$/, "")}</span>` : ""}${x.list ? `<span class="tag dim">${esc(x.list)}</span>` : ""}</div>` : ""}</button>
-    ${x.at && x.done !== k ? `<span class="when num ${isT && x.at >= nowHM && x.at <= key2(nowHM, 120) ? "soon" : isT && x.at < nowHM ? "past" : ""}">${fmtAt(x.at)}</span>` : ""}</div>`;
-  let h = `<div class="tally"><div class="line"><b>${!all.length ? (isT ? "Nothing to do yet" : "No to-dos this day") : !open.length ? "All done" : `${done.length} of ${all.length} done`}</b><span class="num">${late ? `${late} carried over` : ""}</span></div>
-    <div class="ticks">${[...done, ...open].map(x => `<i class="${x.done === k ? "d" : ""}" style="--hc:var(--ink)"></i>`).join("")}</div></div>`;
-  h += `<div class="card mt"><label class="todo-add"><span class="plus">${ICON.plus}</span><input id="todoIn" placeholder="${isT ? "Add a to-do" : "Add a to-do for " + (k > todayKey() ? WD_FULL[parse(k).getDay()] : "this day")}" enterkeyhint="done" autocomplete="off" maxlength="120"></label>`;
-  h += open.map(row).join("");
-  if (done.length) h += `<button class="row tight click fold-row" data-act="todo-fold" aria-expanded="${!!ui.todoFold}" style="border-top:1px solid var(--rule)"><div class="grow"><div class="name">Done</div><div class="meta">${done.length} ticked off ${isT ? "today" : "this day"}</div></div><span class="chevy ${ui.todoFold ? "open" : ""}">${ICON.down}</span></button>${ui.todoFold ? done.map(row).join("") : ""}`;
-  return h + `</div>${isT && !all.length ? `<div class="hint">Anything you don't finish moves to tomorrow on its own, marked with the day it came from. Tap a to-do to add a time or a list.</div>` : ""}`;
-}
-const key2 = (hhmm, addMin) => { const [h, m] = hhmm.split(":").map(Number), t = Math.min(23 * 60 + 59, h * 60 + m + addMin); return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; };
-function todoSheet(x) {
-  openSheet(`<div class="sheet-bar"><button data-sact="cancel">Cancel</button><h3>To-do</h3><button class="strong" data-sact="save">Save</button></div>
-    <div class="list"><div class="field"><input type="text" id="td-t" maxlength="120" value="${esc(x.t)}" placeholder="What needs doing"></div></div>
-    <div class="list mt"><div class="field"><label>Day</label><input type="date" id="td-day" value="${x.day}"></div>
-      <div class="field"><label>Time</label><input type="time" id="td-at" value="${x.at || ""}"></div>
-      <div class="field"><label>List</label><input type="text" id="td-list" maxlength="20" value="${esc(x.list || "")}" placeholder="Work, Home…" style="text-align:right;font-size:16px;font-weight:400;color:var(--ink2)"></div></div>
-    <div class="hint">Leave the time empty if it can happen any time that day. Not done by the end of the day? It moves to the next day on its own.</div>
-    <div class="mt2 row-btns">${x.done ? `<button class="btn secondary" data-sact="undo">Mark not done</button>` : ""}<button class="btn danger" data-sact="delete">Delete</button></div>`, el => {
-    el.addEventListener("click", e => {
-      const b = e.target.closest("[data-sact]"); if (!b) return;
-      const a = b.dataset.sact;
-      if (a === "cancel") return closeSheet();
-      if (a === "undo") { x.done = null; save(); closeSheet(); return rerender(); }
-      if (a === "delete") {
-        if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = "Tap again to delete"; return; }
-        db.todos = TD().filter(y => y.id !== x.id); save(); closeSheet(); toast("To-do deleted"); return rerender();
-      }
-      if (a === "save") {
-        const t = el.querySelector("#td-t").value.trim(); if (!t) { toast("Write what needs doing"); return; }
-        x.t = t; x.day = el.querySelector("#td-day").value || x.day; x.at = el.querySelector("#td-at").value || ""; x.list = el.querySelector("#td-list").value.trim();
-        if (x.done && x.done < x.day) x.done = x.day;
-        save(); closeSheet(); rerender();
-      }
-    });
-  });
-}
-
 /* ----- screen time data ----- */
 function stDay(k) {
   const d = SC().days[k]; if (!d) return null;
@@ -4930,7 +4844,7 @@ function screenOffCard() {
   if (canReadScreen()) return `<h2 class="section">Screen time</h2><div class="card pad st-off"><div class="card-title">See where your time goes</div>
     <div class="card-sub">Habits can show how long you spend on your phone each day, on which apps, and how often you unlock it. Android asks you to allow this once, under Usage access. Nothing leaves your phone except to your own backup and sync.</div>
     <button class="btn" data-act="st-access">${PICON.phone} Turn on Usage access</button></div>`;
-  return `<h2 class="section">Screen time</h2><div class="card pad empty-state">Screen time comes from the Habits app on your phone. Turn it on there (Today, the to-do page) and it shows up here after the next sync.</div>`;
+  return `<h2 class="section">Screen time</h2><div class="card pad empty-state">Screen time comes from the Habits app on your phone. Turn it on there (Today, the screen time page) and it shows up here after the next sync.</div>`;
 }
 function screenHero(k, s) {
   const y = stDay(key(addDays(parse(k), -1))), diff = y ? s.total - y.total : 0, isT = k === todayKey();
@@ -4977,9 +4891,8 @@ function viewPlan(k) {
   if (!access && !s) st = screenOffCard();
   else if (!s) st = `<h2 class="section">Screen time</h2><div class="card pad empty-state">${k > todayKey() ? "This day hasn't happened yet." : k < (stFirstDay() || todayKey()) ? "Screen time wasn't being saved yet on this day." : "Nothing saved for this day."}</div>` + screenWeek(k);
   const top = x => x.replace('class="section sec-row"', 'class="section sec-row" style="margin-top:0"').replace('<h2 class="section">', '<h2 class="section" style="margin-top:0">');
-  if (wideWeb()) return `<div class="today-grid dash"><div class="t-main"><h2 class="section sec-row" style="margin-top:0">To-do</h2>${todoSection(k)}</div>
-    <div class="t-dash">${st ? top(st) : top(screenHero(k, s)) + screenWeek(k)}</div><div class="t-side">${s ? top(screenApps(k, s)) : ""}</div></div>`;
-  return todoSection(k) + (st || screenHero(k, s) + screenApps(k, s) + screenWeek(k));
+  if (wideWeb()) return `<div class="today-grid st-grid"><div class="t-main">${st ? top(st) : top(screenHero(k, s)) + screenWeek(k)}</div><div class="t-side">${s ? top(screenApps(k, s)) : ""}</div></div>`;
+  return st || screenHero(k, s) + screenApps(k, s) + screenWeek(k);
 }
 function appLimitSheet(pkg) {
   const S = SC(), cur = S.limits[pkg] || 0, t = todayKey();
@@ -5099,22 +5012,9 @@ function insightsScreen() {
   return html;
 }
 document.addEventListener("change", e => { if (e.target.matches && e.target.matches('[data-act="st-heat-app"]')) { ui.stApp = e.target.value; rerender(); } });
-document.addEventListener("keydown", e => {
-  if (e.key === "Enter" && e.target.id === "todoIn") {
-    e.preventDefault(); e.stopPropagation();
-    const v = e.target.value; if (!v.trim()) return;
-    addTodo(v, ui.day); rerender();
-    setTimeout(() => { const i = document.getElementById("todoIn"); i && i.focus(); }, 0);
-  }
-}, true);
-
-/* sample to-dos and screen time for "Try with sample data" */
+/* sample screen time for "Try with sample data" */
 function demoPlan(keepScreen) {
-  const t = parse(todayKey()), k = o => key(addDays(t, o)), now = Date.now();
-  db.todos = [
-    ["Send invoice to Rahul's team", -2, "", "Work"], ["Pay electricity bill", 0, "18:00", "Home", 0], ["Call Mom", 0, "20:00", ""], ["Book car service for Saturday", 0, "", "Car"],
-    ["Renew gym membership", -1, "", "Health"], ["Pick up dry cleaning", 0, "", "", 0], ["Back up phone photos to Drive", 0, "", "Home"], ["Reply to landlord", -1, "", "", -1], ["Order water filter", -3, "", "Home", -2],
-  ].map(([tx, d, at, list, done], i) => ({ id: uid(), t: tx, day: k(d), at, list, done: done == null ? null : k(done), ts: now + i }));
+  const t = parse(todayKey()), k = o => key(addDays(t, o));
   if (keepScreen) return;
   const apps = [["com.instagram.android", "Instagram", 68, 34, .5], ["com.google.android.youtube", "YouTube", 52, 9, -.3], ["com.whatsapp", "WhatsApp", 41, 46, .1], ["com.android.chrome", "Chrome", 27, 18, -.2],
     ["com.spotify.music", "Spotify", 19, 6, .2], ["com.twitter.android", "X", 14, 12, .8], ["com.google.android.gm", "Gmail", 11, 15, 0], ["com.amazon.kindle", "Kindle", 9, 2, -.5],
