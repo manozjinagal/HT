@@ -16,6 +16,7 @@ import android.os.PowerManager;
 
 import com.manoz.habits.MainActivity;
 import com.manoz.habits.R;
+import com.manoz.habits.photo.Photos;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -237,6 +238,7 @@ public class LanService extends Service {
             int q = target.indexOf('?');
             if (q >= 0) { path = target.substring(0, q); query = target.substring(q + 1); }
             if (method.equals("GET") && path.startsWith("/api/rec/")) { serveRecording(sock, path, query, token, range); return; }
+            if (method.equals("GET") && path.startsWith("/api/photo/")) { servePhoto(sock, path, query, token); return; }
             route(sock, method, path, query, token, new String(body, 0, got, StandardCharsets.UTF_8));
         } catch (Exception ignored) { }
     }
@@ -282,8 +284,28 @@ public class LanService extends Service {
                 json(s, r > 0 ? 200 : 409, r > 0 ? "{\"rev\":" + r + "}" : "{\"error\":\"changed\"}");
                 return;
             }
+            // Prescription photos added or removed on the laptop; the picture arrives as base64 JPEG.
+            if (path.startsWith("/api/photo/") && (method.equals("PUT") || method.equals("DELETE"))) {
+                String id = path.substring("/api/photo/".length());
+                boolean ok = false;
+                if (method.equals("DELETE")) ok = Photos.delete(this, id);
+                else try { ok = Photos.saveNew(this, id, android.util.Base64.decode(body, android.util.Base64.DEFAULT)); } catch (Exception ignored) { }
+                json(s, ok ? 200 : 404, ok ? "{\"ok\":true}" : "{\"error\":\"photo\"}");
+                return;
+            }
         }
         send(s, 404, "text/plain", "Not found".getBytes());
+    }
+
+    /** Sends a prescription photo to the laptop. An <img> can't add headers, so the token comes in the link. */
+    private void servePhoto(Socket s, String path, String query, String token) throws Exception {
+        if (token.isEmpty()) for (String kv : query.split("&")) if (kv.startsWith("t=")) token = kv.substring(2);
+        if (token.isEmpty() || !tokens(this).contains(token)) { json(s, 401, "{\"error\":\"Not paired\"}"); return; }
+        lastSeen.put(token, System.currentTimeMillis());
+        String id = path.substring("/api/photo/".length());
+        java.io.File f = Photos.file(this, id);
+        if (f == null || !f.isFile()) { send(s, 404, "text/plain", "Not on the phone".getBytes()); return; }
+        send(s, 200, "image/jpeg", java.nio.file.Files.readAllBytes(f.toPath()));
     }
 
     /** Streams a journal voice note to the laptop's audio player. The player can't add headers,

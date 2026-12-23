@@ -192,6 +192,17 @@ module.exports = [
     text: "In Wi-Fi mode the laptop plays voice notes straight from the phone: the phone's little server streams the file, with seeking, only to paired laptops. Recording happens on the phone.",
     file: LAN, find: "private void serveRecording(", lines: 12, tags: "voice note laptop wifi stream play" },
 
+  { id: "health-view", section: "Journal tab", title: "Health log",
+    text: "The second page of Journal: problems you're still having at the top, then search, the problems that keep coming back, and past entries by year. On a laptop the open entry sits beside the list. The data is db.health.",
+    file: APP, find: "function viewHealth() {", lines: 12, tags: "health medicine doctor illness fever log" },
+  { id: "health-form", section: "Journal tab", title: "Health log: the add and edit form",
+    text: "What happened and the date are required, the rest is optional. If you've had the same problem before, a yellow note says what helped last time. A half-written entry is kept if the journal locks or Android closes the app while the camera is open.",
+    file: APP, find: "function hSheet(e, st) {", lines: 14, tags: "health add edit medicine doctor form draft" },
+  { id: "health-photos", section: "Journal tab", title: "Prescription photos",
+    text: "Photos are files on the phone (app storage, photos/<id>.jpg), turned upright and shrunk to at most 2000 px on the longer side. The data only keeps each photo's id and size. Drive backup uploads each one once, encrypted, with the voice notes.",
+    how: "MAX_SIDE sets the size; the number in compress() is the JPEG quality.",
+    file: "app/src/main/java/com/manoz/habits/photo/Photos.java", find: "private static final int MAX_SIDE", lines: 1, tags: "health prescription photo camera gallery image size" },
+
   // ---------------- Insights ----------------
   { id: "insights-view", section: "Month: Insights", title: "How Insights is built",
     text: "Insights is the fourth view in the Month tab, after Timeline. insightsBody() lays out the three numbers, then the charts: completion over time, by habit, streaks, best weekdays and the 12-month heatmap.",

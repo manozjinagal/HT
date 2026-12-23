@@ -455,6 +455,104 @@ select.pill { appearance: none; -webkit-appearance: none; background: transparen
 .jstats b { color: var(--ink); font-weight: 700; }
 mark { background: var(--hi-soft); color: inherit; border-radius: 2px; }
 
+/* ---------- Journal, page 2: health log ---------- */
+.pg-toggle.jv { margin: 2px 0 14px; }
+.pg-toggle.jv button span { display: inline; }
+.h-now { position: relative; padding: 16px; margin: 0 0 14px; }
+.h-now .k { font-size: 14px; color: var(--ink2); }
+.h-now .t { display: block; width: 100%; text-align: left; font-size: 28px; font-weight: 800; font-stretch: 75%; line-height: 1.05; margin: 2px 0 6px; }
+.h-now .t em { font-style: normal; background: linear-gradient(transparent 52%, var(--hi-soft) 52%, var(--hi-soft) 94%, transparent 94%); padding: 0 3px; margin-left: -3px; }
+.h-now .m { font-size: 15px; color: var(--ink2); margin-bottom: 14px; }
+.h-now .btn { padding: 10px 18px; font-size: 15px; }
+.h-picks { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.h-picks button { padding: 7px 12px; border-radius: 17px; font-size: 14px; font-weight: 600; color: var(--ink2); background: var(--sheet); box-shadow: inset 0 0 0 1px var(--rule); }
+.h-picks button b { color: var(--ink3); font-weight: 600; margin-left: 4px; }
+.h-picks button.on { background: var(--ink); color: var(--paper); box-shadow: none; }
+.h-picks button.on b { color: inherit; opacity: .7; }
+.h-sum { padding: 16px; margin: 12px 0 0; }
+.h-sum h3 { margin: 0; font-size: 26px; font-weight: 800; font-stretch: 75%; line-height: 1.05; }
+.h-sum .s { font-size: 15px; color: var(--ink2); margin-top: 4px; }
+.h-sum .hh { font-size: 14px; font-weight: 700; margin: 14px 0 2px; }
+.h-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; font-size: 15px; width: 100%; text-align: left; }
+.h-line + .h-line { border-top: 1px solid var(--rule); }
+.h-line > span:first-child { font-weight: 600; min-width: 0; }
+.h-line > span:last-child { color: var(--ink2); font-size: 14px; flex: none; }
+.h-ok { color: #14783a; font-weight: 700; } .h-mid { color: var(--ink2); font-weight: 700; } .h-no { color: var(--red); font-weight: 700; }
+:root[data-theme="dark"] .h-ok { color: #5cd98a; }
+.h-list .jrow .jd span { font-size: 13px; }
+.h-list .jrow .jm { color: var(--ink2); }
+.h-list .jrow .jp { -webkit-line-clamp: 1; }
+.h-d h2.ht { font-size: 38px; font-weight: 800; font-stretch: 75%; line-height: 1; margin: 4px 0 6px; }
+.h-d .hs { color: var(--ink2); font-size: 15px; }
+.h-d .hdesc { font-size: 17px; line-height: 1.5; margin: 16px 0 0; max-width: 62ch; white-space: pre-line; user-select: text; -webkit-user-select: text; }
+.h-med { display: flex; align-items: center; gap: 12px; padding: 12px 16px; width: 100%; text-align: left; }
+.h-med + .h-med { border-top: 1px solid var(--rule); }
+.h-med .grow { flex: 1; min-width: 0; }
+.h-med .n { font-weight: 600; } .h-med .d { font-size: 14px; color: var(--ink2); }
+.h-med .r { font-size: 14px; flex: none; }
+button.h-med:active, button.h-line:active { background: var(--sheet2); }
+.h-d h2.section { margin-top: 22px; }
+.h-side { display: none; }
+/* add / edit sheet */
+.h-what { width: 100%; border: 0; border-bottom: 1px solid var(--rule); background: none; outline: none; font-size: 32px; font-weight: 800; font-stretch: 75%; padding: 4px 2px 10px; }
+.h-what::placeholder, .h-ta::placeholder { color: var(--ink3); }
+.h-ta { width: 100%; border: 1px solid var(--rule); border-radius: 10px; background: var(--sheet); padding: 12px 14px; font-size: 16px; line-height: 1.45; min-height: 84px; resize: vertical; outline: none; display: block; }
+.h-ta:focus, .h-add:focus-within { border-color: var(--accent); }
+.h-last { margin: 12px 0 0; padding: 11px 14px; border-radius: 8px; background: var(--hi-soft); font-size: 15px; }
+.h-opt { font-size: 14px; color: var(--ink2); margin: 20px 2px 0; padding-top: 16px; border-top: 1px dashed var(--rule); }
+.h-add { display: flex; align-items: center; border: 1px solid var(--rule); border-radius: 10px; background: var(--sheet); padding: 0 6px 0 14px; }
+.h-add input { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 12px 0; font-size: 16px; }
+.h-add input::placeholder { color: var(--ink3); }
+.h-add button { padding: 8px 12px; font-weight: 700; color: var(--accent); font-size: 15px; }
+.h-em { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; }
+.h-em .top1 { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.h-em .top1 b { font-size: 17px; } .h-em .top1 button { color: var(--ink2); font-size: 14px; padding: 6px 0 6px 10px; }
+.h-em input { width: 100%; border: 0; background: none; outline: none; padding: 4px 0 10px; font-size: 15px; color: var(--ink2); }
+.h-em input::placeholder { color: var(--ink3); }
+.h-help { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.h-help > span { font-size: 14px; color: var(--ink2); margin-right: 4px; }
+.h-help button { padding: 6px 12px; border-radius: 16px; font-size: 14px; font-weight: 600; color: var(--ink2); box-shadow: inset 0 0 0 1px var(--rule); }
+.h-help button.on { background: var(--ink); color: var(--paper); box-shadow: none; }
+.h-when { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.h-when button, .h-when label { padding: 9px 14px; border-radius: 20px; font-size: 15px; font-weight: 600; color: var(--ink2); background: var(--sheet); box-shadow: inset 0 0 0 1px var(--rule); position: relative; }
+.h-when .on { background: var(--ink); color: var(--paper); box-shadow: none; }
+.h-when label input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.h-when label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (min-width: 960px) and (hover: hover) {
+  html.web .h-split { display: grid; grid-template-columns: 420px minmax(0, 760px); gap: 48px; align-items: start; }
+  html.web .h-side { display: block; position: sticky; top: 0; max-height: 100vh; overflow-y: auto; padding: 34px 2px 40px; }
+  html.web .h-side > .card { padding: 32px 36px 34px; }
+  html.web .h-d .card .card, html.web .h-d .list { background: transparent; }
+  html.web .h-list .jrow:hover, html.web button.h-med:hover, html.web button.h-line:hover { background: var(--sheet2); }
+  html.web .h-list .jrow.sel { background: var(--hi-soft); box-shadow: inset 3px 0 0 var(--hi); }
+  html.web .h-picks button:not(.on):hover { box-shadow: inset 0 0 0 1px var(--ink2); }
+}
+.sheet-modal:has(.h-d, #h-what, #hb) .sheet-bar { position: sticky; top: -8px; z-index: 2; background: var(--paper); padding: 6px 0; margin-bottom: 8px; }
+.h-ph { display: flex; flex-wrap: wrap; gap: 10px; }
+.h-ph + .h-phb { margin-top: 10px; }
+.h-ph > div { position: relative; }
+.h-ph .im { display: block; width: 104px; height: 132px; border-radius: 8px; overflow: hidden; border: 1px solid var(--rule); background: var(--sheet2); }
+.h-ph .im img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.h-ph .rm { position: absolute; top: 0; right: 0; width: 40px; height: 40px; display: flex; align-items: flex-start; justify-content: flex-end; padding: 5px; }
+.h-ph .rm i { width: 26px; height: 26px; border-radius: 13px; background: var(--ink); color: var(--paper); display: flex; align-items: center; justify-content: center; }
+.h-ph .rm svg { width: 14px; height: 14px; }
+.h-phb { display: flex; gap: 8px; }
+.h-phb label { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 10px; border-radius: 10px; border: 1.5px dashed var(--ink3); background: var(--sheet); font-size: 15px; font-weight: 600; position: relative; cursor: pointer; text-align: center; }
+.h-phb svg { width: 20px; height: 20px; flex: none; }
+.h-phb input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+.h-phb label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.h-list .jm svg { width: 14px; height: 14px; vertical-align: -2px; margin: 0 3px 0 8px; }
+.h-view { position: fixed; inset: 0; z-index: 80; background: rgba(8, 13, 30, .94); display: flex; flex-direction: column; color: #fff; }
+.h-view .bar { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; font-size: 15px; }
+.h-view .bar button { font-weight: 700; padding: 10px 4px; min-width: 60px; text-align: right; }
+.h-view .pic { flex: 1; min-height: 0; overflow: auto; display: flex; padding: 0 14px 18px; }
+.h-view img { margin: auto; max-width: 100%; max-height: 100%; border-radius: 6px; cursor: zoom-in; }
+.h-view .pic.big { display: block; } .h-view .pic.big img { max-width: none; max-height: none; width: 220%; cursor: zoom-out; }
+@media (min-width: 960px) and (hover: hover) { html.web .h-view .pic.big img { width: 110%; } }
+.h-ph .im.gone { display: flex; align-items: center; justify-content: center; text-align: center; font-size: 13px; color: var(--ink2); padding: 8px; }
+.h-phb button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 10px; border-radius: 10px; border: 1.5px dashed var(--ink3); background: var(--sheet); font-size: 15px; font-weight: 600; }
+.h-phb button:active { background: var(--sheet2); }
+
 /* journal days: a yellow dot on the Year and Sheet grids, like the calendar's */
 .ysheet td.c.j { position: relative; }
 .ysheet td.c.j::after { content: ""; position: absolute; top: 1px; right: 0; width: 6px; height: 6px; border-radius: 3px; background: var(--gh4, #2da44e); box-shadow: 0 0 0 1.5px var(--sheet); pointer-events: none; }
@@ -1821,24 +1919,31 @@ const ui = {
   day: todayKey(),
   y: now.getFullYear(), m: now.getMonth(),
   monthView: "grid",
+  jview: "writing", hq: "", hsel: null,
   range: "month",
   yearHabit: "all",
   sheet: null,
   mMonth: null, msub: "spends", mq: "", mqOpen: false, mqRange: "all", mqCat: null, donutSel: null, barSel: null, showTable: false, back: "today",
 };
 
+// Entries that can't be shown are dropped, and missing parts filled in, so older or edited backups still open.
+function fixHealth(l) {
+  return (Array.isArray(l) ? l : []).filter(e => e && typeof e.id === "string" && typeof e.what === "string" && /^\d{4}-\d{2}-\d{2}$/.test(e.start))
+    .map(e => ({ ...e, end: e.end || null, note: e.note || "", doc: e.doc || "", meds: (Array.isArray(e.meds) ? e.meds : []).filter(m => m && typeof m.n === "string"), photos: (Array.isArray(e.photos) ? e.photos : []).filter(p => p && typeof p.id === "string") }));
+}
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(STORE));
     if (d && Array.isArray(d.habits)) {
       d.log = d.log || {};
       d.journal = Array.isArray(d.journal) ? d.journal : [];
+      d.health = fixHealth(d.health);
       d.settings = Object.assign({ theme: "system", weekStart: 1 }, d.settings || {});
       d.money = fixMoney(d.money);
       return d;
     }
   } catch (e) { /* fall through */ }
-  return { habits: [], log: {}, journal: [], settings: { theme: "system", weekStart: 1 }, money: emptyMoney(), fresh: true };
+  return { habits: [], log: {}, journal: [], health: [], settings: { theme: "system", weekStart: 1 }, money: emptyMoney(), fresh: true };
 }
 let saveVer = 0;
 function save() { saveVer++; delete db.fresh; localStorage.setItem(STORE, JSON.stringify(db)); pushWidgets(); cloudSoon(); }
@@ -1912,7 +2017,7 @@ async function cloudSignOut() {
   if (isWeb) { await cloudSync(); if (cloud.error) { toast("Couldn't save your latest changes, so you're still signed in. " + cloud.error); return false; } }
   try { await cloudFetch("/auth/v1/logout", { method: "POST" }); } catch (e) { /* signing out locally is what matters */ }
   lsSet(CLOUD_SESSION, null); lsSet(CLOUD_BASE, null); lsSet(CLOUD_META, null); cloud.last = 0; cloud.error = "";
-  if (isWeb) { localStorage.removeItem(STORE); location.reload(); }   // a browser may be shared: leave nothing behind
+  if (isWeb) { localStorage.removeItem(STORE); lsSet(HDRAFT, null); location.reload(); }   // a browser may be shared: leave nothing behind
   return true;
 }
 
@@ -1923,7 +2028,7 @@ function syncable(d) {
   if (out.money) delete out.money.queue;
   return out;
 }
-const isEmptyData = d => !d || (!(d.habits || []).length && !(d.journal || []).length && !((d.money || {}).expenses || []).length && !((d.money || {}).sync));
+const isEmptyData = d => !d || (!(d.habits || []).length && !(d.journal || []).length && !(d.health || []).length && !((d.money || {}).expenses || []).length && !((d.money || {}).sync));
 // Key order changes on the way through the database, so compare with sorted keys.
 const canon = v => JSON.stringify(v, (k, x) => isObj(x) ? Object.keys(x).sort().reduce((o, kk) => (o[kk] = x[kk], o), {}) : x);
 const same = (a, b) => canon(a) === canon(b);
@@ -1963,7 +2068,7 @@ function merge3(base, mine, theirs, path = "") {
 }
 function applyCloudData(d) {
   const keep = { security: db.security, journalSec: db.journalSec, queue: M().queue };
-  db = { ...d, habits: Array.isArray(d.habits) ? d.habits : [], log: d.log || {}, journal: Array.isArray(d.journal) ? d.journal : [],
+  db = { ...d, habits: Array.isArray(d.habits) ? d.habits : [], log: d.log || {}, journal: Array.isArray(d.journal) ? d.journal : [], health: fixHealth(d.health),
     settings: Object.assign({ theme: "system", weekStart: 1 }, d.settings || {}), money: fixMoney(d.money) };
   if (keep.security) db.security = keep.security;
   if (keep.journalSec) db.journalSec = keep.journalSec;
@@ -2077,7 +2182,7 @@ function cloudSettings() {
   return html + `<div class="list"><div class="status-card">Signed in as <b>${esc(s.email || "you")}</b><br>${cloud.busy ? "Syncing…" : cloud.last ? `Last synced <b>${timeAgo(cloud.last)}</b>` : "Not synced yet"}
       ${cloud.error ? `<br><span style="color:var(--red)">${esc(cloud.error)}</span>` : ""}</div></div>
     <div class="mt row-btns"><button class="btn" data-act="cloud-sync">Sync now</button><button class="btn danger" data-act="cloud-signout">Sign out</button></div>
-    <div class="hint">Habits, journal and money sync with your account. PIN locks stay on each device.${isWeb ? " Signing out removes your data from this browser; it stays safe in your account." : ""}</div>`;
+    <div class="hint">Habits, journal, health and money sync with your account. PIN locks stay on each device.${isWeb ? " Signing out removes your data from this browser; it stays safe in your account." : ""}</div>`;
 }
 async function cloudAction(a, btn) {
   const val = id => ((document.getElementById(id) || {}).value || "").trim();
@@ -2134,7 +2239,7 @@ async function lanAction(a) {
   else if (a === "lan-disconnect") {
     await cloudSync();
     if (cloud.error) return toast("Couldn't save your latest changes to the phone. " + cloud.error);
-    localStorage.removeItem(LAN_TOKEN); localStorage.removeItem(LAN_BASE); localStorage.removeItem(STORE); location.reload();
+    localStorage.removeItem(LAN_TOKEN); localStorage.removeItem(LAN_BASE); localStorage.removeItem(STORE); lsSet(HDRAFT, null); location.reload();
   }
 }
 function showPair(msg) {
@@ -2237,9 +2342,9 @@ function applyWidgetMarks() {
 window.openFromWidget = target => {
   if (target === "recorder") { if (!RS) resumeRecordingIfAny(); return; }
   if (locked) { ui.pendingOpen = target; return; }
-  closeWriter(true); closeSheet(true);
+  closeWriter(true); hStash(); closeSheet(true);
   const now = new Date(); ui.y = now.getFullYear(); ui.m = now.getMonth(); ui.day = todayKey();
-  if (target === "journal") ui.tab = "journal";
+  if (target === "journal") { ui.tab = "journal"; ui.jview = "writing"; }
   else if (target === "write") { ui.tab = "today"; render(); return openWriter(null, todayKey()); }
   else if (target === "money") { ui.tab = "money"; ui.msub = "spends"; ui.mMonth = curMonth(); }
   else if (target === "add-spend") { ui.tab = "money"; ui.msub = "spends"; ui.mMonth = curMonth(); render(); return spendSheet(null, todayKey()); }
@@ -2334,7 +2439,7 @@ function render() {
   const keepY = window.scrollY;
   const gw = document.querySelector(".grid-wrap"), keepX = gw ? gw.scrollLeft : null;
   const views = { today: viewToday, month: viewMonth, journal: viewJournal, insights: () => { ui.tab = "month"; ui.monthView = "insights"; return viewMonth(); }, money: viewMoney, settings: viewSettings, habits: viewSettings };
-  const split = ui.tab === "journal" && wideWeb() && !journalLocked();
+  const split = ui.tab === "journal" && ui.jview !== "health" && wideWeb() && !journalLocked();
   document.body.classList.toggle("jsplit", split);
   document.body.classList.remove("jheatcol");
   document.body.classList.toggle("narrow", ui.tab === "settings" || ui.tab === "habits" || (ui.tab === "month" && ui.monthView === "timeline"));
@@ -2357,6 +2462,7 @@ function render() {
   const yw = document.querySelector(".year-wrap"); if (yw) yw.scrollLeft = yw.scrollWidth;
   if (render.sameView) window.scrollTo(0, keepY);
   render.sameView = false;
+  hResume();
 }
 function rerender() { render.sameView = true; render(); }
 
@@ -2465,14 +2571,15 @@ function thoughtsSection(k) {
 /* ----- Journal ----- */
 function viewJournal() {
   if (journalLocked()) return `<header class="top"><div class="title-row"><div><h1>Journal</h1></div><div class="hbtns"><button class="icon-btn plain gear" data-act="settings" aria-label="Settings">${ICON.gear}</button></div></div></header>
-    <div class="jlock"><div class="jlock-ic">${ICON.lock}</div><b>Your journal is locked</b><p>It has its own PIN, so anyone you let into the app can see your habits and money but not what you write.</p>
+    <div class="jlock"><div class="jlock-ic">${ICON.lock}</div><b>Your journal is locked</b><p>It has its own PIN, so anyone you let into the app can see your habits and money but not your writing or health log.</p>
     <button class="btn" data-act="journal-unlock">${journalBio() ? ICON.finger : ""}<span>Unlock journal</span></button></div>`;
+  if (ui.jview === "health") return viewHealth();
   const t = todayKey(), q = (ui.jq || "").trim().toLowerCase(), X = jIndex();
   const all = X.sorted;
   const now = new Date(), ms = monthStartKey(now.getFullYear(), now.getMonth());
   let daysThisMonth = 0; for (const k of X.byDate.keys()) if (k >= ms) daysThisMonth++;
   let html = `<header class="top"><div class="title-row"><div><h1>Journal</h1></div>
-    <div class="hbtns"><button class="icon-btn plain gear" data-act="settings" aria-label="Settings">${ICON.gear}</button>${canRecord() ? `<button class="icon-btn plain" data-act="record" data-k="${t}" aria-label="Record a voice note">${VICON.mic}</button>` : ""}<button class="icon-btn" data-act="write" data-k="${t}" aria-label="Write today">${ICON.pen}</button></div></div></header>`;
+    <div class="hbtns"><button class="icon-btn plain gear" data-act="settings" aria-label="Settings">${ICON.gear}</button>${canRecord() ? `<button class="icon-btn plain" data-act="record" data-k="${t}" aria-label="Record a voice note">${VICON.mic}</button>` : ""}<button class="icon-btn" data-act="write" data-k="${t}" aria-label="Write today">${ICON.pen}</button></div></div></header>` + journalSwitch();
   if (!all.length) return html + `<div class="mt"></div><button class="invite" data-act="write" data-k="${t}"><span class="pen">${ICON.pen}</span><span><b>Start your first entry</b><span>Give it a heading, then write whatever's on your mind. Everything stays on this phone.</span></span></button>${canRecord() ? `<div class="mt"></div>${voiceInvite(t)}` : ""}`;
   const vn = X.vn, vms = X.vms;
   html += `<div class="jstats"><span><b class="num">${all.length.toLocaleString()}</b> entr${all.length === 1 ? "y" : "ies"}</span><span><b class="num">${daysThisMonth}</b> day${daysThisMonth === 1 ? "" : "s"} written this month</span>${vn ? `<span><b class="num">${vn}</b> voice note${vn === 1 ? "" : "s"}, <b class="num">${vms >= 3600e3 ? (vms / 3600e3).toFixed(1) + " h" : Math.max(1, Math.round(vms / 60e3)) + " min"}</b>${(() => { const tb = all.reduce((n, e) => n + audioOf(e).reduce((m, x) => m + voiceBytes(x), 0), 0); return tb ? `, <b class="num">${fmtSize(tb)}</b>` : ""; })()}</span>` : ""}</div>`;
@@ -2929,12 +3036,12 @@ function viewSettings() {
   html += `<h2 class="section">Security</h2><div class="list">
     <div class="row tight click" data-act="${lk ? "lock-off" : "lock-on"}"><div class="grow"><div class="name">App lock</div><div class="meta">${lk ? `On, with a ${sec().len}-digit PIN` : "Ask for a PIN when the app opens"}</div></div><span class="toggle ${lk ? "on" : ""}"></span></div>
     ${lk && canBio ? `<div class="row tight click" data-act="bio-toggle"><div class="grow"><div class="name">Unlock with fingerprint</div><div class="meta">Use your fingerprint or face instead of the PIN</div></div><span class="toggle ${sec().bio ? "on" : ""}"></span></div>` : ""}
-    <div class="row tight click" data-act="${journalLockOn() ? "jlock-off" : "jlock-on"}"><div class="grow"><div class="name">Journal lock</div><div class="meta">${journalLockOn() ? `On, with its own ${db.journalSec.len}-digit PIN` : "A separate PIN just for the journal"}</div></div><span class="toggle ${journalLockOn() ? "on" : ""}"></span></div>
+    <div class="row tight click" data-act="${journalLockOn() ? "jlock-off" : "jlock-on"}"><div class="grow"><div class="name">Journal lock</div><div class="meta">${journalLockOn() ? `On, with its own ${db.journalSec.len}-digit PIN` : "A separate PIN just for the journal and health log"}</div></div><span class="toggle ${journalLockOn() ? "on" : ""}"></span></div>
     ${journalLockOn() && canBio ? `<div class="row tight click" data-act="jbio-toggle"><div class="grow"><div class="name">Open the journal with fingerprint</div><div class="meta">Only fingerprints saved on this phone work</div></div><span class="toggle ${db.journalSec.bio ? "on" : ""}"></span></div>` : ""}
     ${journalLockOn() ? `<div class="row tight click" data-act="jpin-change"><div class="grow"><div class="name">Change journal PIN</div></div><span class="chev">${ICON.chev}</span></div>` : ""}
     ${window.Android && Android.updateWidgets ? `<div class="row tight click" data-act="widget-private"><div class="grow"><div class="name">Hide details on widgets</div><div class="meta">Widgets show totals only, and ticking from the widget is off</div></div><span class="toggle ${db.settings.widgetPrivate ? "on" : ""}"></span></div>` : ""}
     ${lk ? `<div class="row tight click" data-act="pin-change"><div class="grow"><div class="name">Change PIN</div></div><span class="chev">${ICON.chev}</span></div>` : ""}
-    </div><div class="hint">${journalLockOn() ? "The journal stays locked until you open it with its own PIN, and locks again when you leave the app. " : "Share the app with family but keep your writing private: turn on Journal lock and pick a PIN only you know. "}${lk ? "The app PIN opens habits and money. Exporting, backing up, restoring and erasing all need your PIN. The app locks again after 30 seconds away." : "With a PIN, nobody else can open the app, export your data or erase it."}</div>`;
+    </div><div class="hint">${journalLockOn() ? "The journal stays locked until you open it with its own PIN, and locks again when you leave the app. " : "Share the app with family but keep your writing and health log private: turn on Journal lock and pick a PIN only you know. "}${lk ? "The app PIN opens habits and money. Exporting, backing up, restoring and erasing all need your PIN. The app locks again after 30 seconds away." : "With a PIN, nobody else can open the app, export your data or erase it."}</div>`;
   html += cloudSettings();
   html += driveSettings();
   html += `<h2 class="section">Your data</h2><div class="list">
@@ -2942,7 +3049,7 @@ function viewSettings() {
     <div class="row tight click" data-act="export-csv-all"><div class="grow"><div class="name">Export everything to CSV</div><div class="meta">One row per habit per day</div></div><span class="chev">${ICON.chev}</span></div>
     <div class="row tight click" data-act="export-expenses"><div class="grow"><div class="name">Export expenses to CSV</div><div class="meta">Every spend, plus income by month</div></div><span class="chev">${ICON.chev}</span></div>
     <div class="row tight click" data-act="export-journal"><div class="grow"><div class="name">Export journal as text</div><div class="meta">All entries in one file, newest first</div></div><span class="chev">${ICON.chev}</span></div>
-    <div class="row tight click" data-act="backup"><div class="grow"><div class="name">Back up</div><div class="meta">Habits, journal and money, locked with a password you choose</div></div><span class="chev">${ICON.chev}</span></div>
+    <div class="row tight click" data-act="backup"><div class="grow"><div class="name">Back up</div><div class="meta">Habits, journal, health and money, locked with a password you choose. Voice notes and photos aren't in the file</div></div><span class="chev">${ICON.chev}</span></div>
     ${canImportAudio() ? `<div class="row tight click" data-act="import-audio"><div class="grow"><div class="name">Add recordings to the journal</div><div class="meta">From your phone's recorder app. Each goes on the day it was made</div></div><span class="chev">${ICON.chev}</span></div>` : ""}
     <div class="row tight click" data-act="journal-dupes"><div class="grow"><div class="name">Remove duplicate journal entries</div><div class="meta">Finds copies of the same entry and shows them first</div></div><span class="chev">${ICON.chev}</span></div>
     <div class="row tight click" data-act="restore"><div class="grow"><div class="name">Restore from backup</div><div class="meta">Replaces what's on this phone</div></div><span class="chev">${ICON.chev}</span></div>
@@ -2968,6 +3075,7 @@ function openSheet(html, onMount, onDismiss) {
 function closeSheet(instant) {
   if (!sheetEl) return false;
   const s = sheetEl, c = scrimEl; sheetEl = scrimEl = null; ui.sheet = null;
+  if (s._onClose) s._onClose();
   if (instant) { s.remove(); c.remove(); return true; }
   s.classList.remove("show"); c.classList.remove("show");
   setTimeout(() => { s.remove(); c.remove(); }, 280);
@@ -3101,6 +3209,13 @@ document.addEventListener("click", e => {
     case "day": { const nk = key(addDays(parse(ui.day), +v)); if (nk <= todayKey()) { ui.day = nk; rerender(); } break; }
     case "goto-day": ui.day = v; rerender(); break;
     case "jheat-day": jumpToDay(v); break;
+    case "jview": closeWriter(true); ui.jview = v; window.scrollTo(0, 0); render(); break;
+    case "h-add": hSheet(null); break;
+    case "h-edit": hSheet(db.health.find(x => x.id === b.dataset.id)); break;
+    case "h-open": hOpen(b.dataset.id); break;
+    case "h-better": hBetter(b.dataset.id); break;
+    case "h-find": closeSheet(); ui.hq = lc(ui.hq) === lc(v) ? "" : v; ui.hsel = null; rerender(); window.scrollTo(0, 0); break;
+    case "h-photo": { const e = db.health.find(x => x.id === b.dataset.id); if (e) hView(hPhotos(e), +v, `${e.what}, ${hDate(e.start, true)}`); break; }
     case "jfold": { const o = jOpenSet(); o.has(v) ? o.delete(v) : o.add(v); rerender(); break; }
     case "jheat-year": ui.jhY = Math.min(new Date().getFullYear(), (ui.jhY || new Date().getFullYear()) + Number(v)); rerender(); break;
     case "mark": { const k = b.dataset.k, nv = +v; setStatus(h, k, status(h, k) === nv ? undefined : nv); haptic(); rerender(); break; }
@@ -3167,10 +3282,10 @@ document.addEventListener("click", e => {
       if ((db.habits.length || M().expenses.some(e => !e.seed)) && !b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = "This replaces your habits and spends. Tap again to continue."; break; }
       requirePin("to replace your habits and spends with sample data").then(ok => { if (ok) { loadDemo(); toast("Sample data loaded"); ui.tab = "today"; render(); } }); break;
     case "wipe": {
-      const erase = () => requirePin("to erase all habits, journal entries and spends. This can't be undone.").then(ok => {
+      const erase = () => requirePin("to erase all habits, journal and health entries and spends. This can't be undone.").then(ok => {
         if (!ok) return;
-        vpStop(); deleteVoiceFiles(db.journal.flatMap(audioOf));
-        db = { habits: [], log: {}, journal: [], settings: db.settings, security: db.security, journalSec: db.journalSec, money: Object.assign(emptyMoney(), { density: M().density }) }; moneyChanged(); save(); toast("All data erased"); render();
+        vpStop(); deleteVoiceFiles(db.journal.flatMap(audioOf)); allPhotoIds().forEach(hPhotoDelete); lsSet(HDRAFT, null);
+        db = { habits: [], log: {}, journal: [], health: [], settings: db.settings, security: db.security, journalSec: db.journalSec, money: Object.assign(emptyMoney(), { density: M().density }) }; moneyChanged(); save(); toast("All data erased"); render();
       });
       if (!lockOn()) { toast("Set a PIN first. Erasing needs it."); pinSetup(() => { rerender(); setTimeout(erase, 350); }); }
       else erase();
@@ -3182,6 +3297,10 @@ document.addEventListener("input", e => {
   if (e.target.id === "msearch") {
     ui.mq = e.target.value; ui.mqCat = null; ui.mqShow = 0; const pos = e.target.selectionStart;
     rerender(); const i = document.getElementById("msearch"); if (i) { i.focus(); i.setSelectionRange(pos, pos); }
+  }
+  if (e.target.id === "hsearch") {
+    ui.hq = e.target.value; ui.hsel = null; const pos = e.target.selectionStart;
+    rerender(); const i = document.getElementById("hsearch"); if (i) { i.focus(); i.setSelectionRange(pos, pos); }
   }
   if (e.target.id === "jsearch") {
     ui.jq = e.target.value; ui.jShow = 0; const pos = e.target.selectionStart;
@@ -3420,7 +3539,7 @@ function voiceMissing(id) {
   if (!window.Android && !LAN) return toast("This voice note lives on your phone. Play it there, or here in Wi-Fi mode.");
   if (driveOn() && canDrive()) {
     toast("Getting it from Google Drive…");
-    driveRecFetch([id]).then(n => { if (n) { toast("Downloaded"); repaintVoices(); vpToggle(id); } else toast("It isn't in your Drive yet"); });
+    driveRecFetch([id]).then(n => { if (n.length) { toast("Downloaded"); repaintVoices(); vpToggle(id); } else toast("It isn't in your Drive yet"); });
     return;
   }
   toast("This voice note isn't on this phone");
@@ -3944,44 +4063,57 @@ function resumeRecordingIfAny() {
    "v1.<salt>.<iv>.<ciphertext>". localStorage "habits.driveRec" = {up: {id: 1}, old, err} remembers what's up.
    old = the script in Drive predates voice notes, so the person needs to paste the new one. */
 const DREC = "habits.driveRec", REC_CHUNK = 1536 * 1024;
+// Voice notes and prescription photos go up the same way; ids starting with ph_ are photos.
+const isPhotoId = id => id.startsWith("ph_");
+const driveFileIds = () => [...allVoiceIds(), ...(localPhotos() ? allPhotoIds() : [])];
+const photoHas = id => { try { return localPhotos() && Android.photoSize(id) > 0; } catch (e) { return false; } };
+const fileHas = id => isPhotoId(id) ? photoHas(id) : recHas(id);
+const fileSize = id => Number(isPhotoId(id) ? Android.photoSize(id) : Android.recSize(id));
+const fileRead = (id, at, n) => isPhotoId(id) ? Android.photoRead(id, at, n) : Android.recRead(id, at, n);
+const fileWrite = (id, b64, first) => isPhotoId(id) ? Android.photoWrite(id, b64, first) : Android.recWrite(id, b64, first);
+const fileFinish = (id, keep) => isPhotoId(id) ? Android.photoFinish(id, keep) : Android.recFinish(id, keep);
+function filesWord(ids) {   // "2 voice notes and 1 photo"
+  const p = ids.filter(isPhotoId).length, v = ids.length - p;
+  return [v ? plural(v, "voice note") : "", p ? plural(p, "photo") : ""].filter(Boolean).join(" and ");
+}
 const drec = () => Object.assign({ up: {} }, lsGet(DREC) || {});
 let drecBusy = false;
-const recPendingUpload = () => { const st = drec(); return allVoiceIds().filter(id => !st.up[id] && recHas(id)); };
+const recPendingUpload = () => { const st = drec(); return driveFileIds().filter(id => !st.up[id] && fileHas(id)); };
 async function driveRecSync(manual) {
   const c = driveCfg(); if (!canDrive() || !c || !c.key || drecBusy || RS) return;
   const todo = recPendingUpload(); if (!todo.length) return;
   drecBusy = true;
-  let sent = 0;
+  const sent = [];
   try {
     const key = await crypto.subtle.importKey("raw", fromB64(c.key), "AES-GCM", false, ["encrypt"]);
     for (const id of todo) {
-      const size = Number(Android.recSize(id)); if (!(size > 0)) continue;
+      const size = fileSize(id); if (!(size > 0)) continue;
       const parts = Math.max(1, Math.ceil(size / REC_CHUNK));
       for (let p = 0; p < parts; p++) {
-        const raw = fromB64(Android.recRead(id, p * REC_CHUNK, REC_CHUNK));
+        const raw = fromB64(fileRead(id, p * REC_CHUNK, REC_CHUNK));
         const iv = randBytes(12), ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, raw);
         await driveCall(c, { action: "recPut", id, part: p, parts, data: `v1.${c.salt}.${toB64(iv)}.${toB64(ct)}` });
       }
-      const st = drec(); st.up[id] = 1; st.old = false; st.err = ""; lsSet(DREC, st); sent++;
+      const st = drec(); st.up[id] = 1; st.old = false; st.err = ""; lsSet(DREC, st); sent.push(id);
     }
-    if (manual && sent) toast(`${sent} voice note${sent === 1 ? "" : "s"} backed up`);
+    if (manual && sent.length) toast(`${filesWord(sent)} backed up`);
   } catch (e) {
     const st = drec(), m = e.message || String(e);
     if (/Unknown action/i.test(m)) st.old = true; else st.err = m;
     lsSet(DREC, st);
-    if (manual) toast(st.old ? "Update the Drive backup script to back up voice notes" : m);
+    if (manual) toast(st.old ? "Update the Drive backup script to back up voice notes and photos" : m);
   } finally { drecBusy = false; if (!locked && ui.tab === "settings" && !sheetEl) rerender(); }
 }
 async function driveRecFetch(only) {
-  const c = driveCfg(); if (!canDrive() || !c || !c.key) return 0;
-  const want = [...new Set(only || allVoiceIds())].filter(id => !recHas(id));
-  if (!want.length) return 0;
+  const c = driveCfg(); if (!canDrive() || !c || !c.key) return [];
+  const want = [...new Set(only || driveFileIds())].filter(id => !fileHas(id));
+  if (!want.length) return [];
   let res;
   try { res = await driveCall(c, { action: "recList" }); }
-  catch (e) { if (/Unknown action/i.test(e.message)) { const st = drec(); st.old = true; lsSet(DREC, st); } return 0; }
+  catch (e) { if (/Unknown action/i.test(e.message)) { const st = drec(); st.old = true; lsSet(DREC, st); } return []; }
   const have = {}; for (const r of res.recordings || []) have[r.id] = r;
   const key = await crypto.subtle.importKey("raw", fromB64(c.key), "AES-GCM", false, ["decrypt"]);
-  let got = 0;
+  const got = [];
   for (const id of want) {
     const r = have[id]; if (!r) continue;
     try {
@@ -3990,28 +4122,305 @@ async function driveRecFetch(only) {
         const [v, salt, iv, ct] = String(g.data || "").split(".");
         if (v !== "v1" || salt !== c.salt) throw new Error("locked with another passphrase");
         const raw = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(iv) }, key, fromB64(ct));
-        if (!Android.recWrite(id, toB64(raw), p === 0)) throw new Error("couldn't save");
+        if (!fileWrite(id, toB64(raw), p === 0)) throw new Error("couldn't save");
       }
-      if (Android.recFinish(id, true)) { got++; const st = drec(); st.up[id] = 1; lsSet(DREC, st); }
-    } catch (e) { try { Android.recFinish(id, false); } catch (x) {} }
+      if (fileFinish(id, true)) { got.push(id); const st = drec(); st.up[id] = 1; lsSet(DREC, st); }
+    } catch (e) { try { fileFinish(id, false); } catch (x) {} }
   }
   return got;
 }
-// After a restore: bring back the recordings the restored journal mentions.
+// After a restore: bring back the recordings and photos the restored data mentions.
 async function driveRecAfterRestore() {
   if (!canDrive() || !driveOn()) return;
-  const missing = allVoiceIds().filter(id => !recHas(id)); if (!missing.length) return;
-  toast(`Getting ${missing.length} voice note${missing.length === 1 ? "" : "s"} from Drive…`);
+  const missing = driveFileIds().filter(id => !fileHas(id)); if (!missing.length) return;
+  toast(`Getting ${filesWord(missing)} from Drive…`);
   const n = await driveRecFetch(missing);
-  toast(n ? `${n} voice note${n === 1 ? "" : "s"} restored` : drec().old ? "Update the Drive backup script to restore voice notes" : "No voice notes found in Drive");
+  toast(n.length ? `${filesWord(n)} restored` : drec().old ? "Update the Drive backup script to restore voice notes and photos" : `${filesWord(missing)} not found in Drive`);
   repaintVoices(); if (!locked) rerender();
 }
 function driveRecSettings() {
-  const ids = allVoiceIds(); const st = drec();
+  const ids = driveFileIds(); const st = drec();
   if (!ids.length && !st.old) return "";
   const up = ids.filter(id => st.up[id]).length, waiting = recPendingUpload().length;
-  if (st.old) return `<div class="row tight click" data-act="drive-guide-voice"><div class="grow"><div class="name" style="color:var(--red)">Update the backup script for voice notes</div><div class="meta">Your Drive script is the older one, so voice notes stay only on this phone. Pasting the new one takes 2 minutes. Same link, same passphrase.</div></div><span class="chev">${ICON.chev}</span></div>`;
-  return `<div class="row tight${waiting ? " click" : ""}" ${waiting ? 'data-act="drive-voice-now"' : ""}><div class="grow"><div class="name">Voice notes</div><div class="meta">${drecBusy ? "Uploading now…" : `${up} of ${ids.length} in your Drive${waiting ? `, ${waiting} waiting. Tap to upload now` : ""}`}${st.err && waiting ? `<br><span style="color:var(--red)">${esc(st.err)}</span>` : ""}</div></div>${waiting ? `<span class="chev">${ICON.chev}</span>` : ""}</div>`;
+  if (st.old) return `<div class="row tight click" data-act="drive-guide-voice"><div class="grow"><div class="name" style="color:var(--red)">Update the backup script for voice notes and photos</div><div class="meta">Your Drive script is the older one, so voice notes and prescription photos stay only on this phone. Pasting the new one takes 2 minutes. Same link, same passphrase.</div></div><span class="chev">${ICON.chev}</span></div>`;
+  return `<div class="row tight${waiting ? " click" : ""}" ${waiting ? 'data-act="drive-voice-now"' : ""}><div class="grow"><div class="name">Voice notes and photos</div><div class="meta">${drecBusy ? "Uploading now…" : `${up} of ${ids.length} in your Drive${waiting ? `, ${waiting} waiting. Tap to upload now` : ""}`}${st.err && waiting ? `<br><span style="color:var(--red)">${esc(st.err)}</span>` : ""}</div></div>${waiting ? `<span class="chev">${ICON.chev}</span>` : ""}</div>`;
+}
+
+/* ---------- Journal, page 2: health log ----------
+   What you had, what you took and who you saw. db.health: [{ id, what, start, end (null while you're still ill), note,
+   doc, meds: [{ n (name), d (how much, how often), h }], photos: [{ id, w, h, b (bytes) }], created }]
+   h is whether a medicine helped: "y" yes, "s" a little, "n" no, "" not said.
+   Photos are files on the phone (Photos.java, files/photos/<id>.jpg); like voice notes, only this small description is
+   in the data. Drive gets each one once, encrypted (driveRecSync); the laptop in Wi-Fi mode reads and adds them over Wi-Fi.
+   The journal PIN covers this page too. */
+const HI = {
+  pulse: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12.5h4l2.5-6.5 4.5 12 2.5-5.5H21"/></svg>',
+};
+HI.cam = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3.5L9 5.5h6L16.5 8H20a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.3" r="3.5"/></svg>';
+HI.pic = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3.5 2.5L16 12l4.5 4"/></svg>';
+HI.close = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const hPhotos = e => (e && e.photos) || [];
+const localPhotos = () => !!(window.Android && Android.photoUrl) && !LAN;
+const canAddPhotos = () => localPhotos() || LAN;
+function hPhotoSrc(id) {
+  if (LAN) return `/api/photo/${encodeURIComponent(id)}?t=${encodeURIComponent(localStorage.getItem(LAN_TOKEN) || "")}`;
+  return localPhotos() ? Android.photoUrl(id) || "" : "";
+}
+function hPhotoDelete(id) {
+  if (localPhotos()) try { Android.photoDelete(id); } catch (e) {}
+  if (LAN) lanFetch(`/api/photo/${encodeURIComponent(id)}`, { method: "DELETE" }).catch(() => {});
+}
+const allPhotoIds = () => db.health.flatMap(e => hPhotos(e).map(p => p.id));
+// On the laptop the page shrinks the picture itself (the phone does it in Photos.java) and sends it to the phone.
+function hShrink(file) {
+  return new Promise((ok, bad) => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const f = Math.min(1, 2000 / Math.max(im.width, im.height)), c = document.createElement("canvas");
+      c.width = Math.round(im.width * f); c.height = Math.round(im.height * f);
+      const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u);
+      const b64 = c.toDataURL("image/jpeg", .84).split(",")[1];
+      ok({ w: c.width, h: c.height, b: Math.floor(b64.length * 3 / 4), b64 });
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); bad(new Error("That file isn't a photo the app can open")); };
+    im.src = u;
+  });
+}
+async function hSendPhoto(file) {
+  const { b64, ...p } = await hShrink(file), id = "ph_" + uid();
+  const res = await lanFetch(`/api/photo/${id}`, { method: "PUT", body: b64 });
+  if (res.status !== 200) throw new Error("Your phone couldn't save that photo");
+  return { id, ...p };
+}
+const hThumb = (p, i, attrs) => { const u = hPhotoSrc(p.id); return u ? `<button class="im" ${attrs} aria-label="Open prescription photo ${i + 1}"><img src="${esc(u)}" alt=""></button>` : `<div class="im gone">${isWeb ? "Photo is on your phone" : "Photo isn't on this phone"}</div>`; };
+let hViewEl = null;
+function hViewClose() { if (hViewEl) { hViewEl.remove(); hViewEl = null; } }
+function hView(list, i, title) {
+  hViewClose(); hViewEl = document.createElement("div"); hViewEl.className = "h-view"; hViewEl.setAttribute("role", "dialog");
+  hViewEl.innerHTML = `<div class="bar"><span>${esc(title)}${list.length > 1 ? `, photo ${i + 1} of ${list.length}` : ""}</span><button data-c>Close</button></div><div class="pic"><img alt="Prescription photo"></div>`;
+  hViewEl.querySelector("img").src = hPhotoSrc(list[i].id); document.body.append(hViewEl); hViewEl.querySelector("[data-c]").focus();
+  hViewEl.addEventListener("click", ev => { ev.stopPropagation(); if (ev.target.tagName === "IMG") hViewEl.querySelector(".pic").classList.toggle("big"); else if (ev.target.matches("[data-c], .pic")) hViewClose(); });
+}
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && hViewEl) { ev.stopImmediatePropagation(); hViewClose(); } }, true);
+const HELP = { y: ["Helped", "h-ok"], s: ["Helped a little", "h-mid"], n: ["Didn't help", "h-no"] };
+const hDays = (a, b) => Math.round((parse(b) - parse(a)) / 864e5) + 1;
+const hAll = () => db.health.slice().sort((a, b) => b.start.localeCompare(a.start) || (b.created || 0) - (a.created || 0));
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const hDate = (k, y) => { const d = parse(k); return `${d.getDate()} ${MON3[d.getMonth()]}${y ? " " + d.getFullYear() : ""}`; };
+const hLen = e => e.end ? (e.end === e.start ? "Better the same day" : `Better in ${plural(hDays(e.start, e.end), "day")}`) : "Not better yet";
+const lc = s => (s || "").trim().toLowerCase();
+function hUniq(list) { const m = new Map(); list.filter(Boolean).forEach(x => { const k = lc(x), o = m.get(k) || { n: x, c: 0 }; o.c++; m.set(k, o); }); return [...m.values()].sort((a, b) => b.c - a.c); }
+const hProblems = () => hUniq(hAll().map(e => e.what));
+const hMeds = () => hUniq(hAll().flatMap(e => e.meds.map(m => m.n)));
+const hDocs = () => hUniq(hAll().map(e => e.doc));
+
+function journalSwitch() {
+  const h = ui.jview === "health";
+  return `<div class="pg-toggle wide jv" role="tablist"><button role="tab" aria-selected="${!h}" class="${h ? "" : "on"}" data-act="jview" data-v="writing">${ICON.pen}<span>Writing</span></button><button role="tab" aria-selected="${h}" class="${h ? "on" : ""}" data-act="jview" data-v="health">${HI.pulse}<span>Health</span></button></div>`;
+}
+function hMedTally(es) {
+  const m = new Map();
+  es.forEach(e => e.meds.forEach(x => { const o = m.get(lc(x.n)) || { n: x.n, t: 0, y: 0, s: 0, no: 0 }; o.t++; if (x.h === "y") o.y++; if (x.h === "s") o.s++; if (x.h === "n") o.no++; m.set(lc(x.n), o); }));
+  return [...m.values()].sort((a, b) => b.y - a.y || b.s - a.s || b.t - a.t);
+}
+const hTallyText = o => o.y ? `<span class="h-ok">Helped ${o.y} of ${o.t}</span>` : o.s ? `<span class="h-mid">Helped a little</span>` : o.no ? `<span class="h-no">Didn't help</span>` : `Taken ${o.t === 1 ? "once" : o.t + " times"}`;
+// The answer card above search results: what you searched decides what it says.
+function hSummary(q, es) {
+  const byP = es.filter(e => lc(e.what).includes(q)), byM = es.filter(e => e.meds.some(m => lc(m.n).includes(q))), byD = es.filter(e => lc(e.doc).includes(q));
+  const times = n => n === 1 ? "Once" : `${n} times`, last = l => `last on ${hDate(l[0].start, true)}`;
+  if (byP.length && new Set(byP.map(e => lc(e.what))).size === 1) {
+    const done = byP.filter(e => e.end).map(e => hDays(e.start, e.end)), t = hMedTally(byP);
+    return `<div class="card h-sum"><h3>${esc(byP[0].what)}</h3><div class="s">${times(byP.length)}, ${last(byP)}${done.length ? `. Usually better in ${plural(Math.round(done.reduce((a, b) => a + b, 0) / done.length), "day")}` : ""}.</div>
+      ${t.length ? `<div class="hh">What you took</div>${t.map(o => `<button class="h-line" data-act="h-find" data-v="${esc(o.n)}"><span>${esc(o.n)}</span><span>${hTallyText(o)}</span></button>`).join("")}` : ""}</div>`;
+  }
+  if (!byP.length && byM.length) {
+    const names = hUniq(byM.flatMap(e => e.meds.map(m => m.n).filter(n => lc(n).includes(q)))); if (names.length !== 1) return "";
+    return `<div class="card h-sum"><h3>${esc(names[0].n)}</h3><div class="s">Taken ${times(byM.length).toLowerCase()}, ${last(byM)}.</div><div class="hh">What you took it for</div>
+      ${hProblemsIn(byM).map(p => { const r = hMedTally(byM.filter(e => lc(e.what) === lc(p.n))).find(o => lc(o.n) === lc(names[0].n)); return `<button class="h-line" data-act="h-find" data-v="${esc(p.n)}"><span>${esc(p.n)}</span><span>${hTallyText(r)}</span></button>`; }).join("")}</div>`;
+  }
+  if (!byP.length && byD.length && new Set(byD.map(e => lc(e.doc))).size === 1)
+    return `<div class="card h-sum"><h3>${esc(byD[0].doc)}</h3><div class="s">Seen for ${plural(byD.length, "problem")}, ${last(byD)}.</div></div>`;
+  return "";
+}
+const hProblemsIn = es => hUniq(es.map(e => e.what));
+
+function hRow(e, q) {
+  const d = parse(e.start);
+  const hl = s => { const i = q ? s.toLowerCase().indexOf(q) : -1; return i < 0 ? esc(s) : esc(s.slice(0, i)) + "<mark>" + esc(s.slice(i, i + q.length)) + "</mark>" + esc(s.slice(i + q.length)); };
+  const sel = wideWeb() && hSelected() && hSelected().id === e.id;
+  return `<button class="jrow ${sel ? "sel" : ""}" data-act="h-open" data-id="${e.id}"><div class="jd"><b class="num">${d.getDate()}</b><span>${MON3[d.getMonth()]}</span></div>
+    <div class="jx"><div class="jt">${hl(e.what)}</div><div class="jp">${e.meds.length ? hl(e.meds.map(m => m.n).join(", ")) : "No medicine"}</div>
+    <div class="jm">${hLen(e)}${e.doc ? `, ${hl(e.doc)}` : ""}${hPhotos(e).length ? `${HI.pic}${plural(hPhotos(e).length, "photo")}` : ""}</div></div></button>`;
+}
+const hMatch = (e, q) => [e.what, e.note, e.doc, ...e.meds.map(m => m.n)].some(s => lc(s).includes(q));
+// A search that names a problem shows only that problem, not entries that merely mention the word.
+function hFound(q) { const all = hAll(); if (!q) return all; const p = all.filter(e => lc(e.what).includes(q)); return p.length ? p : all.filter(e => hMatch(e, q)); }
+function hSelected() { const l = hFound(lc(ui.hq)); return l.find(e => e.id === ui.hsel) || l[0]; }
+
+function viewHealth() {
+  const q = lc(ui.hq), all = hAll(), now = all.filter(e => !e.end), wide = wideWeb();
+  let html = `<header class="top"><div class="title-row"><div><h1>Journal</h1></div><div class="hbtns"><button class="icon-btn plain gear" data-act="settings" aria-label="Settings">${ICON.gear}</button><button class="icon-btn" data-act="h-add" aria-label="Add a health entry">${ICON.plus}</button></div></div></header>` + journalSwitch();
+  if (!all.length) return html + `<button class="invite" data-act="h-add"><span class="pen">${ICON.plus}</span><span><b>Add your first health entry</b><span>Write what happened and what you took, so you can look it up next time.</span></span></button>`;
+  if (!q) html += now.map(e => `<div class="card h-now"><div class="k">Day ${hDays(e.start, todayKey())}, since ${fmtLong(e.start)}</div><button class="t" data-act="h-open" data-id="${e.id}"><em>${esc(e.what)}</em></button>
+    <div class="m">${e.meds.length ? "Taking " + esc(e.meds.map(m => m.n).join(", ")) : "No medicine yet"}</div><button class="btn" data-act="h-better" data-id="${e.id}">${ICON.check}<span>I'm better now</span></button></div>`).join("");
+  html += `<label class="search">${ICON.search}<input type="search" id="hsearch" placeholder="Problem, medicine or doctor" value="${esc(ui.hq || "")}"></label>`;
+  const rep = hProblems().filter(p => p.c > 1);
+  if (rep.length) html += `<div class="h-picks">${rep.map(p => `<button class="${q === lc(p.n) ? "on" : ""}" data-act="h-find" data-v="${esc(p.n)}">${esc(p.n)}<b class="num">${p.c}</b></button>`).join("")}</div>`;
+  const shown = q ? hFound(q) : all.filter(e => e.end);
+  if (q && !shown.length) html += `<div class="card pad empty-state mt">Nothing in your health log matches "${esc(ui.hq)}".</div>`;
+  if (q) html += hSummary(q, shown);
+  let y = "";
+  shown.forEach(e => { const yy = e.start.slice(0, 4); if (yy !== y) { html += `${y ? "</div>" : ""}<h2 class="section">${yy}</h2><div class="card h-list">`; y = yy; } html += hRow(e, q); });
+  if (y) html += "</div>";
+  if (!wide) return html;
+  const s = hSelected();
+  return `<div class="h-split"><div>${html}</div><div class="h-side">${s ? `<div class="card h-d">${hDetail(s)}<div class="mt2 row-btns"><button class="btn secondary" data-act="h-edit" data-id="${s.id}">Edit</button>${s.end ? "" : `<button class="btn" data-act="h-better" data-id="${s.id}">${ICON.check}<span>I'm better now</span></button>`}</div></div>` : ""}</div></div>`;
+}
+function hDetail(e) {
+  const before = hAll().filter(x => x.id !== e.id && lc(x.what) === lc(e.what));
+  return `<h2 class="ht">${esc(e.what)}</h2><div class="hs">${e.end && e.end !== e.start ? `${hDate(e.start)} to ${hDate(e.end, true)}` : fmtLong(e.start) + " " + e.start.slice(0, 4)}. ${hLen(e)}.</div>
+    ${e.note ? `<p class="hdesc">${esc(e.note)}</p>` : ""}
+    <h2 class="section">Medicine</h2>${e.meds.length ? `<div class="card">${e.meds.map(m => `<button class="h-med" data-act="h-find" data-v="${esc(m.n)}"><div class="grow"><div class="n">${esc(m.n)}</div>${m.d ? `<div class="d">${esc(m.d)}</div>` : ""}</div>${m.h ? `<span class="r ${HELP[m.h][1]}">${HELP[m.h][0]}</span>` : ""}</button>`).join("")}</div>` : `<div class="hs">None noted.</div>`}
+    <h2 class="section">Doctor</h2>${e.doc ? `<div class="card"><button class="h-med" data-act="h-find" data-v="${esc(e.doc)}"><div class="grow"><div class="n">${esc(e.doc)}</div></div><span class="chev">${ICON.chev}</span></button></div>` : `<div class="hs">None noted.</div>`}
+    ${hPhotos(e).length ? `<h2 class="section">Prescription</h2><div class="h-ph">${hPhotos(e).map((p, i) => `<div>${hThumb(p, i, `data-act="h-photo" data-id="${e.id}" data-v="${i}"`)}</div>`).join("")}</div>` : ""}
+    ${before.length ? `<h2 class="section">Other times you had this</h2><div class="card">${before.map(x => `<button class="h-med" data-act="h-open" data-id="${x.id}"><div class="grow"><div class="n">${hDate(x.start, true)}</div><div class="d">${esc(x.meds.map(m => m.n).join(", ") || "No medicine")}</div></div><span class="r" style="color:var(--ink2)">${x.end ? plural(hDays(x.start, x.end), "day") : "Not better yet"}</span></button>`).join("")}</div>` : ""}`;
+}
+function hOpen(id) {
+  const e = db.health.find(x => x.id === id); if (!e) return;
+  if (wideWeb()) { ui.hsel = id; if (ui.hq && !hFound(lc(ui.hq)).includes(e)) ui.hq = ""; rerender(); const s = document.querySelector(".h-side"); if (s) s.scrollTop = 0; return; }
+  openSheet(`<div class="sheet-bar"><button data-sact="edit">Edit</button><h3></h3><button class="strong" data-sact="close">Done</button></div><div class="h-d">${hDetail(e)}</div>${e.end ? "" : `<div class="mt2"><button class="btn block" data-act="h-better" data-id="${e.id}">${ICON.check}<span>I'm better now</span></button></div>`}`, el => {
+    el._health = true;
+    el.addEventListener("click", ev => { const b = ev.target.closest("[data-sact]"); if (!b) return; if (b.dataset.sact === "edit") hSheet(db.health.find(x => x.id === id)); else closeSheet(); });
+  });
+}
+const helpBtns = (m, i) => `<div class="h-help"><span>Did it help?</span>${[["y", "Yes"], ["s", "A little"], ["n", "No"]].map(([v, l]) => `<button class="${m.h === v ? "on" : ""}" aria-pressed="${m.h === v}" data-sact="help" data-i="${i}" data-v="${v}">${l}</button>`).join("")}</div>`;
+function whenPick(id, val, first) {   // [Today] [Yesterday] [pick a date], or [Not yet] [Today] [pick a date]
+  const t = todayKey(), y = key(addDays(parse(t), -1)), opts = first ? [["", first], [t, "Today"]] : [[t, "Today"], [y, "Yesterday"]];
+  const other = !opts.some(o => o[0] === (val || ""));
+  return opts.map(([v, l]) => `<button class="${(val || "") === v ? "on" : ""}" data-sact="${id}" data-v="${v}">${l}</button>`).join("") + `<label class="${other ? "on" : ""}">${other ? hDate(val, true) : "Pick a date"}<input type="date" data-date="${id}" max="${t}" value="${val || ""}" aria-label="Pick a date"></label>`;
+}
+// Tapping "I'm better now" asks the one thing worth knowing next time: what helped.
+function hBetter(id) {
+  const e = db.health.find(x => x.id === id); if (!e) return;
+  const dr = { end: todayKey(), meds: e.meds.map(m => ({ ...m })) };
+  const body = () => `<h2 class="section">Better since</h2><div class="h-when">${whenPick("end", dr.end)}</div>${dr.meds.length ? `<h2 class="section">What helped?</h2>${dr.meds.map((m, i) => `<div class="h-em"><div class="top1" style="margin-bottom:8px"><b>${esc(m.n)}</b></div>${helpBtns(m, i)}</div>`).join("")}` : ""}`;
+  openSheet(`<div class="sheet-bar"><button data-sact="cancel">Cancel</button><h3>${esc(e.what)}</h3><button class="strong" data-sact="save">Save</button></div><div id="hb">${body()}</div>`, el => {
+    el._health = true;
+    const draw = () => el.querySelector("#hb").innerHTML = body();
+    el.addEventListener("change", ev => { if (ev.target.dataset.date && ev.target.value) { dr.end = ev.target.value; draw(); } });
+    el.addEventListener("click", ev => { const b = ev.target.closest("[data-sact]"); if (!b) return; const a = b.dataset.sact;
+      if (a === "cancel") return closeSheet();
+      if (a === "end") { dr.end = b.dataset.v; draw(); }
+      if (a === "help") { const m = dr.meds[+b.dataset.i]; m.h = m.h === b.dataset.v ? "" : b.dataset.v; draw(); }
+      if (a === "save") { if (dr.end < e.start) return toast("That's before it started"); const now = db.health.find(x => x.id === id); if (now) { Object.assign(now, dr); save(); } closeSheet(); toast("Glad you're better"); rerender(); }
+    });
+  });
+}
+/* The add and edit form. HF is the open form: { dr (the draft), orig (photos the saved entry has), added (photos added
+   since it opened) }. Closing it deletes the photo files nothing uses any more. If the app has to lock, or Android may
+   close it while the camera is open, the draft waits in localStorage and comes back when Health is next shown. */
+const HDRAFT = "habits.healthDraft";
+let HF = null;
+const hKeep = () => lsSet(HDRAFT, { dr: HF.dr, orig: HF.orig, added: HF.added });
+function hStash() {
+  hViewClose();
+  if (HF) { const d = HF.dr; if (d.what || d.note || d.doc || d.meds.length || d.photos.length) { hKeep(); HF.stashed = true; } closeSheet(true); }
+  else if (sheetEl && sheetEl._health) closeSheet(true);
+}
+function hResume() {
+  if (locked || journalLocked() || sheetEl || writerEl || ui.tab !== "journal" || ui.jview !== "health") return;
+  const st = lsGet(HDRAFT); if (st && st.dr) hSheet(null, st);
+}
+// From Android: the photos just picked or taken. A picture that couldn't be read comes back without an id.
+window.onPhotosPicked = list => {
+  externalOpen = false; pausedAt = 0;
+  const got = (list || []).filter(p => p.id), st = HF ? null : lsGet(HDRAFT), f = HF || st;
+  if (got.length < (list || []).length) toast("That photo couldn't be opened");
+  if (!f) return got.forEach(p => hPhotoDelete(p.id));
+  f.dr.photos.push(...got); f.added.push(...got);
+  if (HF) { hKeep(); HF.drawPhotos(); } else { lsSet(HDRAFT, st); hResume(); }
+};
+function hSheet(e, st) {
+  const dr = st ? st.dr : e ? { ...e, meds: e.meds.map(m => ({ ...m })), photos: hPhotos(e).slice() }
+    : { id: uid(), what: "", start: todayKey(), end: null, note: "", meds: [], doc: "", photos: [], created: Date.now() };
+  const isNew = !db.health.some(x => x.id === dr.id);
+  const picks = (list, act, has) => { const l = list.filter(x => !has.includes(lc(x.n))).slice(0, 5); return l.length ? `<div class="h-picks">${l.map(x => `<button data-sact="${act}" data-v="${esc(x.n)}">${esc(x.n)}</button>`).join("")}</div>` : ""; };
+  const lastTime = () => {
+    const p = hAll().find(x => x.id !== dr.id && lc(x.what) === lc(dr.what)); if (!p) return "";
+    const ok = p.meds.filter(m => m.h === "y").map(m => m.n);
+    return `<div class="h-last"><b>Last time, ${hDate(p.start, true)}:</b> ${ok.length ? `${esc(ok.join(" and "))} helped. ` : ""}${hLen(p)}.</div>`;
+  };
+  const meds = () => dr.meds.map((m, i) => `<div class="h-em"><div class="top1"><b>${esc(m.n)}</b><button data-sact="rm" data-i="${i}">Remove</button></div><input data-dose="${i}" value="${esc(m.d)}" placeholder="How much and how often" aria-label="How much and how often" maxlength="80">${helpBtns(m, i)}</div>`).join("")
+    + `<div class="h-add"><input id="h-med" placeholder="${dr.meds.length ? "Add another medicine" : "Medicine name"}" aria-label="Medicine name" maxlength="60" autocomplete="off"><button data-sact="addmed">Add</button></div>` + picks(hMeds(), "pickmed", dr.meds.map(m => lc(m.n)));
+  openSheet(`<div class="sheet-bar"><button data-sact="cancel">Cancel</button><h3>${isNew ? "New health entry" : "Edit entry"}</h3><button class="strong" data-sact="save">${isNew ? "Add" : "Save"}</button></div>
+    <input class="h-what" id="h-what" placeholder="What happened?" aria-label="What happened?" maxlength="60" value="${esc(dr.what)}" autocomplete="off">
+    <div id="h-pw"></div><div id="h-lt"></div>
+    <h2 class="section">When it started</h2><div class="h-when" id="h-start"></div>
+    <div class="h-opt">Everything below is optional. You can add it later.</div>
+    <h2 class="section">Description</h2><textarea class="h-ta" id="h-note" aria-label="Description" placeholder="How it felt, what may have caused it, what the doctor said">${esc(dr.note)}</textarea>
+    <h2 class="section">Medicine</h2><div id="h-meds"></div>
+    <h2 class="section">Doctor</h2><div class="h-add"><input id="h-doc" placeholder="Doctor or clinic" aria-label="Doctor or clinic" maxlength="60" value="${esc(dr.doc)}" autocomplete="off"></div><div id="h-pd"></div>
+    <h2 class="section">Prescription photo</h2><div id="h-photos"></div>
+    <h2 class="section">Got better</h2><div class="h-when" id="h-end"></div>
+    ${isNew ? "" : `<div class="mt2"><button class="btn danger block" data-sact="del">Delete this entry</button></div>`}`, el => {
+    const $ = s => el.querySelector(s);
+    const form = HF = { dr, orig: st ? st.orig : dr.photos.slice(), added: st ? st.added : [] };
+    el._health = true;
+    el._onClose = () => {
+      if (HF === form) HF = null;
+      if (form.stashed) return;
+      lsSet(HDRAFT, null);
+      const used = new Set((form.saved ? dr.photos : form.orig).map(p => p.id));
+      [...form.orig, ...form.added].forEach(p => { if (!used.has(p.id)) hPhotoDelete(p.id); });
+    };
+    const dW = () => { $("#h-pw").innerHTML = dr.what ? "" : picks(hProblems(), "pickwhat", []); $("#h-lt").innerHTML = lastTime(); };
+    const dT = () => { $("#h-start").innerHTML = whenPick("start", dr.start); $("#h-end").innerHTML = whenPick("end", dr.end, "Not yet"); };
+    const dM = () => $("#h-meds").innerHTML = meds(), dD = () => $("#h-pd").innerHTML = dr.doc ? "" : picks(hDocs(), "pickdoc", []);
+    const dP = form.drawPhotos = () => $("#h-photos").innerHTML = (dr.photos.length ? `<div class="h-ph">${dr.photos.map((p, i) => `<div>${hThumb(p, i, `data-sact="seephoto" data-i="${i}"`)}<button class="rm" data-sact="rmphoto" data-i="${i}" aria-label="Remove photo ${i + 1}"><i>${HI.close}</i></button></div>`).join("")}</div>` : "")
+      + (localPhotos() ? `<div class="h-phb"><button data-sact="shoot">${HI.cam}<span>Take a photo</span></button><button data-sact="pick">${HI.pic}<span>From gallery</span></button></div>`
+        : LAN ? `<div class="h-phb"><label>${HI.pic}<span>${form.sending ? "Sending to your phone…" : "Choose a photo"}</span><input type="file" accept="image/*" multiple data-photo aria-label="Choose photos"></label></div>`
+        : dr.photos.length ? "" : `<div class="hint" style="margin-top:0">Add photos in the Habits app on your phone.</div>`);
+    dW(); dT(); dM(); dD(); dP();
+    el.addEventListener("change", async ev => {   // laptop: send the chosen pictures to the phone
+      if (!("photo" in ev.target.dataset)) return;
+      const files = [...ev.target.files]; form.sending = true; dP();
+      for (const file of files) {
+        try { const p = await hSendPhoto(file); if (HF !== form) { hPhotoDelete(p.id); continue; } dr.photos.push(p); form.added.push(p); }
+        catch (x) { toast(x.message); }
+      }
+      form.sending = false; if (HF === form) dP();
+    });
+    const addMed = n => { n = n.trim(); if (!n) return; if (dr.meds.some(m => lc(m.n) === lc(n))) return toast("Already added"); dr.meds.push({ n, d: "", h: "" }); dM(); };
+    if (isNew && window.matchMedia("(hover: hover)").matches) setTimeout(() => $("#h-what") && $("#h-what").focus(), 300);
+    el.addEventListener("input", ev => { const t = ev.target;
+      if (t.id === "h-what") { dr.what = t.value.trim(); dW(); } if (t.id === "h-note") dr.note = t.value; if (t.id === "h-doc") { dr.doc = t.value.trim(); dD(); }
+      if (t.dataset.dose) dr.meds[+t.dataset.dose].d = t.value; });
+    el.addEventListener("change", ev => { const k = ev.target.dataset.date; if (k && ev.target.value) { dr[k] = ev.target.value; dT(); } });
+    el.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.id === "h-med") { ev.preventDefault(); addMed(ev.target.value); $("#h-med").focus(); } });
+    el.addEventListener("click", ev => { const b = ev.target.closest("[data-sact]"); if (!b) return; const a = b.dataset.sact, v = b.dataset.v;
+      if (a === "cancel") return closeSheet();
+      if (a === "pickwhat") { dr.what = v; $("#h-what").value = v; dW(); }
+      if (a === "start") { dr.start = v; dT(); } if (a === "end") { dr.end = v || null; dT(); }
+      if (a === "pickmed") addMed(v); if (a === "addmed") addMed($("#h-med").value);
+      if (a === "rm") { dr.meds.splice(+b.dataset.i, 1); dM(); }
+      if (a === "help") { const m = dr.meds[+b.dataset.i]; m.h = m.h === v ? "" : v; dM(); }
+      if (a === "seephoto") hView(dr.photos, +b.dataset.i, dr.what || "New entry"); if (a === "shoot" || a === "pick") { hKeep(); externalOpen = true; if (a === "shoot") Android.photoTake(); else Android.photoPick(); }
+      if (a === "rmphoto") { dr.photos.splice(+b.dataset.i, 1); dP(); }
+      if (a === "pickdoc") { dr.doc = v; $("#h-doc").value = v; dD(); }
+      if (a === "del") { if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = "Tap again to delete"; return; } dr.photos = []; form.saved = true; db.health = db.health.filter(x => x.id !== dr.id); save(); closeSheet(); toast("Entry deleted"); rerender(); }
+      if (a === "save") {
+        if (form.sending) return toast("Wait for the photo to finish sending");
+        if (!dr.what) { $("#h-what").focus(); return toast("Write what happened first"); }
+        if (dr.start > todayKey()) return toast("The start date is in the future");
+        if (dr.end && dr.end < dr.start) return toast("Got better is before it started");
+        if ($("#h-med").value.trim()) addMed($("#h-med").value);   // typed but not tapped Add: keep it
+        const i = db.health.findIndex(x => x.id === dr.id); if (i >= 0) db.health[i] = dr; else db.health.push(dr);
+        form.saved = true; ui.hsel = dr.id; ui.hq = ""; save(); closeSheet(); toast(isNew ? "Added to Health" : "Saved"); rerender();
+        if (form.added.length) setTimeout(() => driveRecSync(), 2500);
+      }
+    });
+  });
 }
 
 /* ---------- journal writer ---------- */
@@ -4112,7 +4521,7 @@ function loadDemo() {
   const defs = [["Drink 2L water", "💧", 0, .85], ["Read 20 pages", "📚", 1, .65], ["Workout", "💪", 2, .55], ["Meditate", "🧘", 6, .7], ["No phone after 10pm", "📵", 4, .4]];
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const realScreen = db.screen && db.screen.days && Object.keys(db.screen.days).length && !db.screen.demo ? db.screen : null;
-  db = { habits: [], log: {}, journal: db.journal || [], settings: db.settings, security: db.security, journalSec: db.journalSec, money: demoMoney() };
+  db = { habits: [], log: {}, journal: db.journal || [], health: db.health || [], settings: db.settings, security: db.security, journalSec: db.journalSec, money: demoMoney() };
   demoPlan(!!realScreen); if (realScreen) db.screen = realScreen; else db.screen.demo = true;
   moneyChanged();
   if (!db.journal.length) {
@@ -4258,7 +4667,7 @@ let locked = false, lockEl = null, pausedAt = 0, externalOpen = false;
 function showLock() {
   if (!lockOn() || lockEl) return;
   locked = true;
-  closeWriter(true); closeSheet(true); hideTip();
+  closeWriter(true); hStash(); closeSheet(true); hideTip();
   $app.innerHTML = ""; document.querySelector("nav.tabs").style.visibility = "hidden";
   const s = sec(), bio = s.bio && bioAvailable();
   lockEl = document.createElement("div"); lockEl.className = "lock";
@@ -4350,7 +4759,7 @@ async function makeBackup() {
 }
 function applyRestore(d) {
   if (!d || !Array.isArray(d.habits) || typeof d.log !== "object") throw new Error("bad");
-  db = { habits: d.habits, log: d.log, journal: Array.isArray(d.journal) ? d.journal : [], settings: Object.assign({ theme: "system", weekStart: 1 }, d.settings || {}), security: db.security, journalSec: db.journalSec, money: d.money ? fixMoney(d.money) : db.money };
+  db = { habits: d.habits, log: d.log, journal: Array.isArray(d.journal) ? d.journal : [], health: d.health ? fixHealth(d.health) : db.health, screen: d.screen || db.screen, settings: Object.assign({ theme: "system", weekStart: 1 }, d.settings || {}), security: db.security, journalSec: db.journalSec, money: d.money ? fixMoney(d.money) : db.money };
   moneyChanged(); save(); applyTheme(); toast(`Restored ${db.habits.length} habits, ${db.journal.length} journal entries${d.money ? ` and ${allExpenses().length} spends` : ""}`); render();
   setTimeout(driveRecAfterRestore, 2600);
 }
@@ -4523,7 +4932,7 @@ async function driveRestoreList() {
   const bs = res.backups || [];
   if (!bs.length) return toast("No backups in your Drive yet");
   openSheet(`<div class="sheet-bar"><button data-sact="cancel">Close</button><h3>Restore</h3><span style="min-width:64px"></span></div>
-    <div class="hint" style="margin-top:0">Pick a backup. It replaces the habits, journal and money on this phone. Your PINs stay as they are.</div>
+    <div class="hint" style="margin-top:0">Pick a backup. It replaces the habits, journal, health log and money on this phone. Your PINs stay as they are.</div>
     <div class="list">${bs.map((b, i) => `<button class="row tight click" data-rid="${esc(b.id)}" style="width:100%;text-align:left"><div class="grow"><div class="name">${esc(fmtWhen(b.created))}</div><div class="meta">${i === 0 ? "Newest, " : ""}${Math.max(1, Math.round(b.size / 1024))} KB</div></div><span class="chev">${ICON.chev}</span></button>`).join("")}</div>`, el => {
     el.querySelector('[data-sact="cancel"]').addEventListener("click", () => closeSheet());
     el.addEventListener("click", e => {
@@ -4572,8 +4981,8 @@ function driveSettings() {
       ${driveRecSettings()}<div class="row tight click" data-act="drive-auto"><div class="grow"><div class="name">Back up every day</div><div class="meta">When you open or leave the app, if something changed since the last one</div></div><span class="toggle ${c.auto !== false ? "on" : ""}"></span></div>
       <div class="row tight click" data-act="drive-off"><div class="grow"><div class="name" style="color:var(--red)">Turn off</div><div class="meta">Backups already in your Drive stay there</div></div></div></div>
       <div class="mt row-btns"><button class="btn" data-act="drive-now" ${driveBusy ? "disabled" : ""}>Back up now</button><button class="btn secondary" data-act="drive-restore">Restore</button></div>
-      <div class="hint">Each backup is locked on this phone with your passphrase before it's sent, so Google only stores scrambled data. The last 30 are kept in the "Habits backups" folder. Voice notes go up once each, locked the same way, into its "Voice notes" folder.</div>`;
-  } else html += `<div class="hint fold-body" style="margin:10px 4px 10px">Keep a locked copy of your habits, journal and money in your Google Drive, backed up every day, so you can get it all back on a new phone. Set up the backup script once (it's separate from the money sheet), then paste its link here.</div>
+      <div class="hint">Each backup is locked on this phone with your passphrase before it's sent, so Google only stores scrambled data. The last 30 are kept in the "Habits backups" folder. Voice notes and prescription photos go up once each, locked the same way, into its "Voice notes" folder.</div>`;
+  } else html += `<div class="hint fold-body" style="margin:10px 4px 10px">Keep a locked copy of your habits, journal, health log and money in your Google Drive, backed up every day, so you can get it all back on a new phone. Set up the backup script once (it's separate from the money sheet), then paste its link here.</div>
     <div class="list"><div class="field"><input type="url" id="driveUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></div></div>
     <div class="mt row-btns"><button class="btn" data-act="drive-connect">Set up</button><button class="btn secondary" data-act="drive-guide">Setup guide</button></div>`;
   return html;
@@ -4703,7 +5112,7 @@ function moneyTable() {
 // Keyboard shortcuts (website only). ? shows them.
 const SHORTCUTS = [["1 – 9", "Tick habit 1 to 9 on Today as done"], ["Shift + 1 – 9", "Mark habit 1 to 9 as missed"], ["← →", "Previous or next day, month or year"],
   ["T", "Today (jumps back to today)"], ["M", "Month"], ["Y", "Full-year sheet"], ["J", "Journal"], ["E", "Money (expenses)"], ["S", "Settings"],
-  ["N", "New: habit, spend or journal entry, for the page you're on"], ["/", "Search the journal"], ["Esc", "Close a dialog or the writer"], ["?", "This list"]];
+  ["N", "New: habit, spend, journal or health entry, for the page you're on"], ["/", "Search the journal or health log"], ["Esc", "Close a dialog or the writer"], ["?", "This list"]];
 function shortcutHelp() {
   openSheet(`<div class="sheet-bar"><span style="min-width:64px"></span><h3>Keyboard shortcuts</h3><button class="strong" data-sact="ok">Done</button></div>
     <div class="list keys">${SHORTCUTS.map(([k, d]) => `<div class="row tight"><div class="grow"><div class="name">${d}</div></div><kbd>${k}</kbd></div>`).join("")}</div>`,
@@ -4732,17 +5141,17 @@ document.addEventListener("keydown", e => {
   else if (k === "j") tab("journal");
   else if (k === "e") tab("money");
   else if (k === "s") click('nav [data-act="settings"]');
-  else if (k === "n") used = ui.tab === "money" ? click('header [data-act="add-spend"]') : ui.tab === "journal" ? click('header [data-act="write"]') : click('[data-act="new-habit"]');
-  else if (k === "/" && (ui.tab === "journal" || ui.tab === "money")) { if (ui.tab === "money" && !ui.mqOpen) { ui.mqOpen = true; rerender(); } const s = document.getElementById(ui.tab === "money" ? "msearch" : "jsearch"); if (s) s.focus(); else used = false; }
+  else if (k === "n") used = ui.tab === "money" ? click('header [data-act="add-spend"]') : ui.tab === "journal" ? click(ui.jview === "health" ? 'header [data-act="h-add"]' : 'header [data-act="write"]') : click('[data-act="new-habit"]');
+  else if (k === "/" && (ui.tab === "journal" || ui.tab === "money")) { if (ui.tab === "money" && !ui.mqOpen) { ui.mqOpen = true; rerender(); } const s = document.getElementById(ui.tab === "money" ? "msearch" : ui.jview === "health" ? "hsearch" : "jsearch"); if (s) s.focus(); else used = false; }
   else used = false;
   if (used) e.preventDefault();
 });
 
 /* lifecycle: lock again after 30s away (not when we sent the person to the file picker) */
-window.onAppPause = () => { pausedAt = Date.now(); if (journalLockOn() && journalOpen && !externalOpen) { journalOpen = false; closeWriter(true); if (!locked) rerender(); } };
+window.onAppPause = () => { pausedAt = Date.now(); if (journalLockOn() && journalOpen && !externalOpen) { journalOpen = false; closeWriter(true); hStash(); if (!locked) rerender(); } };
 function maybeRelock() {
   if (!lockOn() || locked) return;
-  if (externalOpen) { externalOpen = false; return; }
+  if (externalOpen) { externalOpen = false; pausedAt = 0; return; }   // both the page and Android report coming back
   if (pausedAt && Date.now() - pausedAt > 30000) showLock();
 }
 document.addEventListener("keydown", e => { if (e.key === "Escape" && writerEl && !sheetEl && !document.body.classList.contains("jsplit")) closeWriter(); });   // laptop: Esc closes the writer, like Done
@@ -4752,6 +5161,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { win
 window.handleBack = () => {
   if (locked) return false;
   if (RS) { toast(RS.paused ? "Tap Save to keep it, or Discard" : "Still recording. Tap Save when you're done"); return true; }
+  if (hViewEl) { hViewClose(); return true; }
   if (closePlayerStage()) return true;
   if (closeWriter()) return true;
   if (closeSheet()) return true;
@@ -5034,6 +5444,7 @@ function demoPlan(keepScreen) {
   db.screen = S;
 }
 
+if (lsGet(HDRAFT)) { ui.tab = "journal"; ui.jview = "health"; }   // Android closed the app while a health entry was open
 applyTheme();
 applyWidgetMarks();
 pushWidgets();
