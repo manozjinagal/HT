@@ -1,6 +1,6 @@
 # Google Drive backup: one-time setup
 
-Habits can keep a locked copy of your habits, journal and money in your Google Drive, every day, so you can get it all back if you lose your phone.
+Habits can keep a locked copy of your habits, journal, health log and money in your Google Drive, every day, so you can get it all back if you lose your phone.
 
 - **Locked on the phone first.** Before anything leaves the phone it's encrypted (AES-GCM) with a passphrase only you know. Google stores scrambled data. The script never sees your passphrase.
 - **Free.** It runs as a small Google Apps Script in your own Google account and saves to your own Drive. No Google Cloud Console, no billing, no card. A backup is a few hundred KB at most, and only the last 30 are kept.
@@ -59,6 +59,8 @@ Use **Manage deployments**, not **New deployment**: that keeps the same link, so
 
 On a new phone, restoring a backup also brings back its voice notes from Drive.
 
+**Prescription photos** from the health log are backed up the same way, into the same **Voice notes** folder. If your script already handles voice notes, it handles photos too, with nothing to update.
+
 ## Good to know
 
 - **Forgot the passphrase or want a new one?** In the Apps Script editor pick `resetPassphrase` in the toolbar and press **Run**, then set up again in the app. Old backups can only be opened with the old passphrase.
@@ -66,7 +68,7 @@ On a new phone, restoring a backup also brings back its voice notes from Drive.
 - **Free limits:** Apps Script and Drive's free 15 GB are far more than this needs.
 - Your app PIN and journal PIN aren't in the backup. Set them again on a new phone.
 - **Voice notes and space:** about 15 MB for an hour of talking. Ten minutes a day comes to about 1 GB a year, well within Drive's free 15 GB. Deleting a voice note in the app leaves its Drive copy, because older daily backups still point to it.
-- **"Back up" to a file** (Settings > Your data) holds your writing but not the sound of voice notes. Drive backup covers those.
+- **"Back up" to a file** (Settings > Your data) holds your writing but not the sound of voice notes or prescription photos. Drive backup covers those.
 
 ## The script
 

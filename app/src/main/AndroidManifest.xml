@@ -170,6 +170,13 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
+        <!-- The camera app writes a prescription photo here (one file, one-time permission) -->
+        <provider
+            android:name=".photo.ShotProvider"
+            android:authorities="${applicationId}.shot"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <activity
             android:name=".widget.WidgetConfigActivity"
             android:exported="true"

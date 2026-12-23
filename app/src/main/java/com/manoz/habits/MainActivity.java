@@ -23,6 +23,8 @@ import android.widget.Toast;
 
 import com.manoz.habits.lan.LanService;
 import com.manoz.habits.lan.LanStore;
+import com.manoz.habits.photo.Photos;
+import com.manoz.habits.photo.ShotProvider;
 import com.manoz.habits.rec.RecService;
 import com.manoz.habits.rec.Recorder;
 import com.manoz.habits.screen.ScreenTime;
@@ -53,6 +55,8 @@ public class MainActivity extends Activity {
     private static final int REQ_SAVE = 41;
     private static final int REQ_OPEN = 42;
     private static final int REQ_AUDIO = 43;
+    private static final int REQ_PHOTOS = 44;
+    private static final int REQ_CAMERA = 45;
     private static final int REQ_MIC = 61;
 
     private WebView web;
@@ -60,6 +64,7 @@ public class MainActivity extends Activity {
     private FrameLayout root;
     private String pendingSave;
     private String pendingOpen;
+    private String pendingPhotos;
     private boolean pageReady;
 
     @Override
@@ -121,6 +126,7 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 pageReady = true;
                 deliverOpen();
+                deliverPhotos(null);
             }
         });
         pendingOpen = getIntent() != null ? getIntent().getStringExtra("open") : null;
@@ -184,6 +190,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_PHOTOS || requestCode == REQ_CAMERA) { importPhotos(requestCode == REQ_CAMERA, resultCode == RESULT_OK, data); return; }
         if (requestCode == REQ_AUDIO) { importAudio(resultCode == RESULT_OK ? data : null); return; }
         if (resultCode != RESULT_OK || data == null || data.getData() == null) {
             pendingSave = null;
@@ -268,6 +275,37 @@ public class MainActivity extends Activity {
             final String js = "window.onAudioPicked && window.onAudioPicked(" + out + ")";
             runOnUiThread(() -> web.evaluateJavascript(js, null));
         });
+    }
+
+    /** Shrinks and saves the picked or just-taken prescription photos off the main thread, then tells the page. */
+    private void importPhotos(boolean camera, boolean ok, Intent data) {
+        final java.util.List<Uri> uris = new java.util.ArrayList<>();
+        if (ok && camera) uris.add(Uri.fromFile(Photos.shot(this)));
+        else if (ok && data != null) {
+            android.content.ClipData clip = data.getClipData();
+            if (clip != null) for (int i = 0; i < clip.getItemCount(); i++) uris.add(clip.getItemAt(i).getUri());
+            else if (data.getData() != null) uris.add(data.getData());
+        }
+        net.execute(() -> {
+            org.json.JSONArray out = new org.json.JSONArray();
+            String base = "ph_" + Long.toString(System.currentTimeMillis(), 36);
+            for (int i = 0; i < uris.size(); i++) {
+                JSONObject o = Photos.add(this, uris.get(i), base + Integer.toString(i, 36));
+                out.put(o == null ? new JSONObject() : o); // an empty object is one that couldn't be read
+            }
+            //noinspection ResultOfMethodCallIgnored
+            if (camera) Photos.shot(this).delete();
+            runOnUiThread(() -> deliverPhotos(out.toString()));
+        });
+    }
+
+    /** Android can close the app while the camera is open; the photos then wait until the page has loaded again. */
+    private void deliverPhotos(String json) {
+        if (json != null) pendingPhotos = json;
+        if (!pageReady || pendingPhotos == null || web == null) return;
+        String js = "window.onPhotosPicked && window.onPhotosPicked(" + pendingPhotos + ")";
+        pendingPhotos = null;
+        web.evaluateJavascript(js, null);
     }
 
     @Override
@@ -531,6 +569,60 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean recFinish(String id, boolean keep) { return Recorder.finishPart(MainActivity.this, id, keep); }
+
+        // ---- prescription photos (see photo/Photos) ----
+
+        /** Lets the person pick pictures; the page hears back through window.onPhotosPicked([{id, w, h, b}]). */
+        @JavascriptInterface
+        public void photoPick() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("image/*");
+                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                try { startActivityForResult(i, REQ_PHOTOS); } catch (Exception e) { noPhotoApp("No app found to pick a photo"); }
+            });
+        }
+
+        /** Opens the phone's camera app, which writes the picture into this app's private cache. */
+        @JavascriptInterface
+        public void photoTake() {
+            runOnUiThread(() -> {
+                Uri u = ShotProvider.uri(MainActivity.this);
+                Intent i = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+                i.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, u);
+                i.setClipData(android.content.ClipData.newRawUri("", u));
+                i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                try { startActivityForResult(i, REQ_CAMERA); } catch (Exception e) { noPhotoApp("No camera app found"); }
+            });
+        }
+
+        private void noPhotoApp(String msg) {
+            Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show();
+            deliverPhotos("[]");
+        }
+
+        /** A file:// link the page can show, or "" when the photo isn't on this phone. */
+        @JavascriptInterface
+        public String photoUrl(String id) {
+            java.io.File f = Photos.file(MainActivity.this, id);
+            return f != null && f.isFile() ? Uri.fromFile(f).toString() : "";
+        }
+
+        @JavascriptInterface
+        public double photoSize(String id) { return Photos.size(MainActivity.this, id); }
+
+        @JavascriptInterface
+        public boolean photoDelete(String id) { return Photos.delete(MainActivity.this, id); }
+
+        @JavascriptInterface
+        public String photoRead(String id, double offset, int len) { return Photos.read(MainActivity.this, id, (long) offset, len); }
+
+        @JavascriptInterface
+        public boolean photoWrite(String id, String b64, boolean first) { return Photos.writePart(MainActivity.this, id, b64, first); }
+
+        @JavascriptInterface
+        public boolean photoFinish(String id, boolean keep) { return Photos.finishPart(MainActivity.this, id, keep); }
 
         // ---- Screen time (Usage access) ----
 
