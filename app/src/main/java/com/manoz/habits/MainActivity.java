@@ -56,6 +56,8 @@ public class MainActivity extends Activity {
     private static final int REQ_OPEN = 42;
     private static final int REQ_AUDIO = 43;
     private static final int REQ_PHOTOS = 44;
+    private static final int REQ_RECEIPT_PICK = 48;
+    private static final int REQ_RECEIPT_CAMERA = 49;
     private static final int REQ_CAMERA = 45;
     private static final int REQ_MIC = 61;
 
@@ -190,7 +192,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_PHOTOS || requestCode == REQ_CAMERA) { importPhotos(requestCode == REQ_CAMERA, resultCode == RESULT_OK, data); return; }
+        if (requestCode == REQ_PHOTOS || requestCode == REQ_CAMERA) { importPhotos(requestCode == REQ_CAMERA, false, resultCode == RESULT_OK, data); return; }
+        // Receipts have their own codes, so they still get the smaller size if Android closed the app meanwhile.
+        if (requestCode == REQ_RECEIPT_PICK || requestCode == REQ_RECEIPT_CAMERA) { importPhotos(requestCode == REQ_RECEIPT_CAMERA, true, resultCode == RESULT_OK, data); return; }
         if (requestCode == REQ_AUDIO) { importAudio(resultCode == RESULT_OK ? data : null); return; }
         if (resultCode != RESULT_OK || data == null || data.getData() == null) {
             pendingSave = null;
@@ -277,8 +281,8 @@ public class MainActivity extends Activity {
         });
     }
 
-    /** Shrinks and saves the picked or just-taken prescription photos off the main thread, then tells the page. */
-    private void importPhotos(boolean camera, boolean ok, Intent data) {
+    /** Shrinks and saves the picked or just-taken prescription or receipt photos off the main thread, then tells the page. */
+    private void importPhotos(boolean camera, boolean receipt, boolean ok, Intent data) {
         final java.util.List<Uri> uris = new java.util.ArrayList<>();
         if (ok && camera) uris.add(Uri.fromFile(Photos.shot(this)));
         else if (ok && data != null) {
@@ -290,7 +294,7 @@ public class MainActivity extends Activity {
             org.json.JSONArray out = new org.json.JSONArray();
             String base = "ph_" + Long.toString(System.currentTimeMillis(), 36);
             for (int i = 0; i < uris.size(); i++) {
-                JSONObject o = Photos.add(this, uris.get(i), base + Integer.toString(i, 36));
+                JSONObject o = Photos.add(this, uris.get(i), base + Integer.toString(i, 36), receipt);
                 out.put(o == null ? new JSONObject() : o); // an empty object is one that couldn't be read
             }
             //noinspection ResultOfMethodCallIgnored
@@ -570,30 +574,41 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean recFinish(String id, boolean keep) { return Recorder.finishPart(MainActivity.this, id, keep); }
 
-        // ---- prescription photos (see photo/Photos) ----
+        // ---- prescription and receipt photos (see photo/Photos) ----
 
         /** Lets the person pick pictures; the page hears back through window.onPhotosPicked([{id, w, h, b}]). */
         @JavascriptInterface
-        public void photoPick() {
+        public void photoPick() { pickPhotos(REQ_PHOTOS); }
+
+        /** The same for receipts, which are kept smaller. */
+        @JavascriptInterface
+        public void receiptPick() { pickPhotos(REQ_RECEIPT_PICK); }
+
+        private void pickPhotos(int req) {
             runOnUiThread(() -> {
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("image/*");
                 i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-                try { startActivityForResult(i, REQ_PHOTOS); } catch (Exception e) { noPhotoApp("No app found to pick a photo"); }
+                try { startActivityForResult(i, req); } catch (Exception e) { noPhotoApp("No app found to pick a photo"); }
             });
         }
 
         /** Opens the phone's camera app, which writes the picture into this app's private cache. */
         @JavascriptInterface
-        public void photoTake() {
+        public void photoTake() { takePhoto(REQ_CAMERA); }
+
+        @JavascriptInterface
+        public void receiptTake() { takePhoto(REQ_RECEIPT_CAMERA); }
+
+        private void takePhoto(int req) {
             runOnUiThread(() -> {
                 Uri u = ShotProvider.uri(MainActivity.this);
                 Intent i = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
                 i.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, u);
                 i.setClipData(android.content.ClipData.newRawUri("", u));
                 i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                try { startActivityForResult(i, REQ_CAMERA); } catch (Exception e) { noPhotoApp("No camera app found"); }
+                try { startActivityForResult(i, req); } catch (Exception e) { noPhotoApp("No camera app found"); }
             });
         }
 

@@ -862,6 +862,13 @@ h2.sec-row small { margin-left: 0; }
 .till-actions { display: flex; gap: 8px; margin-top: 20px; }
 .till-actions .btn { flex: 1; padding: 11px 10px; font-size: 15px; white-space: nowrap; }
 .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); margin-left: 6px; vertical-align: 1px; flex: none; white-space: nowrap; }
+.rmark { display: inline-block; color: var(--ink2); margin-left: 6px; flex: none; }
+.rmark svg { width: 16px; height: 16px; vertical-align: -3px; display: inline-block; }
+.till li .rmark { margin-left: 0; }
+.loose-r { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; margin-top: 18px; text-align: left; }
+.loose-r > svg { width: 20px; height: 20px; flex: none; color: var(--ink2); }
+.lr-to { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 12px 0; font: inherit; font-size: 16px; color: var(--ink); text-align: left; }
+.loose-r .grow { flex: 1; min-width: 0; } .loose-r b, .loose-r .grow span { display: block; } .loose-r .grow span { font-size: 14px; color: var(--ink2); }
 .tag.wait { color: var(--ink2); box-shadow: inset 0 0 0 1px var(--rule); }
 .tag.dim { color: var(--ink3); box-shadow: inset 0 0 0 1px var(--rule); }
 .linked { font-size: 13px; color: var(--ink2); display: flex; align-items: center; gap: 4px; margin-top: 1px; }
@@ -1333,6 +1340,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
      density: "a" comfortable | "b" compact | "c" ledger
      sync: null | {url, key, sheetName, lastSync}   Google Sheet (Wealfy's Apps Script)
      sheetTx, queue: sheet copy and changes waiting to sync
+     receipts: [{id, at, date, month, desc, amount, paidBy, photos: [{id, w, h, b (bytes)}]}]   photos of bills; see "receipt photos"
    ========================================================= */
 const BANK = "Bank / UPI", CARD = "Credit card";
 const DEFAULT_CATEGORIES = [
@@ -1351,12 +1359,14 @@ const CAT_ICONS = {
 const catIcon = c => CAT_ICONS[c] || "📦";
 const SHEET_GUIDE = "https://github.com/manozjinagal/ExpensesTracker/blob/main/SHEET_SYNC.md";
 
-function emptyMoney() { return { expenses: [], incomeByMonth: {}, categories: DEFAULT_CATEGORIES, density: "a", sync: null, sheetTx: [], queue: [] }; }
+function emptyMoney() { return { expenses: [], incomeByMonth: {}, categories: DEFAULT_CATEGORIES, density: "a", sync: null, sheetTx: [], queue: [], receipts: [] }; }
 function fixMoney(m) {
   m = Object.assign(emptyMoney(), m || {});
   if (!Array.isArray(m.expenses)) m.expenses = [];
   if (!m.categories || !m.categories.length) m.categories = DEFAULT_CATEGORIES;
   m.queue = m.queue || []; m.sheetTx = m.sheetTx || []; m.incomeByMonth = m.incomeByMonth || {};
+  m.receipts = (Array.isArray(m.receipts) ? m.receipts : []).filter(x => x && typeof x.id === "string" && typeof x.desc === "string" && Array.isArray(x.photos))
+    .map(x => ({ ...x, photos: x.photos.filter(p => p && typeof p.id === "string") })).filter(x => x.photos.length);
   return m;
 }
 const M = () => db.money;
@@ -1414,8 +1424,66 @@ const catColor = c => COLORS[catColorIndex(c)][isDark() ? "dark" : "light"];
 // spends by "date|category" for habits that follow a category
 let _spendIdx = null;
 function spendIndex() { if (!_spendIdx) { _spendIdx = new Set(); allExpenses().forEach(e => e.date && _spendIdx.add(e.date + "|" + e.category)); } return _spendIdx; }
-function moneyChanged() { _catColors = null; _spendIdx = null; }
+function moneyChanged() { _catColors = null; _spendIdx = null; _receipts = null; }
 const spentOn = k => allExpenses().filter(e => e.date === k);
+
+/* ---------- receipt photos ----------
+   A spend that comes back from the Google Sheet has no lasting id, so receipts are kept beside the spends in
+   db.money.receipts and find theirs by its details. If the sheet's copy was edited, a spend that still has two of
+   amount, name and date will do, as long as only one fits. Photos are files on the phone like prescription photos
+   (Photos.java) and go to Drive the same way. */
+let _receipts = null;
+function receiptLinks() {   // { of: Map(spend id -> receipt), loose: [receipts whose spend can't be found] }
+  if (_receipts) return _receipts;
+  const of = new Map(), all = M().receipts;
+  if (!all.length) return _receipts = { of, loose: [] };
+  const months = new Set(all.map(x => x.month)), list = allExpenses().filter(e => months.has(e.month)), free = e => !of.has(e.id);
+  const left = all.filter(x => { const e = list.find(e => free(e) && sameEntry(x, e)); if (e) of.set(e.id, x); return !e; });
+  const loose = left.filter(x => {
+    const near = list.filter(e => free(e) && e.month === x.month && [Number(e.amount) === Number(x.amount), lc(String(e.desc).trim()) === lc(x.desc.trim()), !!e.date && e.date === x.date].filter(Boolean).length >= 2);
+    if (near.length === 1) of.set(near[0].id, x);
+    return near.length !== 1;
+  });
+  return _receipts = { of, loose };
+}
+const receiptOf = e => receiptLinks().of.get(e.id);
+const receiptIds = () => M().receipts.flatMap(x => x.photos.map(p => p.id));
+const receiptMark = e => { const x = receiptOf(e); return x ? `<span class="rmark" role="img" aria-label="${plural(x.photos.length, "receipt photo")}">${HI.pic}</span>` : ""; };
+// Receipts of a month whose spend was changed or removed in the sheet. One saved since the last sync may just be ahead of its spend.
+const looseReceipts = k => receiptLinks().loose.filter(x => x.month === k && (!isSynced() || (x.at || 0) < (M().sync.lastSync || 0)));
+function looseRow(k) {
+  const n = looseReceipts(k).length;
+  return n ? `<button class="card loose-r" data-act="loose-receipts" data-v="${k}">${HI.pic}<span class="grow"><b>${plural(n, "receipt")} without a spend</b><span>The spend was changed or removed. Tap to see ${n === 1 ? "it" : "them"}.</span></span>${ICON.chev}</button>` : "";
+}
+function looseSheet(k) {
+  const x = looseReceipts(k)[0]; if (!x) return;
+  const taken = receiptLinks().of, spends = monthStats(k).items.filter(e => !taken.has(e.id));
+  const score = e => (e.date === x.date ? 2 : 0) + (Number(e.amount) === Number(x.amount) ? 2 : 0) + (lc(e.desc) === lc(x.desc) ? 2 : 0);
+  spends.sort((a, b) => score(b) - score(a) || (b.date || "").localeCompare(a.date || ""));
+  openSheet(`<div class="sheet-bar"><button data-sact="cancel">Close</button><h3>Receipt without a spend</h3><span style="min-width:64px"></span></div>
+    <div class="h-ph">${x.photos.map((p, i) => `<div>${hThumb(p, i, `data-sact="see" data-i="${i}"`, "receipt")}</div>`).join("")}</div>
+    <div class="hint">It was on <b>${esc(x.desc)}</b>, ₹${inr(x.amount)}, ${x.date ? fmtShort(x.date) : mLabel(x.month)}.</div>
+    ${spends.length ? `<h2 class="section">Put it on another spend</h2><div class="h-add"><select id="lr-to" class="lr-to" aria-label="Spend">${spends.map(e => `<option value="${esc(e.id)}">${e.date ? `${parse(e.date).getDate()} ${MON3[parse(e.date).getMonth()]}, ` : ""}${esc(e.desc)}, ₹${inr(e.amount)}</option>`).join("")}</select></div>
+    <div class="mt"><button class="btn block" data-sact="move">Put it on this spend</button></div>` : ""}
+    <div class="mt"><button class="btn danger block" data-sact="del">Delete this receipt</button></div>`, el => {
+    el.addEventListener("click", ev => { const b = ev.target.closest("[data-sact]"); if (!b) return; const a = b.dataset.sact;
+      if (a === "cancel") return closeSheet();
+      if (a === "see") return hView(x.photos, +b.dataset.i, x.desc, "Receipt photo");
+      if (a === "move") { const e = allExpenses().find(e => String(e.id) === el.querySelector("#lr-to").value); if (!e) return toast("That spend has changed. Close this and try again."); putReceipt(x.id, e, x.photos); toast("Receipt moved"); }
+      if (a === "del") {
+        if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = "Tap again to delete"; return; }
+        putReceipt(x.id, null, []); x.photos.forEach(p => hPhotoDelete(p.id)); toast("Receipt deleted");
+      }
+      moneyChanged(); save(); closeSheet(); rerender();
+    });
+  });
+}
+// Keeps these photos for a spend, in place of what receipt `id` held. No photos: the receipt goes. The caller saves.
+function putReceipt(id, e, photos) {
+  const list = M().receipts.filter(x => x.id !== id);
+  if (photos.length) list.push({ id: id || uid(), at: Date.now(), date: e.date || "", month: e.month, desc: e.desc, amount: Number(e.amount), paidBy: e.paidBy || BANK, photos });
+  M().receipts = list; moneyChanged();
+}
 
 /* ---------- Today: the till slip ---------- */
 function spentSection(k) {
@@ -1430,7 +1498,7 @@ function spentSection(k) {
   return `<h2 class="section sec-row">${isToday ? "Spent today" : "Spent this day"}<small class="num">₹${inr(Math.round(st.spent))} in ${mName(month)}</small></h2>
     <div class="till"><div class="till-head"><div class="amt num"><small>₹</small>${inr(tot)}</div>
       <div class="of">${items.length ? `${items.length} spend${items.length === 1 ? "" : "s"}` : "Nothing yet"}${budget ? "<br>" + budget : ""}</div></div>
-      ${items.length ? `<ul>${items.map(e => `<li data-act="edit-spend" data-id="${esc(e.id)}"><span class="e">${catIcon(e.category)}</span><span class="d">${esc(e.desc)}</span>${e.paidBy === CARD ? '<span class="tag">Card</span>' : ""}<span class="a num">₹${inr(e.amount)}</span></li>`).join("")}</ul>` : ""}</div>
+      ${items.length ? `<ul>${items.map(e => `<li data-act="edit-spend" data-id="${esc(e.id)}"><span class="e">${catIcon(e.category)}</span><span class="d">${esc(e.desc)}</span>${receiptMark(e)}${e.paidBy === CARD ? '<span class="tag">Card</span>' : ""}<span class="a num">₹${inr(e.amount)}</span></li>`).join("")}</ul>` : ""}</div>
     <div class="till-actions"><button class="btn" data-act="add-spend" data-k="${k}">${ICON.plus}<span>Add a spend</span></button>
       <button class="btn secondary" data-act="goto-money" data-v="${month}">Open ${mName(month)}</button></div>`;
 }
@@ -1473,11 +1541,11 @@ function moneySpends() {
       <div><div class="k">Left over</div><div class="v num ${s.leftOver < 0 ? "neg" : ""}">${s.leftOver < 0 ? "−" : ""}₹${inr(Math.abs(Math.round(s.leftOver)))}</div></div>
       <div><div class="k">Saved</div><div class="v num ${!s.income ? "" : s.leftOver >= 0 ? "pos" : "neg"}">${s.income ? (s.leftOver / s.income * 100).toFixed(1) + "<small>%</small>" : "–"}</div></div></div>`;
   let items = s.items.slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-  if (!items.length) return html + `<div class="card pad empty-state mt2"><b>No spends in ${mName(k)} yet</b><p>Add what you pay for, by hand or from your Google Sheet.</p><button class="btn" data-act="add-spend">${ICON.plus}<span>Add a spend</span></button></div>`;
+  if (!items.length) return html + `<div class="card pad empty-state mt2"><b>No spends in ${mName(k)} yet</b><p>Add what you pay for, by hand or from your Google Sheet.</p><button class="btn" data-act="add-spend">${ICON.plus}<span>Add a spend</span></button></div>` + looseRow(k);
   const d = M().density;
   const row = (e, hideDate) => {
     const dt = e.date ? parse(e.date) : null;
-    const tags = (e.paidBy === CARD ? '<span class="tag">Card</span>' : "") + (e.pending ? '<span class="tag wait">Not synced</span>' : "") + (!isCounted(e.category) ? '<span class="tag dim">Not counted</span>' : "");
+    const tags = receiptMark(e) + (e.paidBy === CARD ? '<span class="tag">Card</span>' : "") + (e.pending ? '<span class="tag wait">Not synced</span>' : "") + (!isCounted(e.category) ? '<span class="tag dim">Not counted</span>' : "");
     return `<button class="erow" data-act="edit-spend" data-id="${esc(e.id)}" style="--cc:${catColor(e.category)}">
       ${d === "c" ? `<span class="edate num">${dt && !hideDate ? `<b>${dt.getDate()}</b> ${MON3[dt.getMonth()]}` : ""}</span>` : ""}
       <span class="ico">${catIcon(e.category)}</span><span class="grow"><span class="t">${esc(e.desc)}${d !== "a" ? tags : ""}</span>${d === "c" ? "" : `<span class="s">${esc(e.category)}${d === "a" ? tags : ""}</span>`}</span>
@@ -1497,7 +1565,7 @@ function moneySpends() {
       html += `<div class="day-head"><span>${label}</span><span class="num">₹${inr(rows.reduce((a, e) => a + Number(e.amount), 0))}</span></div><div class="card">${rows.map(e => row(e)).join("")}</div>`;
     }
   }
-  return html + `</div>`;
+  return html + `</div>` + looseRow(k);
 }
 
 // Totals per category for a list of spends: biggest first, a bar for each, tap one to list only its spends.
@@ -1515,12 +1583,12 @@ function catTotals(list, act, sel, title) {
 }
 
 // Search every spend by name or item ("brother", "netflix subscription"): each word has to appear in the
-// description, category or how it was paid. Shows the total, a split by category and year, and the spends.
+// description, category or how it was paid ("receipt" finds the ones with a photo). Shows the total, a split by category and year, and the spends.
 function moneySearch() {
   const q = ui.mq.trim(), words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const range = ui.mqRange || "all", k = ui.mMonth || curMonth(), yr = curMonth().slice(0, 4);
   const inRange = e => range === "all" || (range === "year" ? (e.month || "").startsWith(yr) : e.month === k);
-  const all = allExpenses().filter(e => { const h = `${e.desc || ""} ${e.category || ""} ${e.paidBy || ""}`.toLowerCase(); return words.every(w => h.includes(w)); });
+  const all = allExpenses().filter(e => { const h = `${e.desc || ""} ${e.category || ""} ${e.paidBy || ""}${receiptOf(e) ? " receipt photo" : ""}`.toLowerCase(); return words.every(w => h.includes(w)); });
   let list = all.filter(inRange);
   if (ui.mqCat && !list.some(e => e.category === ui.mqCat)) ui.mqCat = null;
   const ranges = [["all", "All time"], ["year", yr], ["month", mShort(k)]];
@@ -1552,7 +1620,7 @@ function moneySearch() {
     html += `<div class="day-head"><span>${g ? mLabel(g) : "No date"}</span><span class="num">₹${inr(Math.round(monthTot[g]))}</span></div><div class="card">${rows.map(e => {
       const d = e.date ? parse(e.date) : null;
       return `<button class="erow" data-act="edit-spend" data-id="${esc(e.id)}" style="--cc:${catColor(e.category)}"><span class="ico">${catIcon(e.category)}</span>
-        <span class="grow"><span class="t">${esc(e.desc)}${e.paidBy === CARD ? '<span class="tag">Card</span>' : ""}${e.pending ? '<span class="tag wait">Not synced</span>' : ""}</span><span class="s">${d ? `${d.getDate()} ${MON3[d.getMonth()]} · ` : ""}${esc(e.category)}</span></span>
+        <span class="grow"><span class="t">${esc(e.desc)}${receiptMark(e)}${e.paidBy === CARD ? '<span class="tag">Card</span>' : ""}${e.pending ? '<span class="tag wait">Not synced</span>' : ""}</span><span class="s">${d ? `${d.getDate()} ${MON3[d.getMonth()]} · ` : ""}${esc(e.category)}</span></span>
         <span class="a num">₹${inr(e.amount)}</span></button>`; }).join("")}</div>`;
   }
   html += `</div>`;
@@ -1687,41 +1755,82 @@ function moneyLines(data, sel) {
   return `<svg class="chart line-chart money-lines" viewBox="0 0 ${W} ${H}" role="img" aria-label="Income and money paid out by month">${g}</svg>`;
 }
 /* ---------- add / edit a spend, income ---------- */
-function spendSheet(e, dateK) {
+/* SF is the open form: { e (the spend being edited), rec (its receipt's id), dr (what's typed), orig (photos it already
+   had), added (photos added since it opened) }. Closing it deletes the photo files nothing uses any more. If the app
+   locks, or Android closes it while the camera is open, the form waits in localStorage and opens again afterwards. */
+const SDRAFT = "habits.spendDraft", SDRAFT_MS = 6 * 3600e3;
+let SF = null;
+const sKeep = () => lsSet(SDRAFT, { e: SF.e, rec: SF.rec, dr: SF.dr, orig: SF.orig, added: SF.added, at: Date.now() });
+function sDraft() {
+  const st = lsGet(SDRAFT); if (!st || !st.dr) return null;
+  if (Date.now() - st.at < SDRAFT_MS) return st;
+  lsSet(SDRAFT, null); st.added.forEach(p => hPhotoDelete(p.id)); return null;
+}
+function sStash() {
+  if (!SF) return;
+  const d = SF.dr; if (SF.e || d.amt || d.desc.trim() || d.photos.length) { sKeep(); SF.stashed = true; }
+  closeSheet(true);
+}
+function sResume() {
+  if (locked || sheetEl || writerEl || RS) return;
+  const st = sDraft(); if (st) spendSheet(st.e, null, st);
+}
+function spendSheet(e, dateK, st) {
   const isNew = !e;
   const cm = curMonth();
-  const d0 = e ? e.date : dateK || (ui.tab === "money" && ui.mMonth && ui.mMonth !== cm ? ui.mMonth + "-01" : todayKey());
-  let cat = e ? e.category : "Food & eating out", paid = e ? (e.paidBy === CARD ? CARD : BANK) : BANK;
+  const rec = st ? null : e && receiptOf(e);
+  const dr = st ? st.dr : { amt: e ? String(e.amount) : "", desc: e ? e.desc : "", date: e ? e.date : dateK || (ui.tab === "money" && ui.mMonth && ui.mMonth !== cm ? ui.mMonth + "-01" : todayKey()),
+    cat: e ? e.category : "Food & eating out", paid: e && e.paidBy === CARD ? CARD : BANK, photos: rec ? rec.photos.slice() : [] };
   const cats = M().categories.map(c => c.name);
-  const catBtns = () => cats.map(c => `<button class="${c === cat ? "on" : ""}" data-sact="cat" data-v="${esc(c)}">${catIcon(c)} ${esc(c)}</button>`).join("");
+  const catBtns = () => cats.map(c => `<button class="${c === dr.cat ? "on" : ""}" data-sact="cat" data-v="${esc(c)}">${catIcon(c)} ${esc(c)}</button>`).join("");
   openSheet(`<div class="sheet-bar"><button data-sact="cancel">Cancel</button><h3>${isNew ? "New spend" : "Edit spend"}</h3><button class="strong" data-sact="save">${isNew ? "Add" : "Save"}</button></div>
-    <div class="amount-in"><span>₹</span><input type="number" inputmode="decimal" id="s-amt" placeholder="0" value="${e ? e.amount : ""}" aria-label="Amount"></div>
-    <div class="list"><div class="field"><input type="text" id="s-desc" placeholder="What was it for?" maxlength="80" value="${e ? esc(e.desc) : ""}"></div>
-      <div class="field"><label for="s-date">Date</label><input type="date" id="s-date" value="${d0}"></div></div>
+    <div class="amount-in"><span>₹</span><input type="number" inputmode="decimal" id="s-amt" placeholder="0" value="${esc(dr.amt)}" aria-label="Amount"></div>
+    <div class="list"><div class="field"><input type="text" id="s-desc" placeholder="What was it for?" maxlength="80" value="${esc(dr.desc)}"></div>
+      <div class="field"><label for="s-date">Date</label><input type="date" id="s-date" value="${dr.date}"></div></div>
     <h2 class="section">Category</h2><div class="catpick" id="s-cats">${catBtns()}</div>
-    <h2 class="section">Paid by</h2><div class="card"><div class="seg pills" id="s-paid">${[[BANK, "Bank, UPI or cash"], [CARD, "Credit card"]].map(([v, l]) => `<button class="${paid === v ? "on" : ""}" data-sact="paid" data-v="${v}">${l}</button>`).join("")}</div></div>
+    <h2 class="section">Paid by</h2><div class="card"><div class="seg pills" id="s-paid">${[[BANK, "Bank, UPI or cash"], [CARD, "Credit card"]].map(([v, l]) => `<button class="${dr.paid === v ? "on" : ""}" data-sact="paid" data-v="${v}">${l}</button>`).join("")}</div></div>
     <div class="hint">Card spends count in Spent but not in Paid out. The card bill you pay later is not counted again.</div>
+    <h2 class="section">Receipt photo, optional</h2><div id="s-photos"></div>
     ${isNew ? "" : `<div class="mt2"><button class="btn danger block" data-sact="delete">Delete this spend</button></div>`}`, el => {
     const amtI = el.querySelector("#s-amt"), descI = el.querySelector("#s-desc");
-    if (isNew) setTimeout(() => amtI.focus(), 300);
+    const form = SF = { e: e || null, rec: st ? st.rec : rec ? rec.id : null, dr, orig: st ? st.orig : dr.photos.slice(), added: st ? st.added : [] };
+    el._onClose = () => {
+      if (SF === form) SF = null;
+      if (form.stashed) return;
+      lsSet(SDRAFT, null);
+      const used = new Set((form.saved ? dr.photos : form.orig).map(p => p.id));
+      [...form.orig, ...form.added].forEach(p => { if (!used.has(p.id)) hPhotoDelete(p.id); });
+    };
+    const dP = form.drawPhotos = () => el.querySelector("#s-photos").innerHTML = photoPicker(dr.photos, form.sending, "receipt");
+    dP();
+    if (isNew && !st) setTimeout(() => amtI.focus(), 300);
+    el.addEventListener("input", ev => { const t = ev.target; if (t === amtI) dr.amt = t.value; if (t === descI) dr.desc = t.value; if (t.id === "s-date") dr.date = t.value; });
+    el.addEventListener("change", ev => { if ("photo" in ev.target.dataset) sendPhotos(form, () => SF === form, [...ev.target.files], true); });
     el.addEventListener("click", ev => {
       const b = ev.target.closest("[data-sact]"); if (!b) return;
       const a = b.dataset.sact;
       if (a === "cancel") return closeSheet();
-      if (a === "cat") { cat = b.dataset.v; el.querySelector("#s-cats").innerHTML = catBtns(); return; }
-      if (a === "paid") { paid = b.dataset.v; el.querySelectorAll("#s-paid button").forEach(x => x.classList.toggle("on", x === b)); return; }
+      if (a === "cat") { dr.cat = b.dataset.v; el.querySelector("#s-cats").innerHTML = catBtns(); return; }
+      if (a === "paid") { dr.paid = b.dataset.v; el.querySelectorAll("#s-paid button").forEach(x => x.classList.toggle("on", x === b)); return; }
+      if (a === "seephoto") return hView(dr.photos, +b.dataset.i, dr.desc.trim() || "New spend", "Receipt photo");
+      if (a === "rmphoto") { dr.photos.splice(+b.dataset.i, 1); return dP(); }
+      if (a === "shoot" || a === "pick") { sKeep(); externalOpen = true; if (a === "shoot") Android.receiptTake(); else Android.receiptPick(); return; }
       if (a === "delete") {
         if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = isSynced() && !e.pending ? "Tap again. It's removed from the sheet too." : "Tap again to delete"; return; }
+        dr.photos = []; form.saved = true; putReceipt(form.rec, null, []);
         removeSpend(e); closeSheet(); toast("Spend deleted"); return rerender();
       }
       if (a === "save") {
-        const amount = Math.round(parseFloat(amtI.value) * 100) / 100, desc = descI.value.trim(), date = el.querySelector("#s-date").value || todayKey();
+        if (form.sending) return toast("Wait for the photo to finish sending");
+        const amount = Math.round(parseFloat(amtI.value) * 100) / 100, desc = descI.value.trim(), date = el.querySelector("#s-date").value || todayKey(), cat = dr.cat;
         if (!(amount > 0)) { amtI.focus(); return toast("Enter an amount"); }
         if (!desc) { descI.focus(); return toast("Say what it was for"); }
-        const entry = { date, month: date.slice(0, 7), desc, amount, category: cat, paidBy: paid };
+        const entry = { date, month: date.slice(0, 7), desc, amount, category: cat, paidBy: dr.paid };
         if (!isNew) removeSpend(e, true);
+        putReceipt(form.rec, entry, dr.photos); form.saved = true;
         addSpend(entry);
         closeSheet();
+        if (form.added.length) setTimeout(() => driveRecSync(), 2500);
         const linked = db.habits.filter(h => h.link === cat && active(h, date));
         toast(linked.length ? `${isNew ? "Added" : "Saved"}. ${linked[0].name} is marked missed for that day.` : isNew ? "Spend added" : "Saved");
         rerender();
@@ -1736,7 +1845,7 @@ function addSpend(entry) {
 }
 function removeSpend(e, quiet) {
   if (!isSynced()) M().expenses = M().expenses.filter(x => x.id !== e.id);
-  else if (e.pending) M().queue = M().queue.filter(op => "q" + op.opId !== e.id);
+  else if (e.pending && M().queue.some(op => "q" + op.opId === e.id)) M().queue = M().queue.filter(op => "q" + op.opId !== e.id);
   else queueOp({ type: "delete", entry: { date: e.date, month: e.month, desc: e.desc, amount: e.amount, paidBy: e.paidBy } });
   moneyChanged(); save();
 }
@@ -2020,7 +2129,7 @@ async function cloudSignOut() {
   if (isWeb) { await cloudSync(); if (cloud.error) { toast("Couldn't save your latest changes, so you're still signed in. " + cloud.error); return false; } }
   try { await cloudFetch("/auth/v1/logout", { method: "POST" }); } catch (e) { /* signing out locally is what matters */ }
   lsSet(CLOUD_SESSION, null); lsSet(CLOUD_BASE, null); lsSet(CLOUD_META, null); cloud.last = 0; cloud.error = "";
-  if (isWeb) { localStorage.removeItem(STORE); lsSet(HDRAFT, null); location.reload(); }   // a browser may be shared: leave nothing behind
+  if (isWeb) { localStorage.removeItem(STORE); lsSet(HDRAFT, null); lsSet(SDRAFT, null); location.reload(); }   // a browser may be shared: leave nothing behind
   return true;
 }
 
@@ -2242,7 +2351,7 @@ async function lanAction(a) {
   else if (a === "lan-disconnect") {
     await cloudSync();
     if (cloud.error) return toast("Couldn't save your latest changes to the phone. " + cloud.error);
-    localStorage.removeItem(LAN_TOKEN); localStorage.removeItem(LAN_BASE); localStorage.removeItem(STORE); lsSet(HDRAFT, null); location.reload();
+    localStorage.removeItem(LAN_TOKEN); localStorage.removeItem(LAN_BASE); localStorage.removeItem(STORE); lsSet(HDRAFT, null); lsSet(SDRAFT, null); location.reload();
   }
 }
 function showPair(msg) {
@@ -2345,12 +2454,12 @@ function applyWidgetMarks() {
 window.openFromWidget = target => {
   if (target === "recorder") { if (!RS) resumeRecordingIfAny(); return; }
   if (locked) { ui.pendingOpen = target; return; }
-  closeWriter(true); hStash(); closeSheet(true);
+  closeWriter(true); hStash(); sStash(); closeSheet(true);
   const now = new Date(); ui.y = now.getFullYear(); ui.m = now.getMonth(); ui.day = todayKey();
   if (target === "journal") { ui.tab = "journal"; ui.jview = "writing"; }
   else if (target === "write") { ui.tab = "today"; render(); return openWriter(null, todayKey()); }
   else if (target === "money") { ui.tab = "money"; ui.msub = "spends"; ui.mMonth = curMonth(); }
-  else if (target === "add-spend") { ui.tab = "money"; ui.msub = "spends"; ui.mMonth = curMonth(); render(); return spendSheet(null, todayKey()); }
+  else if (target === "add-spend") { ui.tab = "money"; ui.msub = "spends"; ui.mMonth = curMonth(); render(); return SF || spendSheet(null, todayKey()); }
   else if (target === "month") { ui.tab = "month"; ui.monthView = "grid"; }
   else if (target === "calendar") { ui.tab = "month"; ui.monthView = "yearsheet"; }
   else if (target === "insights") { ui.tab = "month"; ui.monthView = "insights"; ui.range = "month"; }
@@ -2465,7 +2574,7 @@ function render() {
   const yw = document.querySelector(".year-wrap"); if (yw) yw.scrollLeft = yw.scrollWidth;
   if (render.sameView) window.scrollTo(0, keepY);
   render.sameView = false;
-  hResume();
+  hResume(); sResume();
 }
 function rerender() { render.sameView = true; render(); }
 
@@ -3178,6 +3287,7 @@ document.addEventListener("click", e => {
     case "mmonth": { const nk = shiftMonth(ui.mMonth, +v); if (nk <= curMonth()) { ui.mMonth = nk; ui.donutSel = null; ui.barSel = null; rerender(); } break; }
     case "goto-money": ui.tab = "money"; ui.mMonth = v; ui.msub = "spends"; window.scrollTo(0, 0); render(); break;
     case "money-pick": moneyMonthPicker(); break;
+    case "loose-receipts": looseSheet(v); break;
     case "add-spend": spendSheet(null, b.dataset.k); break;
     case "edit-spend": { const e = allExpenses().find(x => String(x.id) === b.dataset.id); if (e) spendSheet(e); break; }
     case "edit-income": incomeSheet(); break;
@@ -3284,11 +3394,11 @@ document.addEventListener("click", e => {
     case "restore": requirePin("to restore a backup. It replaces what's on this phone.").then(ok => { if (ok) { externalOpen = true; openFile(); } }); break;
     case "demo":
       if ((db.habits.length || M().expenses.some(e => !e.seed)) && !b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = "This replaces your habits and spends. Tap again to continue."; break; }
-      requirePin("to replace your habits and spends with sample data").then(ok => { if (ok) { loadDemo(); toast("Sample data loaded"); ui.tab = "today"; render(); } }); break;
+      requirePin("to replace your habits and spends with sample data").then(ok => { if (ok) { receiptIds().forEach(hPhotoDelete); loadDemo(); toast("Sample data loaded"); ui.tab = "today"; render(); } }); break;
     case "wipe": {
       const erase = () => requirePin("to erase all habits, journal and health entries and spends. This can't be undone.").then(ok => {
         if (!ok) return;
-        vpStop(); deleteVoiceFiles(db.journal.flatMap(audioOf)); allPhotoIds().forEach(hPhotoDelete); lsSet(HDRAFT, null);
+        vpStop(); deleteVoiceFiles(db.journal.flatMap(audioOf)); allPhotoIds().forEach(hPhotoDelete); lsSet(HDRAFT, null); lsSet(SDRAFT, null);
         db = { habits: [], log: {}, journal: [], health: [], settings: db.settings, security: db.security, journalSec: db.journalSec, money: Object.assign(emptyMoney(), { density: M().density }) }; moneyChanged(); save(); toast("All data erased"); render();
       });
       if (!lockOn()) { toast("Set a PIN first. Erasing needs it."); pinSetup(() => { rerender(); setTimeout(erase, 350); }); }
@@ -4067,7 +4177,7 @@ function resumeRecordingIfAny() {
    "v1.<salt>.<iv>.<ciphertext>". localStorage "habits.driveRec" = {up: {id: 1}, old, err} remembers what's up.
    old = the script in Drive predates voice notes, so the person needs to paste the new one. */
 const DREC = "habits.driveRec", REC_CHUNK = 1536 * 1024;
-// Voice notes and prescription photos go up the same way; ids starting with ph_ are photos.
+// Voice notes, prescription photos and receipts go up the same way; ids starting with ph_ are photos.
 const isPhotoId = id => id.startsWith("ph_");
 const driveFileIds = () => [...allVoiceIds(), ...(localPhotos() ? allPhotoIds() : [])];
 const photoHas = id => { try { return localPhotos() && Android.photoSize(id) > 0; } catch (e) { return false; } };
@@ -4146,7 +4256,7 @@ function driveRecSettings() {
   const ids = driveFileIds(); const st = drec();
   if (!ids.length && !st.old) return "";
   const up = ids.filter(id => st.up[id]).length, waiting = recPendingUpload().length;
-  if (st.old) return `<div class="row tight click" data-act="drive-guide-voice"><div class="grow"><div class="name" style="color:var(--red)">Update the backup script for voice notes and photos</div><div class="meta">Your Drive script is the older one, so voice notes and prescription photos stay only on this phone. Pasting the new one takes 2 minutes. Same link, same passphrase.</div></div><span class="chev">${ICON.chev}</span></div>`;
+  if (st.old) return `<div class="row tight click" data-act="drive-guide-voice"><div class="grow"><div class="name" style="color:var(--red)">Update the backup script for voice notes and photos</div><div class="meta">Your Drive script is the older one, so voice notes and photos stay only on this phone. Pasting the new one takes 2 minutes. Same link, same passphrase.</div></div><span class="chev">${ICON.chev}</span></div>`;
   return `<div class="row tight${waiting ? " click" : ""}" ${waiting ? 'data-act="drive-voice-now"' : ""}><div class="grow"><div class="name">Voice notes and photos</div><div class="meta">${drecBusy ? "Uploading now…" : `${up} of ${ids.length} in your Drive${waiting ? `, ${waiting} waiting. Tap to upload now` : ""}`}${st.err && waiting ? `<br><span style="color:var(--red)">${esc(st.err)}</span>` : ""}</div></div>${waiting ? `<span class="chev">${ICON.chev}</span>` : ""}</div>`;
 }
 
@@ -4174,35 +4284,51 @@ function hPhotoDelete(id) {
   if (localPhotos()) try { Android.photoDelete(id); } catch (e) {}
   if (LAN) lanFetch(`/api/photo/${encodeURIComponent(id)}`, { method: "DELETE" }).catch(() => {});
 }
-const allPhotoIds = () => db.health.flatMap(e => hPhotos(e).map(p => p.id));
+const allPhotoIds = () => [...db.health.flatMap(e => hPhotos(e).map(p => p.id)), ...receiptIds()];
 // On the laptop the page shrinks the picture itself (the phone does it in Photos.java) and sends it to the phone.
-function hShrink(file) {
+// Receipts are kept smaller than prescriptions: there are more of them, and they're only needed readable.
+function hShrink(file, receipt) {
   return new Promise((ok, bad) => {
     const u = URL.createObjectURL(file), im = new Image();
     im.onload = () => {
-      const f = Math.min(1, 2000 / Math.max(im.width, im.height)), c = document.createElement("canvas");
+      const f = Math.min(1, (receipt ? 1800 : 2000) / Math.max(im.width, im.height)), c = document.createElement("canvas");
       c.width = Math.round(im.width * f); c.height = Math.round(im.height * f);
       const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
       URL.revokeObjectURL(u);
-      const b64 = c.toDataURL("image/jpeg", .84).split(",")[1];
+      let b64;
+      for (const q of receipt ? [.8, .7, .6, .5] : [.84]) { b64 = c.toDataURL("image/jpeg", q).split(",")[1]; if (b64.length * 3 / 4 <= 350 * 1024) break; }
       ok({ w: c.width, h: c.height, b: Math.floor(b64.length * 3 / 4), b64 });
     };
     im.onerror = () => { URL.revokeObjectURL(u); bad(new Error("That file isn't a photo the app can open")); };
     im.src = u;
   });
 }
-async function hSendPhoto(file) {
-  const { b64, ...p } = await hShrink(file), id = "ph_" + uid();
+async function hSendPhoto(file, receipt) {
+  const { b64, ...p } = await hShrink(file, receipt), id = "ph_" + uid();
   const res = await lanFetch(`/api/photo/${id}`, { method: "PUT", body: b64 });
   if (res.status !== 200) throw new Error("Your phone couldn't save that photo");
   return { id, ...p };
 }
-const hThumb = (p, i, attrs) => { const u = hPhotoSrc(p.id); return u ? `<button class="im" ${attrs} aria-label="Open prescription photo ${i + 1}"><img src="${esc(u)}" alt=""></button>` : `<div class="im gone">${isWeb ? "Photo is on your phone" : "Photo isn't on this phone"}</div>`; };
+// Laptop: sends the chosen pictures to the phone and adds them to an open form (health entry or spend).
+async function sendPhotos(form, open, files, receipt) {
+  form.sending = true; form.drawPhotos();
+  for (const file of files) {
+    try { const p = await hSendPhoto(file, receipt); if (!open()) { hPhotoDelete(p.id); continue; } form.dr.photos.push(p); form.added.push(p); }
+    catch (x) { toast(x.message); }
+  }
+  form.sending = false; if (open()) form.drawPhotos();
+}
+// The photos of an open form, with buttons to add more.
+const photoPicker = (photos, sending, what) => (photos.length ? `<div class="h-ph">${photos.map((p, i) => `<div>${hThumb(p, i, `data-sact="seephoto" data-i="${i}"`, what)}<button class="rm" data-sact="rmphoto" data-i="${i}" aria-label="Remove photo ${i + 1}"><i>${HI.close}</i></button></div>`).join("")}</div>` : "")
+  + (localPhotos() ? `<div class="h-phb"><button data-sact="shoot">${HI.cam}<span>Take a photo</span></button><button data-sact="pick">${HI.pic}<span>From gallery</span></button></div>`
+    : LAN ? `<div class="h-phb"><label>${HI.pic}<span>${sending ? "Sending to your phone…" : "Choose a photo"}</span><input type="file" accept="image/*" multiple data-photo aria-label="Choose photos"></label></div>`
+    : photos.length ? "" : `<div class="hint" style="margin-top:0">Add photos in the Habits app on your phone.</div>`);
+const hThumb = (p, i, attrs, what = "prescription") => { const u = hPhotoSrc(p.id); return u ? `<button class="im" ${attrs} aria-label="Open ${what} photo ${i + 1}"><img src="${esc(u)}" alt=""></button>` : `<div class="im gone">${isWeb ? "Photo is on your phone" : "Photo isn't on this phone"}</div>`; };
 let hViewEl = null;
 function hViewClose() { if (hViewEl) { hViewEl.remove(); hViewEl = null; } }
-function hView(list, i, title) {
+function hView(list, i, title, alt = "Prescription photo") {
   hViewClose(); hViewEl = document.createElement("div"); hViewEl.className = "h-view"; hViewEl.setAttribute("role", "dialog");
-  hViewEl.innerHTML = `<div class="bar"><span>${esc(title)}${list.length > 1 ? `, photo ${i + 1} of ${list.length}` : ""}</span><button data-c>Close</button></div><div class="pic"><img alt="Prescription photo"></div>`;
+  hViewEl.innerHTML = `<div class="bar"><span>${esc(title)}${list.length > 1 ? `, photo ${i + 1} of ${list.length}` : ""}</span><button data-c>Close</button></div><div class="pic"><img alt="${alt}"></div>`;
   hViewEl.querySelector("img").src = hPhotoSrc(list[i].id); document.body.append(hViewEl); hViewEl.querySelector("[data-c]").focus();
   hViewEl.addEventListener("click", ev => { ev.stopPropagation(); if (ev.target.tagName === "IMG") hViewEl.querySelector(".pic").classList.toggle("big"); else if (ev.target.matches("[data-c], .pic")) hViewClose(); });
 }
@@ -4339,11 +4465,13 @@ function hResume() {
 // From Android: the photos just picked or taken. A picture that couldn't be read comes back without an id.
 window.onPhotosPicked = list => {
   externalOpen = false; pausedAt = 0;
-  const got = (list || []).filter(p => p.id), st = HF ? null : lsGet(HDRAFT), f = HF || st;
+  const got = (list || []).filter(p => p.id), sst = SF || HF ? null : sDraft(), sf = SF || sst, st = HF || sf ? null : lsGet(HDRAFT), f = sf || HF || st;
   if (got.length < (list || []).length) toast("That photo couldn't be opened");
   if (!f) return got.forEach(p => hPhotoDelete(p.id));
   f.dr.photos.push(...got); f.added.push(...got);
-  if (HF) { hKeep(); HF.drawPhotos(); } else { lsSet(HDRAFT, st); hResume(); }
+  if (SF) { sKeep(); SF.drawPhotos(); }
+  else if (sst) { lsSet(SDRAFT, sst); sResume(); }
+  else if (HF) { hKeep(); HF.drawPhotos(); } else { lsSet(HDRAFT, st); hResume(); }
 };
 function hSheet(e, st) {
   const dr = st ? st.dr : e ? { ...e, meds: e.meds.map(m => ({ ...m })), photos: hPhotos(e).slice() }
@@ -4381,20 +4509,9 @@ function hSheet(e, st) {
     const dW = () => { $("#h-pw").innerHTML = dr.what ? "" : picks(hProblems(), "pickwhat", []); $("#h-lt").innerHTML = lastTime(); };
     const dT = () => { $("#h-start").innerHTML = whenPick("start", dr.start); $("#h-end").innerHTML = whenPick("end", dr.end, "Not yet"); };
     const dM = () => $("#h-meds").innerHTML = meds(), dD = () => $("#h-pd").innerHTML = dr.doc ? "" : picks(hDocs(), "pickdoc", []);
-    const dP = form.drawPhotos = () => $("#h-photos").innerHTML = (dr.photos.length ? `<div class="h-ph">${dr.photos.map((p, i) => `<div>${hThumb(p, i, `data-sact="seephoto" data-i="${i}"`)}<button class="rm" data-sact="rmphoto" data-i="${i}" aria-label="Remove photo ${i + 1}"><i>${HI.close}</i></button></div>`).join("")}</div>` : "")
-      + (localPhotos() ? `<div class="h-phb"><button data-sact="shoot">${HI.cam}<span>Take a photo</span></button><button data-sact="pick">${HI.pic}<span>From gallery</span></button></div>`
-        : LAN ? `<div class="h-phb"><label>${HI.pic}<span>${form.sending ? "Sending to your phone…" : "Choose a photo"}</span><input type="file" accept="image/*" multiple data-photo aria-label="Choose photos"></label></div>`
-        : dr.photos.length ? "" : `<div class="hint" style="margin-top:0">Add photos in the Habits app on your phone.</div>`);
+    const dP = form.drawPhotos = () => $("#h-photos").innerHTML = photoPicker(dr.photos, form.sending, "prescription");
     dW(); dT(); dM(); dD(); dP();
-    el.addEventListener("change", async ev => {   // laptop: send the chosen pictures to the phone
-      if (!("photo" in ev.target.dataset)) return;
-      const files = [...ev.target.files]; form.sending = true; dP();
-      for (const file of files) {
-        try { const p = await hSendPhoto(file); if (HF !== form) { hPhotoDelete(p.id); continue; } dr.photos.push(p); form.added.push(p); }
-        catch (x) { toast(x.message); }
-      }
-      form.sending = false; if (HF === form) dP();
-    });
+    el.addEventListener("change", ev => { if ("photo" in ev.target.dataset) sendPhotos(form, () => HF === form, [...ev.target.files]); });
     const addMed = n => { n = n.trim(); if (!n) return; if (dr.meds.some(m => lc(m.n) === lc(n))) return toast("Already added"); dr.meds.push({ n, d: "", h: "" }); dM(); };
     if (isNew && window.matchMedia("(hover: hover)").matches) setTimeout(() => $("#h-what") && $("#h-what").focus(), 300);
     el.addEventListener("input", ev => { const t = ev.target;
@@ -4671,7 +4788,7 @@ let locked = false, lockEl = null, pausedAt = 0, externalOpen = false;
 function showLock() {
   if (!lockOn() || lockEl) return;
   locked = true;
-  closeWriter(true); hStash(); closeSheet(true); hideTip();
+  closeWriter(true); hStash(); sStash(); closeSheet(true); hideTip();
   $app.innerHTML = ""; document.querySelector("nav.tabs").style.visibility = "hidden";
   const s = sec(), bio = s.bio && bioAvailable();
   lockEl = document.createElement("div"); lockEl.className = "lock";
@@ -4985,7 +5102,7 @@ async function driveCheckPass(pw) {
 /* The voice notes and photos the backup mentions are separate files in Drive: are they all there, and do the first and
    last of them open with the same key? Two are enough to notice older ones locked with an earlier passphrase. */
 async function driveCheckFiles(c, salt, key, data) {
-  const ids = [...(Array.isArray(data.journal) ? data.journal : []).flatMap(e => audioOf(e).map(a => a.id)), ...fixHealth(data.health).flatMap(e => hPhotos(e).map(p => p.id))];
+  const ids = [...(Array.isArray(data.journal) ? data.journal : []).flatMap(e => audioOf(e).map(a => a.id)), ...fixHealth(data.health).flatMap(e => hPhotos(e).map(p => p.id)), ...fixMoney(data.money).receipts.flatMap(x => x.photos.map(p => p.id))];
   if (!ids.length) return null;
   try {
     const have = {}; for (const r of (await driveCall(c, { action: "recList" })).recordings || []) have[r.id] = r;
@@ -5077,7 +5194,7 @@ function driveSettings() {
       <div class="row tight click" data-act="drive-check"><div class="grow"><div class="name">Check my passphrase</div><div class="meta">${c.checked ? `Last worked on ${esc(fmtWhen(c.checked))}` : "Make sure the one you remember really opens your backup"}</div></div><span class="chev">${ICON.chev}</span></div>
       <div class="row tight click" data-act="drive-off"><div class="grow"><div class="name" style="color:var(--red)">Turn off</div><div class="meta">Backups already in your Drive stay there</div></div></div></div>
       <div class="mt row-btns"><button class="btn" data-act="drive-now" ${driveBusy ? "disabled" : ""}>Back up now</button><button class="btn secondary" data-act="drive-restore">Restore</button></div>
-      <div class="hint">Each backup is locked on this phone with your passphrase before it's sent, so Google only stores scrambled data. The last 30 are kept in the "Habits backups" folder. Voice notes and prescription photos go up once each, locked the same way, into its "Voice notes" folder.</div>`;
+      <div class="hint">Each backup is locked on this phone with your passphrase before it's sent, so Google only stores scrambled data. The last 30 are kept in the "Habits backups" folder. Voice notes, prescription photos and receipts go up once each, locked the same way, into its "Voice notes" folder.</div>`;
   } else html += `<div class="hint fold-body" style="margin:10px 4px 10px">Keep a locked copy of your habits, journal, health log and money in your Google Drive, backed up every day, so you can get it all back on a new phone. Set up the backup script once (it's separate from the money sheet), then paste its link here.</div>
     <div class="list"><div class="field"><input type="url" id="driveUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></div></div>
     <div class="mt row-btns"><button class="btn" data-act="drive-connect">Set up</button><button class="btn secondary" data-act="drive-guide">Setup guide</button></div>`;
@@ -5200,7 +5317,7 @@ function moneyTable() {
   const th = (v, l, cls) => `<th class="${cls || ""}"><button data-act="msort" data-v="${v}" class="${sort === v ? "on" : ""}">${l}${sort === v ? " ↓" : ""}</button></th>`;
   return `<div class="card mtable"><div class="mt-head"><div class="card-title">${title}</div><div class="card-sub">${items.length} spend${items.length === 1 ? "" : "s"}, ₹${inr(Math.round(tot))}${ui.donutSel ? ` · <button class="link" data-act="donut" data-v="${esc(ui.donutSel)}">Show all</button>` : ""}</div></div>
     ${items.length ? `<div class="mt-scroll"><table><thead><tr>${th("date", "Date")}<th>What</th><th>Category</th><th>Paid by</th>${th("amount", "Amount", "r")}</tr></thead><tbody>
-    ${items.map(e => { const d = e.date ? parse(e.date) : null; return `<tr data-act="edit-spend" data-id="${esc(e.id)}"><td class="num">${d ? `${d.getDate()} ${MON3[d.getMonth()]}` : ""}</td><td>${esc(e.desc || "")}${e.pending ? ' <span class="tag wait">Not synced</span>' : ""}</td>
+    ${items.map(e => { const d = e.date ? parse(e.date) : null; return `<tr data-act="edit-spend" data-id="${esc(e.id)}"><td class="num">${d ? `${d.getDate()} ${MON3[d.getMonth()]}` : ""}</td><td>${esc(e.desc || "")}${receiptMark(e)}${e.pending ? ' <span class="tag wait">Not synced</span>' : ""}</td>
       <td><span class="mt-cat" style="--cc:${catColor(e.category)}">${catIcon(e.category)} ${esc(e.category || "")}</span></td><td>${esc(e.paidBy || "")}</td><td class="r num">₹${inr(Number(e.amount))}</td></tr>`; }).join("")}
     </tbody></table></div>` : `<div class="empty-state" style="padding:20px">Nothing here.</div>`}</div>`;
 }
