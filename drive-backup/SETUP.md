@@ -63,7 +63,7 @@ Use **Manage deployments**, not **New deployment**: that keeps the same link, so
 
 On a new phone, restoring a backup also brings back its voice notes from Drive.
 
-**Prescription photos** from the health log are backed up the same way, into the same **Voice notes** folder. If your script already handles voice notes, it handles photos too, with nothing to update.
+**Prescription photos** from the health log and **receipt photos** from Money are backed up the same way, into the same **Voice notes** folder. If your script already handles voice notes, it handles photos too, with nothing to update.
 
 ## Forgot the passphrase
 
@@ -81,7 +81,7 @@ Also for changing to a new one. Do this while your phone still has your data: ol
 - **Free limits:** Apps Script and Drive's free 15 GB are far more than this needs.
 - Your app PIN and journal PIN aren't in the backup. Set them again on a new phone.
 - **Voice notes and space:** about 15 MB for an hour of talking. Ten minutes a day comes to about 1 GB a year, well within Drive's free 15 GB. Deleting a voice note in the app leaves its Drive copy, because older daily backups still point to it.
-- **"Back up" to a file** (Settings > Your data) holds your writing but not the sound of voice notes or prescription photos. Drive backup covers those.
+- **"Back up" to a file** (Settings > Your data) holds your writing but not the sound of voice notes, prescription photos or receipt photos. Drive backup covers those.
 
 ## The script
 

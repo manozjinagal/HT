@@ -17,16 +17,16 @@ import java.io.RandomAccessFile;
 import java.util.regex.Pattern;
 
 /**
- * Prescription photos for the health log: files/photos/<id>.jpg in the app's private storage.
- * They never go into the JSON data; a health entry only keeps {id, w, h, b}. Each picked or taken
- * picture is turned upright and shrunk so its longer side is at most 2000 px (readable, about
- * half a megabyte).
+ * Prescription photos for the health log and receipt photos for spends: files/photos/<id>.jpg in the
+ * app's private storage. They never go into the JSON data; an entry only keeps {id, w, h, b}. Each
+ * picked or taken picture is turned upright and shrunk so its longer side is at most 2000 px (readable,
+ * about half a megabyte), or for a receipt 1800 px and, where the picture allows, at most 350 KB.
  */
 public final class Photos {
     private Photos() { }
 
     private static final Pattern ID = Pattern.compile("ph_[A-Za-z0-9_-]{4,44}");
-    private static final int MAX_SIDE = 2000;
+    private static final int MAX_SIDE = 2000, RECEIPT_SIDE = 1800, RECEIPT_BYTES = 350 * 1024;
 
     public static File dir(Context c) {
         File d = new File(c.getFilesDir(), "photos");
@@ -45,10 +45,11 @@ public final class Photos {
     public static File shot(Context c) { return new File(c.getCacheDir(), "camera-shot.jpg"); }
 
     /** Saves a shrunk, upright copy of the picture. Returns {id, w, h, b}, or null if it can't be read. */
-    public static JSONObject add(Context c, Uri uri, String id) {
+    public static JSONObject add(Context c, Uri uri, String id, boolean receipt) {
         File out = file(c, id);
         if (out == null) return null;
         File tmp = part(c, id);
+        int maxSide = receipt ? RECEIPT_SIDE : MAX_SIDE;
         try {
             BitmapFactory.Options o = new BitmapFactory.Options();
             o.inJustDecodeBounds = true;
@@ -57,18 +58,21 @@ public final class Photos {
             if (longest <= 0) return null;
             o.inJustDecodeBounds = false;
             o.inSampleSize = 1;
-            while (longest / (o.inSampleSize * 2) >= MAX_SIDE) o.inSampleSize *= 2;
+            while (longest / (o.inSampleSize * 2) >= maxSide) o.inSampleSize *= 2;
             Bitmap b;
             try (InputStream in = c.getContentResolver().openInputStream(uri)) { b = BitmapFactory.decodeStream(in, null, o); }
             if (b == null) return null;
             Matrix m = new Matrix();
-            float f = Math.min(1f, MAX_SIDE / (float) Math.max(b.getWidth(), b.getHeight()));
+            float f = Math.min(1f, maxSide / (float) Math.max(b.getWidth(), b.getHeight()));
             m.postScale(f, f);
             m.postRotate(rotation(c, uri));
             Bitmap r = Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);
-            try (FileOutputStream s = new FileOutputStream(tmp)) {
-                if (!r.compress(Bitmap.CompressFormat.JPEG, 84, s)) return null;
-                s.getFD().sync();
+            for (int q : receipt ? new int[] { 80, 70, 60, 50 } : new int[] { 84 }) {
+                try (FileOutputStream s = new FileOutputStream(tmp)) {
+                    if (!r.compress(Bitmap.CompressFormat.JPEG, q, s)) return null;
+                    s.getFD().sync();
+                }
+                if (tmp.length() <= RECEIPT_BYTES) break;
             }
             if (!tmp.renameTo(out)) return null;
             return new JSONObject().put("id", id).put("w", r.getWidth()).put("h", r.getHeight()).put("b", out.length());
