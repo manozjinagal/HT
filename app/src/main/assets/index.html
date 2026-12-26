@@ -527,7 +527,7 @@ button.h-med:active, button.h-line:active { background: var(--sheet2); }
   html.web .h-list .jrow.sel { background: var(--hi-soft); box-shadow: inset 3px 0 0 var(--hi); }
   html.web .h-picks button:not(.on):hover { box-shadow: inset 0 0 0 1px var(--ink2); }
 }
-.sheet-modal:has(.h-d, #h-what, #hb) .sheet-bar { position: sticky; top: -8px; z-index: 2; background: var(--paper); padding: 6px 0; margin-bottom: 8px; }
+.sheet-modal:has(.h-d, .s-view, #h-what, #hb) .sheet-bar { position: sticky; top: -8px; z-index: 2; background: var(--paper); padding: 6px 0; margin-bottom: 8px; }
 .h-ph { display: flex; flex-wrap: wrap; gap: 10px; }
 .h-ph + .h-phb { margin-top: 10px; }
 .h-ph > div { position: relative; }
@@ -1013,6 +1013,18 @@ h2.sec-row small { margin-left: 0; }
 .catpick { display: flex; flex-wrap: wrap; gap: 6px; }
 .catpick button { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 18px; font-size: 14px; font-weight: 600; color: var(--ink2); box-shadow: inset 0 0 0 1.5px var(--rule); background: var(--sheet); }
 .catpick button.on { color: var(--paper); background: var(--ink); box-shadow: none; }
+/* a spend's details: the amount, what it was for, the facts, then the receipt at full width */
+.sheet-modal:has(.s-view) .sheet-bar [data-sact="edit"] { color: var(--accent); font-weight: 700; }
+.s-view .amt { font-size: 56px; font-weight: 800; font-stretch: 75%; line-height: 1; letter-spacing: -.02em; padding: 0 4px; overflow-wrap: anywhere; }
+.s-view .amt small { font-size: 34px; font-weight: 700; color: var(--ink3); margin-right: 4px; }
+.s-view > h2:not(.section) { margin: 8px 4px 18px; font-size: 21px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.s-view .field { padding: 12px 16px; justify-content: space-between; }
+.s-view .k { flex: none; color: var(--ink2); }
+.s-view .v { font-weight: 600; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.s-view .h-ph > div { width: 100%; }
+.s-view .h-ph .im { width: 100%; height: auto; }
+.s-view .h-ph button.im { aspect-ratio: var(--ar, auto); }
+.s-view .h-ph .im.gone { padding: 28px 16px; }
 .field select { appearance: none; -webkit-appearance: none; color: var(--ink); font-weight: 600; }
 .field select option { background: var(--sheet); color: var(--ink); }
 
@@ -1498,7 +1510,7 @@ function spentSection(k) {
   return `<h2 class="section sec-row">${isToday ? "Spent today" : "Spent this day"}<small class="num">₹${inr(Math.round(st.spent))} in ${mName(month)}</small></h2>
     <div class="till"><div class="till-head"><div class="amt num"><small>₹</small>${inr(tot)}</div>
       <div class="of">${items.length ? `${items.length} spend${items.length === 1 ? "" : "s"}` : "Nothing yet"}${budget ? "<br>" + budget : ""}</div></div>
-      ${items.length ? `<ul>${items.map(e => `<li data-act="edit-spend" data-id="${esc(e.id)}"><span class="e">${catIcon(e.category)}</span><span class="d">${esc(e.desc)}</span>${receiptMark(e)}${e.paidBy === CARD ? '<span class="tag">Card</span>' : ""}<span class="a num">₹${inr(e.amount)}</span></li>`).join("")}</ul>` : ""}</div>
+      ${items.length ? `<ul>${items.map(e => `<li data-act="open-spend" data-id="${esc(e.id)}"><span class="e">${catIcon(e.category)}</span><span class="d">${esc(e.desc)}</span>${receiptMark(e)}${e.paidBy === CARD ? '<span class="tag">Card</span>' : ""}<span class="a num">₹${inr(e.amount)}</span></li>`).join("")}</ul>` : ""}</div>
     <div class="till-actions"><button class="btn" data-act="add-spend" data-k="${k}">${ICON.plus}<span>Add a spend</span></button>
       <button class="btn secondary" data-act="goto-money" data-v="${month}">Open ${mName(month)}</button></div>`;
 }
@@ -1546,7 +1558,7 @@ function moneySpends() {
   const row = (e, hideDate) => {
     const dt = e.date ? parse(e.date) : null;
     const tags = receiptMark(e) + (e.paidBy === CARD ? '<span class="tag">Card</span>' : "") + (e.pending ? '<span class="tag wait">Not synced</span>' : "") + (!isCounted(e.category) ? '<span class="tag dim">Not counted</span>' : "");
-    return `<button class="erow" data-act="edit-spend" data-id="${esc(e.id)}" style="--cc:${catColor(e.category)}">
+    return `<button class="erow" data-act="open-spend" data-id="${esc(e.id)}" style="--cc:${catColor(e.category)}">
       ${d === "c" ? `<span class="edate num">${dt && !hideDate ? `<b>${dt.getDate()}</b> ${MON3[dt.getMonth()]}` : ""}</span>` : ""}
       <span class="ico">${catIcon(e.category)}</span><span class="grow"><span class="t">${esc(e.desc)}${d !== "a" ? tags : ""}</span>${d === "c" ? "" : `<span class="s">${esc(e.category)}${d === "a" ? tags : ""}</span>`}</span>
       <span class="a num">₹${inr(e.amount)}</span></button>`;
@@ -1619,7 +1631,7 @@ function moneySearch() {
   for (const [g, rows] of groups) {
     html += `<div class="day-head"><span>${g ? mLabel(g) : "No date"}</span><span class="num">₹${inr(Math.round(monthTot[g]))}</span></div><div class="card">${rows.map(e => {
       const d = e.date ? parse(e.date) : null;
-      return `<button class="erow" data-act="edit-spend" data-id="${esc(e.id)}" style="--cc:${catColor(e.category)}"><span class="ico">${catIcon(e.category)}</span>
+      return `<button class="erow" data-act="open-spend" data-id="${esc(e.id)}" style="--cc:${catColor(e.category)}"><span class="ico">${catIcon(e.category)}</span>
         <span class="grow"><span class="t">${esc(e.desc)}${receiptMark(e)}${e.paidBy === CARD ? '<span class="tag">Card</span>' : ""}${e.pending ? '<span class="tag wait">Not synced</span>' : ""}</span><span class="s">${d ? `${d.getDate()} ${MON3[d.getMonth()]} · ` : ""}${esc(e.category)}</span></span>
         <span class="a num">₹${inr(e.amount)}</span></button>`; }).join("")}</div>`;
   }
@@ -1692,7 +1704,7 @@ function moneyCharts() {
         const cats = x.rest ? restCats : [x.name];
         const list = s.items.filter(e => cats.includes(e.category)).sort((a, b) => (b.date || "").localeCompare(a.date || "") || b.amount - a.amount);
         det = `<div class="cat-detail"><div class="cat-sum">${list.length} spend${list.length === 1 ? "" : "s"}, newest first</div>${list.map(e => { const d = e.date ? parse(e.date) : null;
-          return `<button class="cat-item" data-act="edit-spend" data-id="${esc(e.id)}"><span class="cd num">${d ? d.getDate() + " " + MON3[d.getMonth()] : "–"}</span><span class="cm">${esc(e.desc)}${e.paidBy === CARD ? '<span class="tag">Card</span>' : ""}${x.rest ? `<small>${esc(e.category)}</small>` : ""}</span><span class="ca num">₹${inr(e.amount)}</span></button>`; }).join("")}</div>`;
+          return `<button class="cat-item" data-act="open-spend" data-id="${esc(e.id)}"><span class="cd num">${d ? d.getDate() + " " + MON3[d.getMonth()] : "–"}</span><span class="cm">${esc(e.desc)}${e.paidBy === CARD ? '<span class="tag">Card</span>' : ""}${x.rest ? `<small>${esc(e.category)}</small>` : ""}</span><span class="ca num">₹${inr(e.amount)}</span></button>`; }).join("")}</div>`;
       }
       return `<button class="lrow ${ui.donutSel && !open ? "dim" : ""} ${open ? "sel" : ""}" data-act="donut" data-v="${esc(x.name)}" aria-expanded="${open}"><span class="sw" style="background:${x.color}"></span>
         <span class="n">${x.rest ? "" : catIcon(x.name) + " "}${esc(x.name)}</span><b class="num">₹${inr(Math.round(x.value))}</b><span class="p num">${Math.round(x.value / total * 100)}%</span></button>${det}`;
@@ -1754,6 +1766,28 @@ function moneyLines(data, sel) {
     data-tip="${esc(`${mLabel(d.m)}: ₹${inrShort(d.income)} in, ₹${inrShort(Math.round(d.paid))} out, ${d.left < 0 ? "−" : ""}₹${inrShort(Math.abs(Math.round(d.left)))} left`)}" data-cx="${x(i).toFixed(1)}" data-cy="${y(d.income).toFixed(1)}" data-cy2="${y(d.paid).toFixed(1)}"/>`).join("");
   return `<svg class="chart line-chart money-lines" viewBox="0 0 ${W} ${H}" role="img" aria-label="Income and money paid out by month">${g}</svg>`;
 }
+/* ---------- a spend's details: only reading, with Edit at the top ---------- */
+function spendView(e) {
+  const rec = receiptOf(e), photos = rec ? rec.photos : [];
+  const row = (k, v) => `<div class="field"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+  openSheet(`<div class="sheet-bar"><button data-sact="edit">Edit</button><h3></h3><button class="strong" data-sact="close">Done</button></div>
+    <div class="s-view"><div class="amt num"><small>₹</small>${inr(e.amount)}</div><h2>${esc(e.desc)}</h2>
+      <div class="list">${row("Date", e.date ? `${WD_FULL[parse(e.date).getDay()]}, ${fmtShort(e.date)}` : e.month ? mLabel(e.month) : "Not set")}
+        ${row("Category", `${catIcon(e.category)} ${esc(e.category)}${isCounted(e.category) ? "" : '<span class="tag dim">Not counted</span>'}`)}
+        ${row("Paid by", e.paidBy === CARD ? "Credit card" : "Bank, UPI or cash")}
+        ${e.pending ? row("Google Sheet", "Not synced yet") : ""}</div>
+      ${photos.length ? `<h2 class="section">${photos.length > 1 ? "Receipt photos" : "Receipt photo"}</h2><div class="h-ph">${photos.map((p, i) => `<div${p.w && p.h ? ` style="--ar:${+p.w}/${+p.h}"` : ""}>${hThumb(p, i, `data-sact="see" data-i="${i}"`, "receipt")}</div>`).join("")}</div>` : ""}</div>`, el => {
+    el.addEventListener("click", ev => {
+      const b = ev.target.closest("[data-sact]"); if (!b) return;
+      if (b.dataset.sact === "see") return hView(photos, +b.dataset.i, e.desc, "Receipt photo");
+      if (b.dataset.sact === "close") return closeSheet();
+      // a sync may have given the spend a new id while this was open
+      const now = sameSpend(e); if (now) return spendSheet(now);
+      closeSheet(); toast("That spend has changed. Open it again."); rerender();
+    });
+  });
+}
+const sameSpend = e => { const all = allExpenses(); return all.find(x => x.id === e.id && sameEntry(x, e)) || all.find(x => sameEntry(x, e)); };
 /* ---------- add / edit a spend, income ---------- */
 /* SF is the open form: { e (the spend being edited), rec (its receipt's id), dr (what's typed), orig (photos it already
    had), added (photos added since it opened) }. Closing it deletes the photo files nothing uses any more. If the app
@@ -1793,6 +1827,8 @@ function spendSheet(e, dateK, st) {
     <h2 class="section">Receipt photo, optional</h2><div id="s-photos"></div>
     ${isNew ? "" : `<div class="mt2"><button class="btn danger block" data-sact="delete">Delete this spend</button></div>`}`, el => {
     const amtI = el.querySelector("#s-amt"), descI = el.querySelector("#s-desc");
+    // Cancel and Android's back button return from editing to the details
+    const back = el._back = () => { closeSheet(); const now = e && sameSpend(e); if (now) spendView(now); };
     const form = SF = { e: e || null, rec: st ? st.rec : rec ? rec.id : null, dr, orig: st ? st.orig : dr.photos.slice(), added: st ? st.added : [] };
     el._onClose = () => {
       if (SF === form) SF = null;
@@ -1809,7 +1845,7 @@ function spendSheet(e, dateK, st) {
     el.addEventListener("click", ev => {
       const b = ev.target.closest("[data-sact]"); if (!b) return;
       const a = b.dataset.sact;
-      if (a === "cancel") return closeSheet();
+      if (a === "cancel") return back();
       if (a === "cat") { dr.cat = b.dataset.v; el.querySelector("#s-cats").innerHTML = catBtns(); return; }
       if (a === "paid") { dr.paid = b.dataset.v; el.querySelectorAll("#s-paid button").forEach(x => x.classList.toggle("on", x === b)); return; }
       if (a === "seephoto") return hView(dr.photos, +b.dataset.i, dr.desc.trim() || "New spend", "Receipt photo");
@@ -3289,7 +3325,7 @@ document.addEventListener("click", e => {
     case "money-pick": moneyMonthPicker(); break;
     case "loose-receipts": looseSheet(v); break;
     case "add-spend": spendSheet(null, b.dataset.k); break;
-    case "edit-spend": { const e = allExpenses().find(x => String(x.id) === b.dataset.id); if (e) spendSheet(e); break; }
+    case "open-spend": { const e = allExpenses().find(x => String(x.id) === b.dataset.id); if (e) spendView(e); break; }
     case "edit-income": incomeSheet(); break;
     case "donut": ui.donutSel = ui.donutSel === v ? null : v; rerender(); break;
     case "mq-open": { ui.mqOpen = !ui.mqOpen; if (!ui.mqOpen) { ui.mq = ""; ui.mqCat = null; } ui.mqShow = 0; rerender(); const i = document.getElementById("msearch"); if (i) i.focus(); break; }
@@ -5317,7 +5353,7 @@ function moneyTable() {
   const th = (v, l, cls) => `<th class="${cls || ""}"><button data-act="msort" data-v="${v}" class="${sort === v ? "on" : ""}">${l}${sort === v ? " ↓" : ""}</button></th>`;
   return `<div class="card mtable"><div class="mt-head"><div class="card-title">${title}</div><div class="card-sub">${items.length} spend${items.length === 1 ? "" : "s"}, ₹${inr(Math.round(tot))}${ui.donutSel ? ` · <button class="link" data-act="donut" data-v="${esc(ui.donutSel)}">Show all</button>` : ""}</div></div>
     ${items.length ? `<div class="mt-scroll"><table><thead><tr>${th("date", "Date")}<th>What</th><th>Category</th><th>Paid by</th>${th("amount", "Amount", "r")}</tr></thead><tbody>
-    ${items.map(e => { const d = e.date ? parse(e.date) : null; return `<tr data-act="edit-spend" data-id="${esc(e.id)}"><td class="num">${d ? `${d.getDate()} ${MON3[d.getMonth()]}` : ""}</td><td>${esc(e.desc || "")}${receiptMark(e)}${e.pending ? ' <span class="tag wait">Not synced</span>' : ""}</td>
+    ${items.map(e => { const d = e.date ? parse(e.date) : null; return `<tr data-act="open-spend" data-id="${esc(e.id)}"><td class="num">${d ? `${d.getDate()} ${MON3[d.getMonth()]}` : ""}</td><td>${esc(e.desc || "")}${receiptMark(e)}${e.pending ? ' <span class="tag wait">Not synced</span>' : ""}</td>
       <td><span class="mt-cat" style="--cc:${catColor(e.category)}">${catIcon(e.category)} ${esc(e.category || "")}</span></td><td>${esc(e.paidBy || "")}</td><td class="r num">₹${inr(Number(e.amount))}</td></tr>`; }).join("")}
     </tbody></table></div>` : `<div class="empty-state" style="padding:20px">Nothing here.</div>`}</div>`;
 }
@@ -5377,6 +5413,7 @@ window.handleBack = () => {
   if (hViewEl) { hViewClose(); return true; }
   if (closePlayerStage()) return true;
   if (closeWriter()) return true;
+  if (sheetEl && sheetEl._back) { sheetEl._back(); return true; }
   if (closeSheet()) return true;
   if (ui.tab === "settings") { ui.tab = ui.back || "today"; render(); return true; }
   if (ui.tab !== "today") { ui.tab = "today"; render(); return true; }
